@@ -1,0 +1,21 @@
+[tool.poetry]
+name = "speechllm"
+version = "0.1.0"
+description = ""
+authors = ["Your Name <you@example.com>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.12"
+torch = "2.7.1"
+numpy = "^2.3.4"
+ninja = "^1.13.0"
+packaging = "^25.0"
+psutil = "^7.1.2"
+setuptools = "^80.9.0"
+flash-attn = {url = "https://github.com/Dao-AILab/flash-attention/releases/download/v2.8.3/flash_attn-2.8.3+cu12torch2.7cxx11abiFALSE-cp312-cp312-linux_x86_64.whl"}
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
