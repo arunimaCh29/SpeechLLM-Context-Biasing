@@ -1,0 +1,57 @@
+# Configuration for Qwen3-Omni Dataset Generation
+
+# Server Configuration
+server:
+  base_url: "http://10.116.25.40:31407"  # Your local Qwen3-Omni server URL
+  api_key: "EMPTY"  # API key if required
+  timeout: 30  # Request timeout in seconds
+  max_retries: 3  # Maximum retry attempts
+
+# Dataset Configuration
+dataset:
+  output_dir: "dataset_output"
+  output_format: "jsonl"  # Options: jsonl, json, csv
+  batch_size: 10  # Number of samples to generate per batch
+  
+# Language Configuration
+languages:
+  language_pairs:
+    - ["es", "en"]  # Spanish-English
+    - ["fr", "en"]  # French-English
+    - ["de", "en"]  # German-English
+    - ["it", "en"]  # Chinese-English
+
+# Text Generation Configuration
+text_generation:
+  max_tokens: 200
+  temperature: 0.7
+  top_p: 0.9
+  prompt_template: |
+    Generate a sentence in {main_lang} that contains a named entity from {entity_lang}. 
+    The sentence should be natural and contextually appropriate.
+    Main language: {main_lang}
+    Entity language: {entity_lang}
+    
+    Generate only the sentence:
+
+# Named Entity Categories
+entity_categories:
+  - "PERSON"
+  - "ORGANIZATION" 
+  - "LOCATION"
+  - "PRODUCT"
+  - "EVENT"
+  - "MISCELLANEOUS"
+
+# Audio Configuration
+audio:
+  sample_rate: 16000
+  format: "wav"  # Options: wav, mp3, flac
+  voice: "default"  # Voice model to use
+  speed: 1.0  # Speech speed multiplier
+
+# Validation Configuration
+validation:
+  min_text_length: 10
+  max_text_length: 500
+  required_fields: ["language_1", "language_2", "text", "named_entity", "named_entity_audio", "full_audio"]
