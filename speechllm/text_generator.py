@@ -1,0 +1,188 @@
+"""
+Text Generator for Multilingual Content with Named Entities using Camel AI
+"""
+
+import yaml
+import random
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field
+import logging
+from camel.agents import ChatAgent
+import os
+import json
+
+try:
+    from camel.models import ModelFactory
+    from camel.types import ModelPlatformType, ModelType
+    from camel.configs import ZhipuAIConfig
+    from text_sample import TextSample
+    CAMEL_AVAILABLE = True
+except ImportError:
+    CAMEL_AVAILABLE = False
+
+logger = logging.getLogger(__name__)
+
+
+class LanguagePair(BaseModel):
+    """Language pair configuration"""
+    main_lang: str = Field(..., description="Main language code")
+    entity_lang: str = Field(..., description="Entity language code")
+    main_lang_name: str = Field(..., description="Main language name")
+    entity_lang_name: str = Field(..., description="Entity language name")
+
+
+class TextSamples(BaseModel):
+    sampleList: list[TextSample]
+
+class TextGenerator:
+    """Generator for multilingual text with named entities using Camel AI"""
+    
+    def __init__(self, config_path: str = "config.yaml"):
+  
+        self.config = self._load_config(config_path)
+        self.language_pairs = self._get_language_pairs()
+        self.entity_categories = self._get_entity_categories()
+        
+        # Initialize Camel AI if available
+        self.camel_model = None
+        self.camel_agent = None
+        if CAMEL_AVAILABLE:
+            self._init_camel_model()
+        
+        # Language names for prompts
+        self.language_names = {
+            'en': 'English', 'es': 'Spanish', 'fr': 'French',
+            'de': 'German', 'it': 'Italian'
+        }
+    
+    def _init_camel_model(self):
+        """Initialize Camel AI model"""
+        try:
+            os.environ["ZHIPUAI_API_KEY"] = self.config.get('text_server', {}).get('api_key', 'EMPTY')
+            self.camel_model = ModelFactory.create(
+                model_platform=ModelPlatformType.ZHIPU,
+                model_type=ModelType.GLM_4_6,
+                url= self.config.get('text_server', {}).get('base_url', 'http://localhost:8000/v1'),
+                model_config_dict=ZhipuAIConfig().as_dict()
+            )
+            self.camel_agent = ChatAgent(
+                model=self.camel_model,
+                message_window_size=50,
+            )
+            logger.info("Camel AI model initialized for text generation")
+        except Exception as e:
+            logger.error(f"Failed to initialize Camel AI model: {e}")
+    
+    def _load_config(self, config_path: str) -> Dict:
+        """Load configuration from YAML file"""
+        try:
+            with open(config_path, 'r', encoding='utf-8') as f:
+                return yaml.safe_load(f)
+        except Exception as e:
+            logger.error(f"Error loading config: {e}")
+            return {}
+    
+    def _get_language_pairs(self) -> List[LanguagePair]:
+        """Get language pairs from configuration"""
+        pairs = []
+        for pair in self.config.get('languages', {}).get('language_pairs', []):
+            if len(pair) == 2:
+                lang_names = {
+                    'en': 'English', 'es': 'Spanish', 'fr': 'French',
+                    'de': 'German', 'it': 'Italian'
+                }
+                pairs.append(LanguagePair(
+                    main_lang=pair[0],
+                    entity_lang=pair[1],
+                    main_lang_name=lang_names.get(pair[0], pair[0]),
+                    entity_lang_name=lang_names.get(pair[1], pair[1])
+                ))
+        return pairs
+    
+    def _get_entity_categories(self) -> List[str]:
+        """Get entity categories from configuration"""
+        return self.config.get('entity_categories', ["PERSON"])
+    
+    def generate_text_sample(self, language_pair: LanguagePair, category: str) -> Optional[Dict[str, str]]:
+        """Generate a single text sample with named entity using Camel AI"""
+        try:
+            # Try Camel AI structured generation first
+            if self.camel_model:
+                sample = self._generate_with_camel_ai(language_pair, category)
+                if sample:
+                    return sample.parsed
+            
+            return None
+            
+        except Exception as e:
+            logger.error(f"Error generating text sample: {e}")
+            return None
+    
+    def _generate_with_camel_ai(self, language_pair: LanguagePair, category: str, num_sample:int =1, typ:str=TextSample) -> Optional[TextSample]:
+        """Generate text sample using Camel AI structured output"""
+        try:
+            prompt = f"""Generate number of {num_sample} different text in {language_pair.main_lang_name} that contains a named entity from {language_pair.entity_lang_name}.
+            
+            Requirements:
+            - The sentence should be in {language_pair.main_lang_name} ({language_pair.main_lang})
+            - It must contain a realistic named entity from {language_pair.entity_lang_name} ({language_pair.entity_lang})
+            - The entity category is {category}
+            - The sentence should be contextually appropriate and natural
+            - Present it in JSON format
+            
+            Example for English-Spanish PERSON:
+            "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
+            named entity: Maria
+            language_2: Spanish
+            language_1: English
+            
+            Generate the sentence and identify the named entity:"""
+            
+            # Use Camel AI for structured generation with Pydantic response format
+            response = self.camel_agent.step(
+                    prompt,
+                    response_format=TextSamples
+                )
+            return response.msgs[0]
+                
+        except Exception as e:
+            logger.error(f"Error with Camel AI generation: {e}")
+            return None
+    
+    def generate_samples_for_all_combinations(self, sample_file_dir:str='../data_samples' ,samples_per_combination: int = 10) -> List[Dict[str, str]]:
+        """
+        Generate samples for all language pair and entity type combinations from config.
+        
+        Args:
+            samples_per_combination: Number of samples to generate for each combination
+            
+        Returns:
+            List of generated text samples
+        """
+
+        if not os.path.isdir(sample_file_dir):
+            os.mkdir(sample_file_dir)
+        
+        
+        logger.info(f"Generating {samples_per_combination} samples for each combination")
+        logger.info(f"Language pairs: {len(self.language_pairs)}")
+        logger.info(f"Entity categories: {len(self.entity_categories)}")
+        logger.info(f"Total combinations: {len(self.language_pairs) * len(self.entity_categories)}")
+        logger.info(f"Total samples to generate: {len(self.language_pairs) * len(self.entity_categories) * samples_per_combination}")
+        
+        for language_pair in self.language_pairs:
+            for category in self.entity_categories:
+                logger.info(f"Generating samples for {language_pair.main_lang}-{language_pair.entity_lang} with {category}")
+                samples= self._generate_with_camel_ai(
+                    LanguagePair(main_lang=language_pair.main_lang, entity_lang=language_pair.entity_lang, main_lang_name=language_pair.main_lang_name, entity_lang_name=language_pair.entity_lang_name),
+                    category, num_sample=samples_per_combination, typ= TextSamples   
+                )
+                file_name = os.path.join(sample_file_dir,f'{language_pair.main_lang}_{language_pair.entity_lang}_{category}_{samples_per_combination}')
+
+                with open(file_name, 'w') as f:
+                    json.dump(samples.content, f, indent=2)
+                
+        logger.info(f"Successfully generated samples out of {len(self.language_pairs) * len(self.entity_categories) * samples_per_combination} requested")
+        return None
+    
+
