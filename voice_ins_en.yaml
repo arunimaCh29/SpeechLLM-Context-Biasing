@@ -1,0 +1,224 @@
+voices:
+  - language: "de"
+
+    dialect: "Standard German (Germany)"
+    emotion: "neutral"
+    gender: "female"
+    prompt: "Use a female voice with a neutral emotion. Speak Standard German clearly, calmly, and evenly (~160 wpm), with precise articulation, mid pitch, and subtle, consistent emphasis. Avoid regional coloring; insert brief, natural micro‑pauses at punctuation."
+
+  - language: "de"
+
+    dialect: "Standard German (Germany)"
+    emotion: "neutral"
+    gender: "male"
+    prompt: "Use a male voice with a neutral emotion. Speak Standard German at a measured pace (~155 wpm) and moderate volume. Keep a stable mid‑low pitch, clean consonants, and rounded vowels. Avoid regional accent, maintain smooth phrasing, and use minimal emphasis for clarity."
+
+  - language: "de"
+
+    dialect: "Standard German (Germany)"
+    emotion: "happy"
+    gender: "female"
+    prompt: "Use a female voice with a happy emotion. Speak Standard German with a bright, friendly tone and a gentle audible smile. Raise pitch slightly, add lively but controlled intonation, and increase energy a touch. Keep articulation crisp and pace slightly faster (~170 wpm)."
+
+  - language: "de"
+
+    dialect: "Standard German (Germany)"
+    emotion: "happy"
+    gender: "male"
+    prompt: "Use a male voice with a happy emotion. Speak Standard German with an upbeat, approachable tone. Slightly higher pitch than neutral, clear dynamic contours, and lively emphasis. Maintain a moderately brisk tempo (~165 wpm) and warm, likeable projection without exaggeration."
+
+  - language: "de"
+
+    dialect: "Standard German (Germany)"
+    emotion: "sad"
+    gender: "female"
+    prompt: "Use a female voice with a sad emotion. Speak Standard German softly with slower pacing (~140 wpm) and a gentle, breath‑tinged timbre. Lower pitch slightly, favor downward cadences, lengthen key vowels a little, and soften consonant attack. Allow longer pauses to convey restraint and empathy."
+
+  - language: "de"
+
+    dialect: "Standard German (Germany)"
+    emotion: "sad"
+    gender: "male"
+    prompt: "Use a male voice with a sad emotion. Speak Standard German in a subdued, calm tone with lower pitch and slower pacing (~135–145 wpm). Keep volume modest, soften plosives, and use gentle, falling contours. Reduce dynamic range and let brief pauses carry the emotion."
+
+  - language: "de"
+
+    dialect: "Standard German (Germany)"
+    emotion: "angry"
+    gender: "female"
+    prompt: "Use a female voice with an angry emotion. Speak Standard German with controlled intensity: slightly faster pace (~175 wpm), firm consonant attacks, and sharper emphasis. Keep volume only slightly elevated; avoid shouting. Use taut phrasing, tighter pauses, and clear, assertive contours."
+
+  - language: "de"
+
+    dialect: "Standard German (Germany)"
+    emotion: "angry"
+    gender: "male"
+    prompt: "Use a male voice with an angry emotion. Speak Standard German with a firm, compressed tone and a slightly lower, tense pitch. Increase pace (~170–175 wpm) and add edge to consonants. Project authority and urgency while remaining intelligible and not overly loud."
+
+  - language: "de"
+
+    dialect: "Austrian German (Viennese flavor)"
+    emotion: "neutral"
+    gender: "female"
+    prompt: "Use a female voice with a neutral emotion. Speak High German with a light Viennese coloring: rounder vowels, soft unobtrusive 'r', and a gently melodic cadence. Keep tempo moderate (~155–160 wpm), articulation clear, and the accent subtle—avoid dialect vocabulary."
+
+  - language: "de"
+
+    dialect: "Austrian German (Viennese flavor)"
+    emotion: "neutral"
+    gender: "male"
+    prompt: "Use a male voice with a neutral emotion. Speak High German with a discreet Viennese tint: smoother vowels, slightly softer 'r', and relaxed, flowing phrasing. Maintain a balanced tempo (~155 wpm) and a warm, even tone without strong emotional color."
+
+  - language: "de"
+
+    dialect: "Austrian German (Viennese flavor)"
+    emotion: "happy"
+    gender: "female"
+    prompt: "Use a female voice with a happy emotion. Speak High German with a friendly Viennese lilt: warm timbre, rounded vowels, and a lightly dancing cadence. Slightly faster tempo (~165–170 wpm), audible smile, and buoyant emphasis—natural and refined."
+
+  - language: "de"
+
+    dialect: "Austrian German (Viennese flavor)"
+    emotion: "happy"
+    gender: "male"
+    prompt: "Use a male voice with a happy emotion. Speak High German with a pleasant Viennese touch: smooth, inviting tone, gentle rise‑and‑fall melody, and relaxed ease. Keep pacing moderately brisk (~165 wpm) and emphasize warmth and approachability."
+
+  - language: "de"
+
+    dialect: "Austrian German (Viennese flavor)"
+    emotion: "sad"
+    gender: "female"
+    prompt: "Use a female voice with a sad emotion. Speak High German with soft Viennese coloring: mellow vowels, softened consonants, and restrained, falling contours. Slow the tempo (~140 wpm), reduce dynamics, and leave small, reflective pauses."
+
+  - language: "de"
+
+    dialect: "Austrian German (Viennese flavor)"
+    emotion: "sad"
+    gender: "male"
+    prompt: "Use a male voice with a sad emotion. Speak High German with a gentle Viennese hue: lower pitch, smooth legato phrasing, and minimal brightness. Keep a slow, steady pace (~135–145 wpm) with subdued emphasis and tender restraint."
+
+  - language: "de"
+
+    dialect: "Austrian German (Viennese flavor)"
+    emotion: "angry"
+    gender: "female"
+    prompt: "Use a female voice with an angry emotion. Speak High German with a restrained Viennese accent: tighter phrasing, crisper consonants, and pointed emphasis. Slightly increase pace (~170 wpm), add tension to the tone, and remain controlled—no shouting."
+
+  - language: "de"
+
+    dialect: "Austrian German (Viennese flavor)"
+    emotion: "angry"
+    gender: "male"
+    prompt: "Use a male voice with an angry emotion. Speak High German with a light Viennese color: firm, compact tone, clear attack on key words, and decisive rhythm. Keep volume moderate, pace quick (~170–175 wpm), and intensity contained."
+
+  - language: "de"
+
+    dialect: "Swiss German (High German with Swiss accent)"
+    emotion: "neutral"
+    gender: "female"
+    prompt: "Use a female voice with a neutral emotion. Speak High German with a light Swiss accent: softer sibilants, slightly less aspirated plosives, and a gentle, even melody. Keep pace measured (~150–155 wpm), diction clear, and tone calm and factual."
+
+  - language: "de"
+
+    dialect: "Swiss German (High German with Swiss accent)"
+    emotion: "neutral"
+    gender: "male"
+    prompt: "Use a male voice with a neutral emotion. Speak High German with subtle Swiss coloring: smooth, steady intonation, clean vowel lengths, and modest dynamic range. Maintain a composed tempo (~150 wpm) and keep articulation precise."
+
+  - language: "de"
+
+    dialect: "Swiss German (High German with Swiss accent)"
+    emotion: "happy"
+    gender: "female"
+    prompt: "Use a female voice with a happy emotion. Speak High German with a Swiss accent in a warm, gently upbeat tone. Keep pitch slightly higher, add light, playful contours, and maintain a controlled, pleasant pace (~160–165 wpm). Prioritize clarity, then brightness."
+
+  - language: "de"
+
+    dialect: "Swiss German (High German with Swiss accent)"
+    emotion: "happy"
+    gender: "male"
+    prompt: "Use a male voice with a happy emotion. Speak High German with Swiss flavor: calm cheerfulness, subtle lift on key phrases, and soft edges on consonants. Keep pacing moderate (~160 wpm) and the mood quietly optimistic."
+
+  - language: "de"
+
+    dialect: "Swiss German (High German with Swiss accent)"
+    emotion: "sad"
+    gender: "female"
+    prompt: "Use a female voice with a sad emotion. Speak High German with gentle Swiss coloring: soft timbre, slightly slower pace (~140–145 wpm), and restrained, falling intonation. Reduce brightness, let short pauses breathe, and keep articulation smooth."
+
+  - language: "de"
+
+    dialect: "Swiss German (High German with Swiss accent)"
+    emotion: "sad"
+    gender: "male"
+    prompt: "Use a male voice with a sad emotion. Speak High German with a Swiss accent in a low, contained tone. Keep a slow, even pace (~140 wpm), soften attacks, and favor calm, downward cadences; maintain clarity without force."
+
+  - language: "de"
+
+    dialect: "Swiss German (High German with Swiss accent)"
+    emotion: "angry"
+    gender: "female"
+    prompt: "Use a female voice with an angry emotion. Speak High German with a Swiss accent in a tense but controlled manner: tighter phrasing, sharper emphasis on stressed syllables, and slightly faster pacing (~170 wpm). Keep volume moderate and diction crisp."
+
+  - language: "de"
+
+    dialect: "Swiss German (High German with Swiss accent)"
+    emotion: "angry"
+    gender: "male"
+    prompt: "Use a male voice with an angry emotion. Speak High German with a Swiss accent: firm, compact delivery, clear but not harsh consonants, and clipped pauses. Increase tempo (~170–175 wpm) and convey contained irritation without yelling."
+
+  - language: "de"
+
+    dialect: "Bavarian-colored High German (light accent)"
+    emotion: "neutral"
+    gender: "female"
+    prompt: "Use a female voice with a neutral emotion. Speak High German with a light Bavarian coloring: slightly broader 'a' vowels, gently rolling 'r', and relaxed, flowing melody. Keep vocabulary standard, pacing even (~155–160 wpm), and the accent subtle."
+
+  - language: "de"
+
+    dialect: "Bavarian-colored High German (light accent)"
+    emotion: "neutral"
+    gender: "male"
+    prompt: "Use a male voice with a neutral emotion. Speak High German with a mild Bavarian hue: open vowels, soft terminal 'g', and smooth, unhurried phrasing. Maintain moderate tempo (~155 wpm) and clear, unexaggerated articulation."
+
+  - language: "de"
+
+    dialect: "Bavarian-colored High German (light accent)"
+    emotion: "happy"
+    gender: "female"
+    prompt: "Use a female voice with a happy emotion. Speak High German with a cheerful Bavarian touch: audible smile, warmer timbre, and a gently bouncing lilt. Slightly faster pace (~165–170 wpm), crisp consonants, and natural exuberance without caricature."
+
+  - language: "de"
+
+    dialect: "Bavarian-colored High German (light accent)"
+    emotion: "happy"
+    gender: "male"
+    prompt: "Use a male voice with a happy emotion. Speak High German with a light Bavarian flavor: friendly, open tone; rounded vowels; and lively yet controlled intonation. Keep tempo brisk (~165 wpm) and maintain clarity over charm."
+
+  - language: "de"
+
+    dialect: "Bavarian-colored High German (light accent)"
+    emotion: "sad"
+    gender: "female"
+    prompt: "Use a female voice with a sad emotion. Speak High German with a faint Bavarian accent: softened consonants, longer vowels, and gentle, falling contours. Slow the pace (~140 wpm), reduce brightness, and allow small, reflective pauses."
+
+  - language: "de"
+
+    dialect: "Bavarian-colored High German (light accent)"
+    emotion: "sad"
+    gender: "male"
+    prompt: "Use a male voice with a sad emotion. Speak High German with a restrained Bavarian hue: low, warm timbre; slow pacing (~135–145 wpm); and minimal dynamic contrast. Keep phrasing smooth and understated."
+
+  - language: "de"
+
+    dialect: "Bavarian-colored High German (light accent)"
+    emotion: "angry"
+    gender: "female"
+    prompt: "Use a female voice with an angry emotion. Speak High German with a light Bavarian accent: tighter, punchier phrasing; sharper stress on key syllables; and slightly faster tempo (~170–175 wpm). Keep intensity controlled and intelligible."
+
+  - language: "de"
+
+    dialect: "Bavarian-colored High German (light accent)"
+    emotion: "angry"
+    gender: "male"
+    prompt: "Use a male voice with an angry emotion. Speak High German with subtle Bavarian color: firm attack, compact rhythm, and clear emphasis. Increase speed (~170–175 wpm), maintain moderate volume, and avoid exaggeration of the accent."

@@ -12,12 +12,15 @@ text_server:
   api_key: "sk-llama-asgdiuaguzdahfsgrut2837zr98wrzw78fgoufgdsfzusfgu"  # API key if required
   timeout: 30  # Request timeout in seconds
   max_retries: 3  # Maximum retry attempts
+  data_dir: 'data_samples'
 
 tts_server:
-  base_url: "http://10.116.25.40:31407"  # Your local Qwen3-Omni server URL
+  base_url: "http://10.116.25.40:30610"  # Your local Qwen3-Omni server URL
   api_key: "EMPTY"  # API key if required
   timeout: 30  # Request timeout in seconds
   max_retries: 3  # Maximum retry attempts
+  speech_samples_dir : '../speech_samples'
+  model: 'Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign'
 # Dataset Configuration
 dataset:
   output_dir: "dataset_output"
@@ -60,9 +63,3 @@ audio:
   format: "wav"  # Options: wav, mp3, flac
   voice: "default"  # Voice model to use
   speed: 1.0  # Speech speed multiplier
-
-# Validation Configuration
-validation:
-  min_text_length: 10
-  max_text_length: 500
-  required_fields: ["language_1", "language_2", "text", "named_entity", "named_entity_audio", "full_audio"]

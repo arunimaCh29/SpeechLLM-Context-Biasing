@@ -16,19 +16,13 @@ try:
     from camel.types import ModelPlatformType, ModelType
     from camel.configs import ZhipuAIConfig
     from text_sample import TextSample
+    from language_pair import LanguagePair
     CAMEL_AVAILABLE = True
 except ImportError:
     CAMEL_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
 
-
-class LanguagePair(BaseModel):
-    """Language pair configuration"""
-    main_lang: str = Field(..., description="Main language code")
-    entity_lang: str = Field(..., description="Entity language code")
-    main_lang_name: str = Field(..., description="Main language name")
-    entity_lang_name: str = Field(..., description="Entity language name")
 
 
 class TextSamples(BaseModel):
@@ -149,7 +143,7 @@ class TextGenerator:
             logger.error(f"Error with Camel AI generation: {e}")
             return None
     
-    def generate_samples_for_all_combinations(self, sample_file_dir:str='../data_samples' ,samples_per_combination: int = 10) -> List[Dict[str, str]]:
+    def generate_samples_for_all_combinations(self, sample_file_dir:str=None ,samples_per_combination: int = 10) -> List[Dict[str, str]]:
         """
         Generate samples for all language pair and entity type combinations from config.
         
@@ -160,6 +154,9 @@ class TextGenerator:
             List of generated text samples
         """
 
+        if sample_file_dir is None:
+            sample_file_dir = self.config.get('text_server', {}).get('data_dir', '../data_samples')
+            
         if not os.path.isdir(sample_file_dir):
             os.mkdir(sample_file_dir)
         
