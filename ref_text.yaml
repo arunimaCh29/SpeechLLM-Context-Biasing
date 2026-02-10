@@ -1,0 +1,9 @@
+voice_clone:
+  - id: 'german_ottawa.wav'
+    text: 'ottawa ist kanadas bezaubernde zweisprachige hauptstadt und zeichnet sich durch eine reihe von kunstgalerien und museen aus die kanadas vergangenheit und gegenwart präsentieren'
+
+  - id: 'curry.wav'
+    text: 'ein curry ist ein gericht das auf kräutern und gewürzen basiert zusammen mit entweder fleisch oder gemüse'
+
+  - id: 'meisten.wav'
+    text: 'die meisten modernen forschungsteleskope sind gewaltige einrichtungen in entlegenen gebieten mit günstigen atmosphärischen bedingungen'

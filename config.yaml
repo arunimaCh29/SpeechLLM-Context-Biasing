@@ -20,7 +20,8 @@ tts_server:
   timeout: 30  # Request timeout in seconds
   max_retries: 3  # Maximum retry attempts
   speech_samples_dir : '../speech_samples'
-  model: 'Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign'
+  model: 'Qwen/Qwen3-TTS-12Hz-1.7B-Base'
+  #'Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign'
 # Dataset Configuration
 dataset:
   output_dir: "dataset_output"

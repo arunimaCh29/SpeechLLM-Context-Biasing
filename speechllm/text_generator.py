@@ -143,6 +143,72 @@ class TextGenerator:
             logger.error(f"Error with Camel AI generation: {e}")
             return None
     
+    def generate_text_with_collected_entity(self, json_path: str = "org_en.json", sample_file_dir: str = None, samples_per_combination: int = 10) -> None:
+        """
+        Generate text using randomly picked English entities from JSON file via Camel AI and save to file.
+        
+        Args:
+            json_path: Path to JSON file containing entities with 'label' field
+            sample_file_dir: Directory to save generated samples
+            samples_per_combination: Number of samples to generate
+        """
+        try:
+            # Load entities from JSON file
+            with open(json_path, 'r', encoding='utf-8') as f:
+                entities_data = json.load(f)
+                labels = [item['label'] for item in entities_data if 'label' in item]
+            
+            if not labels:
+                logger.error(f"No labels found in {json_path}")
+                return
+            
+            # Set default sample file directory
+            if sample_file_dir is None:
+                sample_file_dir = self.config.get('text_server', {}).get('data_dir', '../data_samples')
+            
+            if not os.path.isdir(sample_file_dir):
+                os.mkdir(sample_file_dir)
+            
+            # Generate samples for each language pair
+            for language_pair in self.language_pairs:
+                logger.info(f"Generating samples for {language_pair.main_lang}-en")
+                
+                # Create prompt with random English entities
+                random_entities = [random.choice(labels) for _ in range(samples_per_combination)]
+                entities_text = ", ".join([f'"{entity}"' for entity in random_entities])
+                
+                prompt = f"""Generate number of {samples_per_combination} different text in {language_pair.main_lang_name} that contains a named entity from English.
+                
+                Requirements:
+                - The sentence should be in {language_pair.main_lang_name} ({language_pair.main_lang})
+                - It must contain a realistic named entity from English (en)
+                - Use these English entities: {entities_text}
+                - The sentence should be contextually appropriate and natural
+                - Present it in JSON format
+                
+                Example for English-Spanish PERSON:
+                "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
+                named entity: Maria
+                language_2: Spanish
+                language_1: English
+                
+                Generate the sentence and identify the named entity:"""
+                print(prompt)
+                # Generate using Camel AI
+                response = self.camel_agent.step(prompt, response_format=TextSamples)
+                if response and response.msgs:
+                    # Save to file
+                    file_name = os.path.join(sample_file_dir, f'{language_pair.main_lang}_en_english_entities_{samples_per_combination}.json')
+                    with open(file_name, 'w', encoding='utf-8') as f:
+                        json.dump(response.msgs[0].content, f, indent=2, ensure_ascii=False)
+                    
+                    logger.info(f"Saved samples to {file_name}")
+            
+            logger.info("Successfully generated text samples with English entities")
+            
+        except Exception as e:
+            logger.error(f"Error generating text with English entities: {e}")
+    
     def generate_samples_for_all_combinations(self, sample_file_dir:str=None ,samples_per_combination: int = 10) -> List[Dict[str, str]]:
         """
         Generate samples for all language pair and entity type combinations from config.
