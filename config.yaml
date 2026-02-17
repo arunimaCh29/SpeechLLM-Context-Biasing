@@ -38,7 +38,7 @@ languages:
 
 # Text Generation Configuration
 text_generation:
-  max_tokens: 200
+  max_tokens: 1000
   temperature: 0.7
   top_p: 0.9
   prompt_template: |
@@ -48,6 +48,43 @@ text_generation:
     Entity language: {entity_lang}
     
     Generate only the sentence:
+  
+  # Prompt templates for specific functions
+  generate_with_named_entity: |
+    Generate number of {num_sample} different text in {main_lang_name} that contains a named entity from {entity_lang_name}.
+    
+    Requirements:
+    - The sentence should be in {main_lang_name} ({main_lang})
+    - It must contain a realistic named entity from {entity_lang_name} ({entity_lang})
+    - The entity category is {category}
+    - The sentence should be contextually appropriate and natural
+    - Present it in JSON format
+    
+    Example for English-Spanish PERSON:
+    "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
+    named entity: Maria
+    language_2: Spanish
+    language_1: English
+    
+    Generate the sentence and identify the named entity:
+  
+  collected_entity_prompt: |
+    Generate number of {samples_per_combination} different text in {main_lang_name} that contains a named entity from English.
+    
+    Requirements:
+    - The sentence should be in {main_lang_name} ({main_lang})
+    - It must contain a realistic named entity from English (en)
+    - Use these English entities: {entities_text}
+    - The sentence should be contextually appropriate and natural
+    - Present it in JSON format
+    
+    Example for English-Spanish PERSON:
+    "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
+    named entity: Maria
+    language_2: Spanish
+    language_1: English
+    
+    Generate the sentence and identify the named entity:
 
 # Named Entity Categories
 entity_categories:

@@ -41,7 +41,7 @@ class AudioGenerator:
     
     def __init__(self, config_path: str = "config.yaml"):
         self.config = self._load_config(config_path)
-        #self.language_pairs = self._get_language_pairs()
+        self.language_pairs = self._get_language_pairs()
         #self.entity_categories = self._get_entity_categories()
         self.speech_samples_dir = Path(self.config.get('tts_server', {}).get('speech_samples_dir', 'speech_samples'))
         self.speech_samples_dir.mkdir(parents=True, exist_ok=True)
@@ -79,7 +79,22 @@ class AudioGenerator:
             return {}
     
 
-    
+    def _get_language_pairs(self) -> List[LanguagePair]:
+        """Get language pairs from configuration"""
+        pairs = []
+        for pair in self.config.get('languages', {}).get('language_pairs', []):
+            if len(pair) == 2:
+                lang_names = {
+                    'en': 'English', 'es': 'Spanish', 'fr': 'French',
+                    'de': 'German', 'it': 'Italian'
+                }
+                pairs.append(LanguagePair(
+                    main_lang=pair[0],
+                    entity_lang=pair[1],
+                    main_lang_name=lang_names.get(pair[0], pair[0]),
+                    entity_lang_name=lang_names.get(pair[1], pair[1])
+                ))
+        return pairs
     def _generate_output_filename(self, request: AudioGenerationRequest) -> str:
         """
         Generate a simple output filename with timestamp, starting text, and language.
@@ -158,7 +173,7 @@ class AudioGenerator:
             self._call_tts_generation(
                 text=request.text,
                 voice=request.voice,
-                language=self.language_names.get(request.language, request.language),
+                language=self.language_names[request.language],
                 response_format=self.audio_format,
                 output_path=str(output_path),
                 task_type=request.task_type,
@@ -324,7 +339,7 @@ class AudioGenerator:
                 x_vector_only=x_vector_only,
                 task_type=task_type,
                 max_new_tokens=max_new_tokens,
-                output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_full_text.{self.audio_format}"
+                #output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_full_text.{self.audio_format}"
             )
             
             results['full_text_audio'] = self.generate_audio(full_text_request)
@@ -332,7 +347,7 @@ class AudioGenerator:
             # Generate audio for named entity
             entity_request = AudioGenerationRequest(
                 text=sample.named_entity,
-                language=sample.language_1,
+                language=sample.language_2,
                 instructions=instructions,
                 reference_audio=reference_audio,
                 ref_text=ref_text,
@@ -401,7 +416,14 @@ class AudioGenerator:
             
             # Read and parse JSON content
             with open(json_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
+                content = f.read()
+                # Handle case where JSON is stored as a string
+                if isinstance(content, str) and content.startswith('"'):
+                    # Remove the string wrapper and parse the inner JSON
+                    content = content.strip('"')
+                    # Unescape the JSON string
+                    content = content.replace('\\n', '\n').replace('\\"', '"')
+                data = json.loads(content)
             
             sample_list = data.get('sampleList', [])
             if not sample_list:
@@ -606,6 +628,16 @@ Examples:
     )
     
     args = parser.parse_args()
+    
+    # Configure logging
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        handlers=[
+            logging.StreamHandler(),
+            logging.FileHandler('audio_generator.log')
+        ]
+    )
     
     # Set logging level
     if args.verbose:

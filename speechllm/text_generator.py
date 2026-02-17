@@ -10,6 +10,7 @@ import logging
 from camel.agents import ChatAgent
 import os
 import json
+import argparse
 
 try:
     from camel.models import ModelFactory
@@ -61,7 +62,7 @@ class TextGenerator:
             )
             self.camel_agent = ChatAgent(
                 model=self.camel_model,
-                message_window_size=50,
+                message_window_size=100,
             )
             logger.info("Camel AI model initialized for text generation")
         except Exception as e:
@@ -115,22 +116,37 @@ class TextGenerator:
     def _generate_with_camel_ai(self, language_pair: LanguagePair, category: str, num_sample:int =1, typ:str=TextSample) -> Optional[TextSample]:
         """Generate text sample using Camel AI structured output"""
         try:
-            prompt = f"""Generate number of {num_sample} different text in {language_pair.main_lang_name} that contains a named entity from {language_pair.entity_lang_name}.
+            # Get prompt template from config
+            prompt_template = self.config.get('text_generation', {}).get('generate_with_named_entity', '')
             
-            Requirements:
-            - The sentence should be in {language_pair.main_lang_name} ({language_pair.main_lang})
-            - It must contain a realistic named entity from {language_pair.entity_lang_name} ({language_pair.entity_lang})
-            - The entity category is {category}
-            - The sentence should be contextually appropriate and natural
-            - Present it in JSON format
+            if not prompt_template:
+                # Fallback to hardcoded prompt if template not found
+                prompt_template = """Generate number of {num_sample} different text in {main_lang_name} that contains a named entity from {entity_lang_name}.
+                
+                Requirements:
+                - The sentence should be in {main_lang_name} ({main_lang})
+                - It must contain a realistic named entity from {entity_lang_name} ({entity_lang})
+                - The entity category is {category}
+                - The sentence should be contextually appropriate and natural
+                - Present it in JSON format
+                
+                Example for English-Spanish PERSON:
+                "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
+                named entity: Maria
+                language_2: Spanish
+                language_1: English
+                
+                Generate the sentence and identify the named entity:"""
             
-            Example for English-Spanish PERSON:
-            "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
-            named entity: Maria
-            language_2: Spanish
-            language_1: English
-            
-            Generate the sentence and identify the named entity:"""
+            # Format the prompt with parameters
+            prompt = prompt_template.format(
+                num_sample=num_sample,
+                main_lang_name=language_pair.main_lang_name,
+                entity_lang_name=language_pair.entity_lang_name,
+                main_lang=language_pair.main_lang,
+                entity_lang=language_pair.entity_lang,
+                category=category
+            )
             
             # Use Camel AI for structured generation with Pydantic response format
             response = self.camel_agent.step(
@@ -156,7 +172,10 @@ class TextGenerator:
             # Load entities from JSON file
             with open(json_path, 'r', encoding='utf-8') as f:
                 entities_data = json.load(f)
-                labels = [item['label'] for item in entities_data if 'label' in item]
+                # for hotword using STOP1 and STOP2
+                labels = entities_data['label']
+                # Next line for wikidata 
+                #labels = [item['label'] for item in entities_data if 'label' in item]
             
             if not labels:
                 logger.error(f"No labels found in {json_path}")
@@ -177,23 +196,35 @@ class TextGenerator:
                 random_entities = [random.choice(labels) for _ in range(samples_per_combination)]
                 entities_text = ", ".join([f'"{entity}"' for entity in random_entities])
                 
-                prompt = f"""Generate number of {samples_per_combination} different text in {language_pair.main_lang_name} that contains a named entity from English.
+                # Get prompt template from config
+                prompt_template = self.config.get('text_generation', {}).get('collected_entity_prompt', '')
                 
-                Requirements:
-                - The sentence should be in {language_pair.main_lang_name} ({language_pair.main_lang})
-                - It must contain a realistic named entity from English (en)
-                - Use these English entities: {entities_text}
-                - The sentence should be contextually appropriate and natural
-                - Present it in JSON format
+                if not prompt_template:
+                    # Fallback to hardcoded prompt if template not found
+                    prompt_template = """Generate number of {samples_per_combination} different text in {main_lang_name} that contains a named entity from English.
+                    
+                    Requirements:
+                    - The sentence should be in {main_lang_name} ({main_lang})
+                    - Use these English entities: {entities_text}
+                    - The sentence should be contextually appropriate and natural
+                    - Present it in JSON format
+                    
+                    Example for English-Spanish PERSON:
+                    "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
+                    named entity: Maria
+                    language_2: Spanish
+                    language_1: English
+                    
+                    Generate the sentence and identify the named entity:"""
                 
-                Example for English-Spanish PERSON:
-                "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
-                named entity: Maria
-                language_2: Spanish
-                language_1: English
-                
-                Generate the sentence and identify the named entity:"""
-                print(prompt)
+                # Format the prompt with parameters
+                prompt = prompt_template.format(
+                    samples_per_combination=samples_per_combination,
+                    main_lang_name=language_pair.main_lang_name,
+                    main_lang=language_pair.main_lang,
+                    entities_text=entities_text.lower()
+                )
+                #print(prompt)
                 # Generate using Camel AI
                 response = self.camel_agent.step(prompt, response_format=TextSamples)
                 if response and response.msgs:
@@ -248,4 +279,31 @@ class TextGenerator:
         logger.info(f"Successfully generated samples out of {len(self.language_pairs) * len(self.entity_categories) * samples_per_combination} requested")
         return None
     
+    def generate_from_command_line(self):
+        """Command line interface for generate_text_with_collected_entity function"""
+        parser = argparse.ArgumentParser(description='Generate text using collected entities')
+        parser.add_argument('--json_path', type=str, default="org_en.json",
+                          help='Path to JSON file containing entities with label field')
+        parser.add_argument('--sample_file_dir', type=str, default=None,
+                          help='Directory to save generated samples')
+        parser.add_argument('--samples_per_combination', type=int, default=10,
+                          help='Number of samples to generate per combination')
+        parser.add_argument('--config_path', type=str, default="../config.yaml",
+                          help='Path to configuration file')
+        
+        args = parser.parse_args()
+        
+        
+        self.generate_text_with_collected_entity(
+            json_path=args.json_path,
+            sample_file_dir=args.sample_file_dir,
+            samples_per_combination=args.samples_per_combination
+        )
 
+
+if __name__ == "__main__":
+    # Initialize the text generator
+    generator = TextGenerator()
+    
+    # Run the command line interface
+    generator.generate_from_command_line()
