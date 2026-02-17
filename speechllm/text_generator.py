@@ -12,10 +12,20 @@ import os
 import json
 import argparse
 
+# Configure logging to write to a file
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler('text_generator.log'),
+        logging.StreamHandler()
+    ]
+)
+
 try:
     from camel.models import ModelFactory
     from camel.types import ModelPlatformType, ModelType
-    from camel.configs import ZhipuAIConfig
+    from camel.configs import ZhipuAIConfig, NebiusConfig, VLLMConfig
     from text_sample import TextSample
     from language_pair import LanguagePair
     CAMEL_AVAILABLE = True
@@ -33,6 +43,8 @@ class TextGenerator:
     """Generator for multilingual text with named entities using Camel AI"""
     
     def __init__(self, config_path: str = "config.yaml"):
+        # Initialize logger for this instance
+        self.logger = logging.getLogger(__name__)
   
         self.config = self._load_config(config_path)
         self.language_pairs = self._get_language_pairs()
@@ -53,20 +65,21 @@ class TextGenerator:
     def _init_camel_model(self):
         """Initialize Camel AI model"""
         try:
-            os.environ["ZHIPUAI_API_KEY"] = self.config.get('text_server', {}).get('api_key', 'EMPTY')
+            #os.environ["ZHIPUAI_API_KEY"] = self.config.get('text_server', {}).get('api_key', 'EMPTY')
+            os.environ["OPENAI_API_KEY"] = self.config.get('text_server', {}).get('api_key', 'EMPTY')
             self.camel_model = ModelFactory.create(
-                model_platform=ModelPlatformType.ZHIPU,
-                model_type=ModelType.GLM_4_6,
+                model_platform=ModelPlatformType.OPENAI_COMPATIBLE_MODEL,
+                model_type='openai/gpt-oss-20b',
                 url= self.config.get('text_server', {}).get('base_url', 'http://localhost:8000/v1'),
-                model_config_dict=ZhipuAIConfig().as_dict()
+                model_config_dict=VLLMConfig().as_dict()
             )
             self.camel_agent = ChatAgent(
                 model=self.camel_model,
-                message_window_size=100,
+                message_window_size=1000,
             )
-            logger.info("Camel AI model initialized for text generation")
+            self.logger.info("Camel AI model initialized for text generation")
         except Exception as e:
-            logger.error(f"Failed to initialize Camel AI model: {e}")
+            self.logger.error(f"Failed to initialize Camel AI model: {e}")
     
     def _load_config(self, config_path: str) -> Dict:
         """Load configuration from YAML file"""
@@ -74,7 +87,7 @@ class TextGenerator:
             with open(config_path, 'r', encoding='utf-8') as f:
                 return yaml.safe_load(f)
         except Exception as e:
-            logger.error(f"Error loading config: {e}")
+            self.logger.error(f"Error loading config: {e}")
             return {}
     
     def _get_language_pairs(self) -> List[LanguagePair]:
@@ -110,7 +123,7 @@ class TextGenerator:
             return None
             
         except Exception as e:
-            logger.error(f"Error generating text sample: {e}")
+            self.logger.error(f"Error generating text sample: {e}")
             return None
     
     def _generate_with_camel_ai(self, language_pair: LanguagePair, category: str, num_sample:int =1, typ:str=TextSample) -> Optional[TextSample]:
@@ -156,7 +169,7 @@ class TextGenerator:
             return response.msgs[0]
                 
         except Exception as e:
-            logger.error(f"Error with Camel AI generation: {e}")
+            self.logger.error(f"Error with Camel AI generation: {e}")
             return None
     
     def generate_text_with_collected_entity(self, json_path: str = "org_en.json", sample_file_dir: str = None, samples_per_combination: int = 10) -> None:
@@ -171,6 +184,7 @@ class TextGenerator:
         try:
             # Load entities from JSON file
             with open(json_path, 'r', encoding='utf-8') as f:
+                print('open')
                 entities_data = json.load(f)
                 # for hotword using STOP1 and STOP2
                 labels = entities_data['label']
@@ -178,7 +192,7 @@ class TextGenerator:
                 #labels = [item['label'] for item in entities_data if 'label' in item]
             
             if not labels:
-                logger.error(f"No labels found in {json_path}")
+                self.logger.error(f"No labels found in {json_path}")
                 return
             
             # Set default sample file directory
@@ -190,7 +204,7 @@ class TextGenerator:
             
             # Generate samples for each language pair
             for language_pair in self.language_pairs:
-                logger.info(f"Generating samples for {language_pair.main_lang}-en")
+                self.logger.info(f"Generating samples for {language_pair.main_lang}-en")
                 
                 # Create prompt with random English entities
                 random_entities = [random.choice(labels) for _ in range(samples_per_combination)]
@@ -233,12 +247,12 @@ class TextGenerator:
                     with open(file_name, 'w', encoding='utf-8') as f:
                         json.dump(response.msgs[0].content, f, indent=2, ensure_ascii=False)
                     
-                    logger.info(f"Saved samples to {file_name}")
+                    self.logger.info(f"Saved samples to {file_name}")
             
-            logger.info("Successfully generated text samples with English entities")
+            self.logger.info("Successfully generated text samples with English entities")
             
         except Exception as e:
-            logger.error(f"Error generating text with English entities: {e}")
+            self.logger.error(f"Error generating text with English entities: {e}")
     
     def generate_samples_for_all_combinations(self, sample_file_dir:str=None ,samples_per_combination: int = 10) -> List[Dict[str, str]]:
         """
@@ -258,15 +272,15 @@ class TextGenerator:
             os.mkdir(sample_file_dir)
         
         
-        logger.info(f"Generating {samples_per_combination} samples for each combination")
-        logger.info(f"Language pairs: {len(self.language_pairs)}")
-        logger.info(f"Entity categories: {len(self.entity_categories)}")
-        logger.info(f"Total combinations: {len(self.language_pairs) * len(self.entity_categories)}")
-        logger.info(f"Total samples to generate: {len(self.language_pairs) * len(self.entity_categories) * samples_per_combination}")
+        self.logger.info(f"Generating {samples_per_combination} samples for each combination")
+        self.logger.info(f"Language pairs: {len(self.language_pairs)}")
+        self.logger.info(f"Entity categories: {len(self.entity_categories)}")
+        self.logger.info(f"Total combinations: {len(self.language_pairs) * len(self.entity_categories)}")
+        self.logger.info(f"Total samples to generate: {len(self.language_pairs) * len(self.entity_categories) * samples_per_combination}")
         
         for language_pair in self.language_pairs:
             for category in self.entity_categories:
-                logger.info(f"Generating samples for {language_pair.main_lang}-{language_pair.entity_lang} with {category}")
+                self.logger.info(f"Generating samples for {language_pair.main_lang}-{language_pair.entity_lang} with {category}")
                 samples= self._generate_with_camel_ai(
                     LanguagePair(main_lang=language_pair.main_lang, entity_lang=language_pair.entity_lang, main_lang_name=language_pair.main_lang_name, entity_lang_name=language_pair.entity_lang_name),
                     category, num_sample=samples_per_combination, typ= TextSamples   
@@ -276,7 +290,7 @@ class TextGenerator:
                 with open(file_name, 'w') as f:
                     json.dump(samples.content, f, indent=2)
                 
-        logger.info(f"Successfully generated samples out of {len(self.language_pairs) * len(self.entity_categories) * samples_per_combination} requested")
+        self.logger.info(f"Successfully generated samples out of {len(self.language_pairs) * len(self.entity_categories) * samples_per_combination} requested")
         return None
     
     def generate_from_command_line(self):

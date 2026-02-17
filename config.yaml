@@ -8,8 +8,8 @@ server:
   max_retries: 3  # Maximum retry attempts
 
 text_server:
-  base_url: "http://10.116.25.40:31677"  # GLM 4.7
-  api_key: "sk-llama-asgdiuaguzdahfsgrut2837zr98wrzw78fgoufgdsfzusfgu"  # API key if required
+  base_url: 'http://0.0.0.0:8000/v1' #"http://10.116.25.40:31677"  # GLM 4.7
+  api_key: 'EMPTY' #"sk-llama-asgdiuaguzdahfsgrut2837zr98wrzw78fgoufgdsfzusfgu"  # API key if required
   timeout: 30  # Request timeout in seconds
   max_retries: 3  # Maximum retry attempts
   data_dir: 'data_samples'
@@ -69,22 +69,66 @@ text_generation:
     Generate the sentence and identify the named entity:
   
   collected_entity_prompt: |
-    Generate number of {samples_per_combination} different text in {main_lang_name} that contains a named entity from English.
+    ## Task
+    Generate {samples_per_combination} unique sentences that naturally incorporate a foreign named entity.
+    ## Specifications
+    - **Primary language:** {main_lang_name} ({main_lang})
+    - **Named entities to use:** {entities_text}
+    - **Entity source language:** English
+
+    ## Requirements
+    1. Each sentence must be written entirely in {main_lang_name}, except for the named entity
+    2. The named entity must appear naturally within the sentence context
+    3. Sentences should be grammatically correct and sound native
+    4. Each sentence must use a different context/scenario
+    5. Vary sentence length and complexity
+
+    ## Output Format
+
+    Return a JSON array with the following structure:
+
+        "text": "The complete sentence in {main_lang_name}",
+        "named_entity": "The exact entity used",
+        "entity_category": "PERSON | ORGANIZATION | LOCATION | OTHER",
+        "language_2": "en",
+        "language_1": "{main_lang}"
     
-    Requirements:
-    - The sentence should be in {main_lang_name} ({main_lang})
-    - It must contain a realistic named entity from English (en)
-    - Use these English entities: {entities_text}
-    - The sentence should be contextually appropriate and natural
-    - Present it in JSON format
-    
-    Example for English-Spanish PERSON:
-    "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
-    named entity: Maria
-    language_2: Spanish
-    language_1: English
-    
-    Generate the sentence and identify the named entity:
+    ## Example
+    **Input:** Generate 1 sentence in Spanish containing an English PERSON entity "John Smith"
+
+    **Output:**
+  
+        "text": "Mi colega John Smith presentará el informe financiero en la reunión de mañana.",
+        "named_entity": "John Smith",
+        "entity_category": "PERSON",
+        "language_2": "en",
+        "language_1": "es"
+  
+
+    ## Generate Now
+    Create {samples_per_combination} sentences following the above specifications.
+
+    parameters:
+      - name: samples_per_combination
+
+        type: integer
+        required: true
+        description: "Number of sentences to generate"
+      - name: main_lang_name
+
+        type: string
+        required: true
+        description: "Full name of the target language (e.g., Spanish)"
+      - name: main_lang
+
+        type: string
+        required: true
+        description: "Language code (e.g., es, de, fr)"
+      - name: entities_text
+
+        type: string
+        required: true
+        description: "Comma-separated list of named entities"
 
 # Named Entity Categories
 entity_categories:
