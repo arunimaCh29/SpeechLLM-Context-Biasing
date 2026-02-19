@@ -8,7 +8,7 @@ server:
   max_retries: 3  # Maximum retry attempts
 
 text_server:
-  base_url: 'http://0.0.0.0:8000/v1' #"http://10.116.25.40:31677"  # GLM 4.7
+  base_url: 'http://0.0.0.0:8000/v1' # gpt-oss-20b  #"http://10.116.25.40:31677"  # GLM 4.7
   api_key: 'EMPTY' #"sk-llama-asgdiuaguzdahfsgrut2837zr98wrzw78fgoufgdsfzusfgu"  # API key if required
   timeout: 30  # Request timeout in seconds
   max_retries: 3  # Maximum retry attempts
@@ -110,22 +110,18 @@ text_generation:
 
     parameters:
       - name: samples_per_combination
-
         type: integer
         required: true
         description: "Number of sentences to generate"
       - name: main_lang_name
-
         type: string
         required: true
         description: "Full name of the target language (e.g., Spanish)"
       - name: main_lang
-
         type: string
         required: true
         description: "Language code (e.g., es, de, fr)"
       - name: entities_text
-
         type: string
         required: true
         description: "Comma-separated list of named entities"
