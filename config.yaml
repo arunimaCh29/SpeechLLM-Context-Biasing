@@ -31,10 +31,10 @@ dataset:
 # Language Configuration
 languages:
   language_pairs:
-    - ["es", "en"]  # Spanish-English
-    - ["fr", "en"]  # French-English
+   # - ["es", "en"]  # Spanish-English
+    #- ["fr", "en"]  # French-English
     - ["de", "en"]  # German-English
-    - ["it", "en"]  # Chinese-English
+   # - ["it", "en"]  # Chinese-English
 
 # Text Generation Configuration
 text_generation:
@@ -82,6 +82,8 @@ text_generation:
     3. Sentences should be grammatically correct and sound native
     4. Each sentence must use a different context/scenario
     5. Vary sentence length and complexity
+    6. Each sentence should look and sound natural
+    7. Named entities should not be highlighted or marked to look different
 
     ## Output Format
 
@@ -103,28 +105,6 @@ text_generation:
         "entity_category": "PERSON",
         "language_2": "en",
         "language_1": "es"
-  
-
-    ## Generate Now
-    Create {samples_per_combination} sentences following the above specifications.
-
-    parameters:
-      - name: samples_per_combination
-        type: integer
-        required: true
-        description: "Number of sentences to generate"
-      - name: main_lang_name
-        type: string
-        required: true
-        description: "Full name of the target language (e.g., Spanish)"
-      - name: main_lang
-        type: string
-        required: true
-        description: "Language code (e.g., es, de, fr)"
-      - name: entities_text
-        type: string
-        required: true
-        description: "Comma-separated list of named entities"
 
 # Named Entity Categories
 entity_categories:

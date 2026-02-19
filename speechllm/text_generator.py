@@ -68,14 +68,14 @@ class TextGenerator:
             #os.environ["ZHIPUAI_API_KEY"] = self.config.get('text_server', {}).get('api_key', 'EMPTY')
             os.environ["OPENAI_API_KEY"] = self.config.get('text_server', {}).get('api_key', 'EMPTY')
             self.camel_model = ModelFactory.create(
-                model_platform=ModelPlatformType.OPENAI_COMPATIBLE_MODEL,
-                model_type='openai/gpt-oss-20b',
+                model_platform=ModelPlatformType.VLLM,
+                model_type= 'openai/gpt-oss-20b',#'mistralai/Ministral-3-14B-Instruct-2512',
                 url= self.config.get('text_server', {}).get('base_url', 'http://localhost:8000/v1'),
                 model_config_dict=VLLMConfig().as_dict()
             )
-            self.camel_agent = ChatAgent(
+            self.camel_agent = ChatAgent(system_message='You are a synthetic dataset generator assistant',
                 model=self.camel_model,
-                message_window_size=1000,
+                message_window_size=None,
             )
             self.logger.info("Camel AI model initialized for text generation")
         except Exception as e:
