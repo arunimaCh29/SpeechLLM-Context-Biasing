@@ -82,25 +82,11 @@ class WEREvaluator:
         """
         # Use jiwer's compute_measures which handles normalization internally
         # and returns WER along with other metrics
-        measures = jiwer.compute_measures(
+        measures = jiwer.wer(
             reference=reference,
-            hypothesis=hypothesis,
-            truth_transform=jiwer.Compose([
-                jiwer.RemoveEmptyStrings(),
-                jiwer.ToLowerCase(),
-                jiwer.RemovePunctuation(),
-                jiwer.Strip(),
-                jiwer.SplitByWord()
-            ]),
-            hypothesis_transform=jiwer.Compose([
-                jiwer.RemoveEmptyStrings(),
-                jiwer.ToLowerCase(),
-                jiwer.RemovePunctuation(),
-                jiwer.Strip(),
-                jiwer.SplitByWord()
-            ])
+            hypothesis=hypothesis
         )
-        return measures['wer']
+        return measures
     
     def evaluate_sample(
         self,
