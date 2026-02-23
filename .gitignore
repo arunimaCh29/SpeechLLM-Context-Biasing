@@ -5,3 +5,5 @@ poetry.lock
 .python-version
 speech_samples/*
 *.pyc
+data/*
+*logs/*

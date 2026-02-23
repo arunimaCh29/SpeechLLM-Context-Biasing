@@ -39,11 +39,15 @@ class AudioGenerationRequest(BaseModel):
 class AudioGenerator:
     """Generator for audio from text using Qwen3-TTS"""
     
-    def __init__(self, config_path: str = "config.yaml"):
+    def __init__(self, config_path: str = "config.yaml", output_dir: Optional[str] = None):
         self.config = self._load_config(config_path)
         self.language_pairs = self._get_language_pairs()
         #self.entity_categories = self._get_entity_categories()
-        self.speech_samples_dir = Path(self.config.get('tts_server', {}).get('speech_samples_dir', 'speech_samples'))
+        # Use provided output_dir or default from config
+        if output_dir:
+            self.speech_samples_dir = Path(output_dir)
+        else:
+            self.speech_samples_dir = Path(self.config.get('tts_server', {}).get('speech_samples_dir', 'speech_samples'))
         self.speech_samples_dir.mkdir(parents=True, exist_ok=True)
         
         # Qwen3-TTS settings
