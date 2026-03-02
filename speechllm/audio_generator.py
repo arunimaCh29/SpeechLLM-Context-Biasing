@@ -18,8 +18,37 @@ from pathlib import Path
 from text_sample import TextSample
 from language_pair import LanguagePair
 
-logger = logging.getLogger(__name__)
+def setup_logging():
+    """Setup logging configuration"""
+    # Create logger
+    logger = logging.getLogger(__name__)
+    
+    # Clear any existing handlers
+    logger.handlers.clear()
+    logger.propagate = False
+    logger.setLevel(logging.DEBUG)
+    # Create formatter
+    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    
+    # Create file handler
+    file_handler = logging.FileHandler('audio_generator.log')
+    file_handler.setLevel(logging.DEBUG)
+    file_handler.setFormatter(formatter)
+    
+    # Create stream handler
+    stream_handler = logging.StreamHandler()
+    stream_handler.setLevel(logging.INFO)
+    stream_handler.setFormatter(formatter)
+    
+    # Add handlers to logger
+    logger.addHandler(file_handler)
+    logger.addHandler(stream_handler)
+    
+    
+    return logger
 
+# Initialize logger
+logger = setup_logging()
 
 
 class AudioGenerationRequest(BaseModel):
@@ -172,7 +201,7 @@ class AudioGenerator:
             
             # Ensure output directory exists and create full path
             output_path = self._ensure_output_path(request.output_filename)
-            print(request)
+            logger.debug(request)
             # Call TTS generation with proper function parameters
             self._call_tts_generation(
                 text=request.text,
@@ -229,7 +258,7 @@ class AudioGenerator:
             "voice": voice,
             "response_format": response_format,
         }
-        print(task_type)
+        logger.debug(f"Task type:{task_type}")
         # Add optional parameters
         if instructions:
             payload["instructions"] = instructions
@@ -358,7 +387,7 @@ class AudioGenerator:
                 x_vector_only=x_vector_only,
                 task_type=task_type,
                 max_new_tokens=max_new_tokens,
-                output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_{sample.named_entity}.{self.audio_format}"
+                #output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_{sample.named_entity}.{self.audio_format}"
             )
             
             results['named_entity_audio'] = self.generate_audio(entity_request)
@@ -669,9 +698,9 @@ Examples:
         
         result = generator.generate_audio(request)
         if result:
-            print(f"Audio generated: {result}")
+            logger.debug(f"Audio generated: {result}")
         else:
-            print("Failed to generate audio")
+            logger.debug("Failed to generate audio")
             
     elif args.json_file:
         # Process specific JSON file
@@ -680,9 +709,9 @@ Examples:
             args.ref_text, args.x_vector_only, args.task_type, args.max_new_tokens
         )
         if success:
-            print("Audio generation completed successfully")
+            logger.debug("Audio generation completed successfully")
         else:
-            print("Audio generation failed")
+            logger.debug("Audio generation failed")
             
     else:
         # Process all combinations
@@ -691,10 +720,11 @@ Examples:
             args.ref_text, args.x_vector_only, args.task_type, args.max_new_tokens
         )
         if success:
-            print("Audio generation completed successfully")
+            logger.debug("Audio generation completed successfully")
         else:
-            print("Audio generation failed")
+            logger.debug("Audio generation failed")
 
 
 if __name__ == "__main__":
+    
     main()

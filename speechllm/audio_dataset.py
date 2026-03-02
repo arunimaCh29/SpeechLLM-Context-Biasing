@@ -22,17 +22,37 @@ from audio_generator import AudioGenerator
 from text_sample import TextSample
 from language_pair import LanguagePair
 
-logger = logging.getLogger(__name__)
+def setup_logging():
+    """Setup logging configuration"""
+    # Create logger
+    logger = logging.getLogger(__name__)
+    
+    # Clear any existing handlers
+    logger.handlers.clear()
+    logger.propagate = False
+    logger.setLevel(logging.DEBUG)
+    # Create formatter
+    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    
+    # Create file handler
+    file_handler = logging.FileHandler('audio_dataset.log')
+    file_handler.setLevel(logging.DEBUG)
+    file_handler.setFormatter(formatter)
+    
+    # Create stream handler
+    stream_handler = logging.StreamHandler()
+    stream_handler.setLevel(logging.INFO)
+    stream_handler.setFormatter(formatter)
+    
+    # Add handlers to logger
+    logger.addHandler(file_handler)
+    logger.addHandler(stream_handler)
+    
+    
+    return logger
 
-# Configure logging with file and console handlers
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        #logging.StreamHandler(),
-        logging.FileHandler('audio_dataset.log')
-    ]
-)
+# Initialize logger
+logger = setup_logging()
 
 
 @dataclass
@@ -179,7 +199,7 @@ class AudioDataset:
                     voice_clone_samples_dir = self.config.get('dataset', {}).get('voice_clone_samples', '../voice_clone_samples')
                     ref_text_yaml_path = self.config.get('dataset', {}).get('ref_text_samples', '../ref_text.yaml')
                     
-                    voice_clone_dir = Path(voice_clone_samples_dir)
+                    voice_clone_dir = Path(voice_clone_samples_dir)/text_sample.language_1 
                     ref_text_path = Path(ref_text_yaml_path)
                     
                     try:
@@ -305,8 +325,11 @@ class AudioDataset:
         # Extract language pair code from filename
         language_pair_code = self._extract_language_pair_code(jsonl_file)
         
-        # Get samples for this file's language pair
-        samples = self.samples_by_language.get(language_pair_code, [])
+        # Get samples for this file's language pair from the flat samples list
+        samples = [
+            sample for sample in self.samples
+            if f"{sample.language_1}_{sample.language_2}" == language_pair_code
+        ]
         
         # Create metadata file path
         metadata_file = Path(self.metadata_data_path) / f"metadata_{language_pair_code}.jsonl"
@@ -494,3 +517,8 @@ class AudioDataset:
         
         return Dataset.from_dict(data, features=features)
 
+
+if __name__ == "__main__":
+    
+    dataset = AudioDataset(config_path='config.yaml', generate_audio=True)
+ 
