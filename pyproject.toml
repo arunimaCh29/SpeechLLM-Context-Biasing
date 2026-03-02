@@ -37,6 +37,7 @@ camel-ai = "^0.2.85"
 httpx = "^0.28.1"
 pandas = "^3.0.0"
 jiwer = "^3.0.0"
+lingua-language-detector = "^2.1.1"
 
 
 [tool.poetry.group.dev.dependencies]

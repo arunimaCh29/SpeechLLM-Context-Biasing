@@ -467,7 +467,6 @@ class TextGenerator:
 
 if __name__ == "__main__":
     # Initialize the text generator
-    generator = TextGenerator()
-    
-    # Run the command line interface
-    generator.generate_from_command_line()
+
+    generator = TextGenerator(config_path ='config.yaml')
+    generator.generate_text_with_collected_entity_chunked(chunk_size=20,json_path='collected_entities/hotword_en.json',sample_file_dir= 'data/text', samples_per_combination = 80)
