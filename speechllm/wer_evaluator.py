@@ -28,6 +28,7 @@ class EvaluationResult:
     ground_truth: str
     predicted: str
     wer: float
+    language_code: str
     reference_audio_path: Optional[str] = None
     audio_duration_ms: Optional[float] = None
     
@@ -83,8 +84,8 @@ class WEREvaluator:
         # Use jiwer's compute_measures which handles normalization internally
         # and returns WER along with other metrics
         measures = jiwer.wer(
-            reference=reference,
-            hypothesis=hypothesis
+            reference=reference.lower(),
+            hypothesis=hypothesis.lower()
         )
         return measures
     
@@ -117,28 +118,39 @@ class WEREvaluator:
                 reference_audio_path=audio_path
             )
         
-        # Get audio duration
-        audio_duration = self.client.get_audio_duration(audio_path)
-        
-        # Determine language for prompt
-        language_code = sample.get('language_1', 'en')
-        language_name = self.language_names.get(language_code, 'English')
-        
-        # Transcribe audio
-        prompt = f"Please transcribe the audio content in {language_name}."
-        predicted = self.client.transcribe_audio(audio_path, prompt=prompt)
-        
-        # Calculate WER
-        wer = self.calculate_wer(ground_truth, predicted)
-        
-        return EvaluationResult(
-            sample_id=sample_id,
-            ground_truth=ground_truth,
-            predicted=predicted,
-            wer=wer,
-            reference_audio_path=audio_path,
-            audio_duration_ms=audio_duration
-        )
+        try:
+           
+            # Determine language for prompt
+            language_code = sample.get('language_1', 'en')
+            language_name = self.language_names.get(language_code, 'English')
+             # Get audio duration
+            audio_duration = self.client.get_audio_duration(audio_path)
+            # Transcribe audio
+            prompt = f"Please transcribe the audio content in {language_name}."
+            predicted = self.client.transcribe_with_chat_template(audio_path, prompt=prompt)
+            
+            # Calculate WER
+            wer = self.calculate_wer(ground_truth, predicted)
+            
+            return EvaluationResult(
+                sample_id=sample_id,
+                ground_truth=ground_truth,
+                predicted=predicted,
+                wer=wer,
+                language_code=language_code,
+                reference_audio_path=audio_path,
+                audio_duration_ms=audio_duration
+            )
+        except Exception as e:
+            logger.error(f"Error evaluating sample {sample_id} with audio path {audio_path}: {e}")
+            return EvaluationResult(
+                sample_id=sample_id,
+                ground_truth=ground_truth,
+                predicted="",
+                language_code=language_code,
+                wer=-1,
+                reference_audio_path=audio_path
+            )
     
     def evaluate_dataset(
         self,
@@ -158,15 +170,17 @@ class WEREvaluator:
         results = []
         
         # Handle both AudioDataset and HuggingFace Dataset
-        if hasattr(dataset, '__len__') and hasattr(dataset, '__getitem__'):
+        if hasattr(dataset, '__len__'):
             dataset_len = len(dataset)
             samples_to_eval = min(max_samples or dataset_len, dataset_len)
+
             
             for i in range(samples_to_eval):
                 sample = dataset[i]
-                result = self.evaluate_sample(sample)
-                results.append(result)
-                
+                if sample['full_text_audio_path']:
+                    result = self.evaluate_sample(sample)
+                    results.append(result)
+                    
                 logger.info(f"Sample {i+1}/{samples_to_eval}: WER = {result.wer:.4f}")
         else:
             logger.error("Invalid dataset format")
@@ -203,38 +217,6 @@ class WEREvaluator:
         }
 
 
-def load_audio_dataset_from_json(
-    json_file_path: str,
-    config_path: str = "config.yaml",
-    generate_audio: bool = False
-):
-    """
-    Load an audio dataset from a JSON file.
-    
-    Args:
-        json_file_path: Path to JSON file
-        config_path: Path to config file
-        generate_audio: Whether to generate audio
-        
-    Returns:
-        AudioDataset instance
-    """
-    import sys
-    from pathlib import Path
-    
-    # Add parent directory to path for imports
-    script_dir = Path(__file__).parent
-    sys.path.insert(0, str(script_dir))
-    
-    from audio_dataset import AudioDataset
-    
-    return AudioDataset(
-        json_file_path=json_file_path,
-        config_path=config_path,
-        generate_audio=generate_audio
-    )
-
-
 def save_results_to_json(
     results: List[EvaluationResult],
     output_path: str,
@@ -250,16 +232,12 @@ def save_results_to_json(
         statistics: Optional statistics dictionary
         metadata: Optional metadata dictionary
     """
-    output = {
-        'results': [r.to_dict() for r in results],
-        'statistics': statistics or {},
-        'metadata': metadata or {}
-    }
-    
+ 
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     
     with open(output_path, 'w', encoding='utf-8') as f:
-        json.dump(output, f, indent=2, ensure_ascii=False)
+        for result in results:
+            f.write(json.dumps(result.to_dict(), ensure_ascii=False) + '\n')
     
     logger.info(f"Results saved to: {output_path}")

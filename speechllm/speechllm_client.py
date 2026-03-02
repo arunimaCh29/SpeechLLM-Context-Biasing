@@ -8,6 +8,7 @@ from NVIDIA via the Hugging Face transformers library.
 import os
 import logging
 from typing import Optional
+import librosa
 
 from transformers import AutoProcessor, AudioFlamingo3ForConditionalGeneration
 import torch
@@ -71,13 +72,6 @@ class SpeechLLMClient:
         if not os.path.exists(audio_path):
             raise FileNotFoundError(f"Audio file not found: {audio_path}")
         
-        # Load audio using librosa
-        try:
-            import librosa
-            audio_array, sampling_rate = librosa.load(audio_path, sr=16000)  # 16kHz for AudioFlamingo
-        except ImportError:
-            raise ImportError("librosa is required for audio loading. Install with: pip install librosa")
-        
         
         inputs = self.processor.apply_transcription_request(audio=audio_path).to(self.model.device)
     
@@ -95,6 +89,60 @@ class SpeechLLMClient:
     
         return transcribed_text[0].strip()
     
+    def transcribe_with_chat_template(
+        self,
+        audio_path: str,
+        prompt: str = "Transcribe the input speech.",
+        max_new_tokens: int = 1000
+    ) -> str:
+        """
+        Transcribe audio using chat template approach with AudioFlamingo-3.
+        
+        This method uses the processor's apply_chat_template to format the
+        input with both text and audio content, then generates the transcription.
+        
+        Args:
+            audio_path: Path to the audio file
+            prompt: Prompt for transcription (default: "Transcribe the input speech.")
+            max_new_tokens: Maximum number of new tokens to generate (default: 500)
+            
+        Returns:
+            Transcribed text
+        """
+        if not os.path.exists(audio_path):
+            raise FileNotFoundError(f"Audio file not found: {audio_path}")
+        
+        # Create conversation with chat template format
+        conversation = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "audio", "path": audio_path},
+                ],
+            }
+        ]
+        
+        # Apply chat template
+        inputs = self.processor.apply_chat_template(
+            conversation,
+            tokenize=True,
+            add_generation_prompt=True,
+            return_dict=True,
+        ).to(self.model.device)
+        
+        # Generate output
+        with torch.no_grad():
+            generated_ids = self.model.generate(**inputs, max_new_tokens=max_new_tokens)
+        
+        # Decode output - only decode the generated tokens, not the input tokens
+        decoded_outputs = self.processor.batch_decode(
+            generated_ids[:, inputs.input_ids.shape[1]:],
+            skip_special_tokens=True
+        )
+        
+        return decoded_outputs[0].strip()
+    
     def get_audio_duration(self, audio_path: str) -> float:
         """
         Get audio duration in milliseconds.
@@ -108,7 +156,7 @@ class SpeechLLMClient:
         if not os.path.exists(audio_path):
             return 0.0
         try:
-            import librosa
+            
             audio_array, sampling_rate = librosa.load(audio_path, sr=None)
             duration_ms = (len(audio_array) / sampling_rate) * 1000
             return duration_ms

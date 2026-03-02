@@ -358,7 +358,7 @@ class AudioGenerator:
                 x_vector_only=x_vector_only,
                 task_type=task_type,
                 max_new_tokens=max_new_tokens,
-                output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_named_entity.{self.audio_format}"
+                output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_{sample.named_entity}.{self.audio_format}"
             )
             
             results['named_entity_audio'] = self.generate_audio(entity_request)
