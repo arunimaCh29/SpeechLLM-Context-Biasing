@@ -25,39 +25,10 @@ try:
 except ImportError:
     CAMEL_AVAILABLE = False
 
-# Configure logging to write to a file
-# Logs directory is configured in config.yaml under text_server.logs_dir
-def setup_logging():
-    """Setup logging configuration"""
-    # Create logger
-    logger = logging.getLogger(__name__)
-    
-    # Clear any existing handlers
-    logger.handlers.clear()
-    logger.propagate = False
-    logger.setLevel(logging.DEBUG)
-    # Create formatter
-    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-    
-    # Create file handler
-    file_handler = logging.FileHandler('text_generator.log')
-    file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(formatter)
-    
-    # Create stream handler
-    stream_handler = logging.StreamHandler()
-    stream_handler.setLevel(logging.INFO)
-    stream_handler.setFormatter(formatter)
-    
-    # Add handlers to logger
-    logger.addHandler(file_handler)
-    logger.addHandler(stream_handler)
-    
-    
-    return logger
+from logger import get_logger
 
 # Initialize logger
-logger = setup_logging()
+logger = get_logger(__name__, 'text_generator.log')
 
 
 class TextSamples(BaseModel):

@@ -12,8 +12,11 @@ import librosa
 
 from transformers import AutoProcessor, AudioFlamingo3ForConditionalGeneration
 import torch
+from huggingface_login import huggingface_login
+from logger import get_logger
 
-logger = logging.getLogger(__name__)
+# Initialize logger
+logger = get_logger(__name__, 'speech_client.log')
 
 
 class SpeechLLMClient:
@@ -22,6 +25,7 @@ class SpeechLLMClient:
     def __init__(
         self,
         model_name: str = "nvidia/audio-flamingo-3-hf",
+        secret: Optional[str] = None,
         device: Optional[str] = None,
         dtype: Optional[torch.dtype] = None
     ):
@@ -39,7 +43,8 @@ class SpeechLLMClient:
         
         logger.info(f"Loading AudioFlamingo-3 model: {model_name}")
         logger.info(f"Using device: {self.device}, dtype: {self.dtype}")
-        
+        if secret:
+            huggingface_login(secret)
         # Load processor
         self.processor = AutoProcessor.from_pretrained(model_name)
         

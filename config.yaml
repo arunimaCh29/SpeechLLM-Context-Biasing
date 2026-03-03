@@ -12,7 +12,6 @@ text_server:
   timeout: 30  # Request timeout in seconds
   max_retries: 3  # Maximum retry attempts
   data_dir: 'data_samples'
-  logs_dir: 'logs'
 
 tts_server:
   base_url: "http://10.116.25.40:30610"  #  Qwen3-tts server URL
@@ -25,7 +24,6 @@ tts_server:
 # Dataset Configuration
 dataset:
   output_dir: "data"
-  logs_dir: "logs"
   output_format: "jsonl"  # Options: jsonl, json, csv
   audio_format: "wav"
   voice_clone_samples: "voice_clone_samples"
@@ -119,7 +117,17 @@ entity_categories:
   - "PRODUCT"
   - "EVENT"
   - "MISCELLANEOUS"
+logs:
+  folder: "logs"
 
+evaluation:
+  prompts:
+    es: "Por favor, transcribe el contenido del audio en español"
+    fr: "Veuillez transcrire le contenu audio en français"
+    it: "Per favore, trascrivi il contenuto dell’audio in italiano"
+    de: "Bitte transkribieren Sie den Audioinhalt auf Deutsch"
+    default: "Please transcribe the audio content"
+  secret_path: "secret.txt"
 # Audio Configuration
 audio:
   sample_rate: 16000

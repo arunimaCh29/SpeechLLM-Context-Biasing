@@ -15,40 +15,12 @@ from pydantic import BaseModel, Field
 import logging
 from pathlib import Path
 
+from logger import get_logger
 from text_sample import TextSample
 from language_pair import LanguagePair
 
-def setup_logging():
-    """Setup logging configuration"""
-    # Create logger
-    logger = logging.getLogger(__name__)
-    
-    # Clear any existing handlers
-    logger.handlers.clear()
-    logger.propagate = False
-    logger.setLevel(logging.DEBUG)
-    # Create formatter
-    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-    
-    # Create file handler
-    file_handler = logging.FileHandler('audio_generator.log')
-    file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(formatter)
-    
-    # Create stream handler
-    stream_handler = logging.StreamHandler()
-    stream_handler.setLevel(logging.INFO)
-    stream_handler.setFormatter(formatter)
-    
-    # Add handlers to logger
-    logger.addHandler(file_handler)
-    logger.addHandler(stream_handler)
-    
-    
-    return logger
-
 # Initialize logger
-logger = setup_logging()
+logger = get_logger(__name__, 'audio_generator.log')
 
 
 class AudioGenerationRequest(BaseModel):

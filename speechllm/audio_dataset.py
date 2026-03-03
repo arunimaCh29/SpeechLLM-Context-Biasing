@@ -18,41 +18,13 @@ from datasets import Dataset, DatasetDict, Features, Value, ClassLabel, Sequence
 import soundfile as sf
 import numpy as np
 
+from logger import get_logger
 from audio_generator import AudioGenerator
 from text_sample import TextSample
 from language_pair import LanguagePair
 
-def setup_logging():
-    """Setup logging configuration"""
-    # Create logger
-    logger = logging.getLogger(__name__)
-    
-    # Clear any existing handlers
-    logger.handlers.clear()
-    logger.propagate = False
-    logger.setLevel(logging.DEBUG)
-    # Create formatter
-    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-    
-    # Create file handler
-    file_handler = logging.FileHandler('audio_dataset.log')
-    file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(formatter)
-    
-    # Create stream handler
-    stream_handler = logging.StreamHandler()
-    stream_handler.setLevel(logging.INFO)
-    stream_handler.setFormatter(formatter)
-    
-    # Add handlers to logger
-    logger.addHandler(file_handler)
-    logger.addHandler(stream_handler)
-    
-    
-    return logger
-
 # Initialize logger
-logger = setup_logging()
+logger = get_logger(__name__, 'audio_dataset.log')
 
 
 @dataclass
@@ -108,7 +80,7 @@ class AudioDataset:
             self._process_all_files()
         else:
             # Load metadata from files
-            self._load_metadata_from_files()
+            self.load_metadata_from_files()
     
     def _load_config(self, config_path: str) -> Dict:
         """Load configuration from YAML file"""
@@ -352,7 +324,7 @@ class AudioDataset:
         
         logger.info(f"Saved metadata for {len(samples)} samples to {metadata_file}")
     
-    def _load_metadata_from_files(self) -> None:
+    def load_metadata_from_files(self) -> None:
         """Load metadata from all metadata files in the metadata folder."""
         metadata_dir = Path(self.metadata_data_path)
         

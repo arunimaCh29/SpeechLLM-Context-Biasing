@@ -16,9 +16,11 @@ import numpy as np
 import yaml
 import jiwer
 
+from logger import get_logger
 from speechllm_client import SpeechLLMClient
 
-logger = logging.getLogger(__name__)
+# Initialize logger
+logger = get_logger(__name__, 'wer_evaluator.log')
 
 
 @dataclass
@@ -82,10 +84,19 @@ class WEREvaluator:
             WER as a float (0.0 to 1.0)
         """
         # Use jiwer's compute_measures which handles normalization internally
+        transformation = jiwer.Compose([
+                            jiwer.ToLowerCase(),
+                            jiwer.RemovePunctuation(),
+                            jiwer.RemoveMultipleSpaces(),
+                            jiwer.Strip(),
+                        ])
+        ref_trans = transformation(reference)
+        hyp_trans = transformation(hypothesis)
+    
         # and returns WER along with other metrics
-        measures = jiwer.wer(
-            reference=reference.lower(),
-            hypothesis=hypothesis.lower()
+        measures = jiwer.compute_measures(
+            ref_trans,
+            hyp_trans
         )
         return measures
     
@@ -122,21 +133,23 @@ class WEREvaluator:
            
             # Determine language for prompt
             language_code = sample.get('language_1', 'en')
-            language_name = self.language_names.get(language_code, 'English')
              # Get audio duration
             audio_duration = self.client.get_audio_duration(audio_path)
             # Transcribe audio
-            prompt = f"Please transcribe the audio content in {language_name}."
+            prompts = self.config.get('evaluation', {}).get('prompts', {})
+            prompt = prompts.get(language_code, prompts.get('default'))
+            logger.debug(f"Prompt: {prompt}")
             predicted = self.client.transcribe_with_chat_template(audio_path, prompt=prompt)
             
             # Calculate WER
             wer = self.calculate_wer(ground_truth, predicted)
+            logger.debug(f"Wer content for audio {sample_id}: {wer}")
             
             return EvaluationResult(
                 sample_id=sample_id,
                 ground_truth=ground_truth,
                 predicted=predicted,
-                wer=wer,
+                wer=wer["wer"],
                 language_code=language_code,
                 reference_audio_path=audio_path,
                 audio_duration_ms=audio_duration
