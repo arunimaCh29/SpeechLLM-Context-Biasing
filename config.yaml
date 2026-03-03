@@ -128,6 +128,17 @@ evaluation:
     de: "Bitte transkribieren Sie den Audioinhalt auf Deutsch"
     default: "Please transcribe the audio content"
   secret_path: "secret.txt"
+  context_prompts: # prompt inspired from paper: Improving Named Entity Transcription with Contextual LLM-based Revision
+    es: |
+      El reconocimiento de voz puede capturar incorrectamente entidades nombradas debido a palabras que suenan de manera similar o a entidades poco comunes en los datos de entrenamiento. Algunas de las entidades nombradas que pueden estar presentes en el audio son: {named_entities}. Teniendo esto en cuenta en el contexto, transcribe el audio en español.
+    fr: |
+      La reconnaissance vocale peut capturer incorrectement des entités nommées en raison de mots au son similaire ou d\’entités peu courantes dans les données d\’entraînement. Certaines des entités nommées pouvant être présentes dans l\’audio sont : {named_entities}. En tenant compte de ce contexte, transcrivez l\’audio en français.
+    it: |
+      Il riconoscimento vocale può catturare in modo errato le entità nominate a causa di parole dal suono simile o di entità poco comuni nei dati di addestramento. Alcune delle entità nominate che possono essere presenti nell\’audio sono: {named_entities}. Tenendo conto di questo contesto, trascrivi l\’audio in italiano.
+    de: |
+      Die Spracherkennung kann benannte Entitäten aufgrund ähnlich klingender Wörter oder seltener Entitäten in den Trainingsdaten falsch erfassen. Einige der benannten Entitäten, die im Audio vorkommen können, sind: {named_entities}. Berücksichtigen Sie diesen Kontext und transkribieren Sie das Audio auf Deutsch.
+    default: |
+      Speech recognition may incorrectly capture named entities due to similar-sounding words or uncommon entities in training data. Some of the named entites that can be present in the audio are : {named_entities}. Considering this in context, transcribe the audio in English.
 # Audio Configuration
 audio:
   sample_rate: 16000

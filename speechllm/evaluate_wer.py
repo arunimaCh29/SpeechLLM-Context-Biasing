@@ -21,6 +21,47 @@ from audio_dataset import AudioDataset
 logger = get_logger(__name__, 'evaluation.log')
 
 
+def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> set:
+    """
+    Read result file and filter named entities with NE-WER above threshold.
+    
+    Args:
+        result_file: Path to JSONL file containing evaluation results
+        threshold: NE-WER threshold (default: 0.1)
+        
+    Returns:
+        Set of unique named entities with NE-WER > threshold
+    """
+    high_nwer_entities = set()
+    
+    try:
+        with open(result_file, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    result = json.loads(line)
+                    named_entity = result.get('named_entity')
+                    named_entity_wer = result.get('named_entity_wer')
+                    
+                    if named_entity is not None and named_entity_wer is not None:
+                        if named_entity_wer > threshold:
+                            high_nwer_entities.add(named_entity)
+                except json.JSONDecodeError as e:
+                    logger.warning(f"Failed to parse line: {line}, error: {e}")
+                    continue
+    except FileNotFoundError:
+        logger.error(f"Result file not found: {result_file}")
+        return set()
+    except Exception as e:
+        logger.error(f"Error reading result file: {e}")
+        return set()
+    
+    logger.info(f"Found {len(high_nwer_entities)} entities with NE-WER > {threshold}")
+    return high_nwer_entities
+
+
 def main():
     """Main entry point for WER evaluation."""
     parser = argparse.ArgumentParser(
@@ -47,6 +88,19 @@ def main():
     )
 
     parser.add_argument(
+        "--result_file",
+        type=str,
+        default=None,
+        help="Path to result file for filtering high NE-WER entities"
+    )
+
+    parser.add_argument(
+        "--context_eval",
+        action="store_true",
+        help="Do context evaluation after baseline results are generated"
+    )
+
+    parser.add_argument(
         "--verbose",
         action="store_true",
         help="Enable verbose logging"
@@ -62,7 +116,27 @@ def main():
     dataset = AudioDataset(config_path='config.yaml', generate_audio=False)
     client = SpeechLLMClient(model_name="nvidia/audio-flamingo-3-hf", secret="secret.txt")
     evaluator = WEREvaluator(client=client, config_path="config.yaml")
-    results = evaluator.evaluate_dataset(dataset)
+    
+    if args.context_eval:
+        if args.result_file:
+            high_nwer_entities = get_high_nwer_entities(args.result_file, threshold=0.1)
+            if high_nwer_entities:
+                entity_string = ", ".join(sorted(high_nwer_entities))
+                logger.debug(f"High NE-WER entities (>0.1): {entity_string}")
+                results = evaluator.evaluate_dataset(
+                    dataset=dataset,
+                    with_context= True,
+                    named_entities=entity_string
+                   
+                )
+            else:
+                logger.warning("No high NE-WER entities found, using without contextual biasing")
+                results = evaluator.evaluate_dataset(dataset)
+        else:
+            logger.error("Result file path required for context evaluation with --result_file argument")
+            sys.exit(1)
+    else:
+        results = evaluator.evaluate_dataset(dataset)
     
     # Save results
     save_results_to_json(
