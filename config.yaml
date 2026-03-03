@@ -138,7 +138,7 @@ evaluation:
     de: |
       Die Spracherkennung kann benannte Entitäten aufgrund ähnlich klingender Wörter oder seltener Entitäten in den Trainingsdaten falsch erfassen. Einige der benannten Entitäten, die im Audio vorkommen können, sind: {named_entities}. Berücksichtigen Sie diesen Kontext und transkribieren Sie das Audio auf Deutsch.
     default: |
-      Speech recognition may incorrectly capture named entities due to similar-sounding words or uncommon entities in training data. Some of the named entites that can be present in the audio are : {named_entities}. Considering this in context, transcribe the audio in English.
+      You are performing speech-to-text transcription. The audio may contain the following named entities: {named_entities} When these entities occur, prefer the exact spelling provided above, even if the pronunciation is ambiguous or similar to other words. Do not correct, translate, or modify entity names. Output only the verbatim transcription in {language_name}.
 # Audio Configuration
 audio:
   sample_rate: 16000

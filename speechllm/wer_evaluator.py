@@ -312,10 +312,10 @@ class WEREvaluator:
             # Determine language for prompt
             language_code = sample.get('language_1', 'en')
             prompts = self.config.get('evaluation', {}).get('context_prompts', {})
-            base_prompt = prompts.get(language_code, prompts.get('default'))
+            base_prompt = prompts.get('default', prompts.get('default'))
             
             if named_entities:
-                biasing_prompt = base_prompt.format(named_entities=named_entities)
+                biasing_prompt = base_prompt.format(named_entities=named_entities, language_name=self.language_names.get(language_code))
 
             logger.debug(f"Contextual biasing prompt: {biasing_prompt}")
             # Get audio duration
