@@ -2,24 +2,24 @@
 Text Generator for Multilingual Content with Named Entities using Camel AI
 """
 
-import yaml
-import random
-from typing import Dict, List, Optional
-from pydantic import BaseModel, Field
-import logging
-from camel.agents import ChatAgent
-import os
-import unicodedata
-import json
 import argparse
+import json
+import os
+import random
+import unicodedata
+from typing import Dict, List, Optional
+
+import yaml
+from camel.agents import ChatAgent
 from lingua import Language, LanguageDetectorBuilder
+from pydantic import BaseModel
 
 try:
+    from camel.configs import VLLMConfig
     from camel.models import ModelFactory
-    from camel.types import ModelPlatformType, ModelType
-    from camel.configs import ZhipuAIConfig, NebiusConfig, VLLMConfig
-    from text_sample import TextSample
+    from camel.types import ModelPlatformType
     from language_pair import LanguagePair
+    from text_sample import TextSample
 
     CAMEL_AVAILABLE = True
 except ImportError:

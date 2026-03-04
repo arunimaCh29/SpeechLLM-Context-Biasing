@@ -6,14 +6,13 @@ from NVIDIA via the Hugging Face transformers library.
 """
 
 import os
-import logging
 from typing import Optional
-import librosa
 
-from transformers import AutoProcessor, AudioFlamingo3ForConditionalGeneration
+import librosa
 import torch
 from huggingface_login import huggingface_login
 from logger import get_logger
+from transformers import AudioFlamingo3ForConditionalGeneration, AutoProcessor
 
 # Initialize logger
 logger = get_logger(__name__, "speech_client.log")

@@ -4,15 +4,13 @@ Based on vLLM documentation examples
 """
 
 import base64
-import concurrent.futures
-import os
-from typing import NamedTuple, Dict, List, Optional, Any, Union
-import requests
-from openai import OpenAI
-import yaml
-import backoff
 import logging
-import json
+import os
+from typing import Any, Dict, NamedTuple, Optional
+
+import backoff
+import yaml
+from openai import OpenAI
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -312,7 +310,7 @@ class QwenClient:
 
             # Save audio to file if audio data was generated
             if result["audio"]:
-                audio_file_path = f"audio.wav"
+                audio_file_path = "audio.wav"
                 with open(audio_file_path, "wb") as f:
                     f.write(result["audio"])
                 logger.info(f"Audio file saved to {audio_file_path}")

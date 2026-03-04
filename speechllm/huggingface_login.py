@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
 
-import os
 from huggingface_hub import login
-
-
 from logger import get_logger
 
 # Initialize logger
