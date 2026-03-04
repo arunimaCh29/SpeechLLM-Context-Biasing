@@ -1,0 +1,43 @@
+E402 Module level import not at top of file
+  --> speechllm/evaluate_wer.py:13:1
+   |
+11 | sys.path.insert(0, str(script_dir))
+12 |
+13 | from audio_dataset import AudioDataset
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 | from logger import get_logger
+15 | from speechllm_client import SpeechLLMClient
+   |
+
+E402 Module level import not at top of file
+  --> speechllm/evaluate_wer.py:14:1
+   |
+13 | from audio_dataset import AudioDataset
+14 | from logger import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from speechllm_client import SpeechLLMClient
+16 | from wer_evaluator import WEREvaluator, save_results_to_json
+   |
+
+E402 Module level import not at top of file
+  --> speechllm/evaluate_wer.py:15:1
+   |
+13 | from audio_dataset import AudioDataset
+14 | from logger import get_logger
+15 | from speechllm_client import SpeechLLMClient
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+16 | from wer_evaluator import WEREvaluator, save_results_to_json
+   |
+
+E402 Module level import not at top of file
+  --> speechllm/evaluate_wer.py:16:1
+   |
+14 | from logger import get_logger
+15 | from speechllm_client import SpeechLLMClient
+16 | from wer_evaluator import WEREvaluator, save_results_to_json
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 |
+18 | # Initialize logger
+   |
+
+Found 4 errors.
