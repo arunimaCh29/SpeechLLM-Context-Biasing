@@ -18,10 +18,10 @@ from datasets import Dataset, DatasetDict, Features, Value, ClassLabel, Sequence
 import soundfile as sf
 import numpy as np
 
-from logger import get_logger
-from audio_generator import AudioGenerator
-from text_sample import TextSample
-from language_pair import LanguagePair
+from speechllm.logger import get_logger
+from speechllm.audio_generator import AudioGenerator
+from speechllm.text_sample import TextSample
+from speechllm.language_pair import LanguagePair
 
 # Initialize logger
 logger = get_logger(__name__, 'audio_dataset.log')

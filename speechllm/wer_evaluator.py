@@ -32,6 +32,12 @@ from speechllm_client import SpeechLLMClient
 # Initialize logger
 logger = get_logger(__name__, 'wer_evaluator.log')
 
+WER_TRANSFORMATION = jiwer.Compose([
+    jiwer.ToLowerCase(),
+    jiwer.RemovePunctuation(),
+    jiwer.RemoveMultipleSpaces(),
+    jiwer.Strip(),
+])
 
 @dataclass
 class EvaluationResult:
@@ -40,6 +46,7 @@ class EvaluationResult:
     ground_truth: str
     predicted: str
     wer: float
+    wer_measure: dict
     language_code: str
     reference_audio_path: Optional[str] = None
     audio_duration_ms: Optional[float] = None
@@ -230,7 +237,9 @@ class WEREvaluator:
             audio_duration = self.client.get_audio_duration(audio_path)
             # Transcribe audio
             prompts = self.config.get('evaluation', {}).get('prompts', {})
-            prompt = prompts.get(language_code, prompts.get('default'))
+            #prompt = prompts.get(language_code, prompts.get('default'))
+            prompt =  prompts.get('default').format(language = self.language_names.get(language_code))
+            
             logger.debug(f"Prompt: {prompt}")
             predicted = self.client.transcribe_with_chat_template(audio_path, prompt=prompt)
             
@@ -254,6 +263,7 @@ class WEREvaluator:
                 ground_truth=ground_truth,
                 predicted=predicted,
                 wer=wer["wer"],
+                wer_measure=wer,
                 language_code=language_code,
                 reference_audio_path=audio_path,
                 audio_duration_ms=audio_duration,
@@ -342,6 +352,7 @@ class WEREvaluator:
                 ground_truth=ground_truth,
                 predicted=predicted,
                 wer=wer["wer"],
+                wer_measure=wer,
                 language_code=language_code,
                 reference_audio_path=audio_path,
                 audio_duration_ms=audio_duration,
@@ -421,15 +432,52 @@ class WEREvaluator:
                 'valid_sample_count': 0
             }
         
+        # Calculate WER using aggregated counts instead of averaging individual WERs
+        # WER = (Substitutions + Insertions + Deletions) / Total Ground Truth Words
+        total_substitutions = 0
+        total_insertions = 0
+        total_deletions = 0
+        total_ground_truth_words = 0
+        
+        for result in results:
+            if result.wer_measure and 'wer' in result.wer_measure:
+                # Extract counts from wer_measure
+                subs = result.wer_measure.get('substitutions', 0)
+                ins = result.wer_measure.get('insertions', 0)
+                dels = result.wer_measure.get('deletions', 0)
+                
+                total_substitutions += subs
+                total_insertions += ins
+                total_deletions += dels
+                
+                # Calculate ground truth word count from truth array length
+                if 'truth' in result.wer_measure and result.wer_measure['truth']:
+                    # truth is a list of lists, sum the lengths of all inner lists
+                    truth_lists = result.wer_measure['truth']
+                    for truth_list in truth_lists:
+                        total_ground_truth_words += len(truth_list)
+        
+        # Calculate WER using the aggregated counts
+        if total_ground_truth_words > 0:
+            aggregated_wer = (total_substitutions + total_insertions + total_deletions) / total_ground_truth_words
+        else:
+            aggregated_wer = 0.0
+        
+        # Also calculate statistics from individual WER values for comparison
         wers = [r.wer for r in results if r.predicted]
         named_entity_wers = [r.named_entity_wer for r in results if r.named_entity_wer is not None]
         
         return {
-            'average_wer': float(np.mean(wers)),
+            'average_wer': float(np.mean(wers)),  # Simple average of individual WERs
+            'aggregated_wer': aggregated_wer,  # WER calculated from aggregated counts
             'median_wer': float(np.median(wers)),
             'min_wer': float(min(wers)),
             'max_wer': float(max(wers)),
             'sample_count': len(wers),
+            'total_substitutions': total_substitutions,
+            'total_insertions': total_insertions,
+            'total_deletions': total_deletions,
+            'total_ground_truth_words': total_ground_truth_words,
             'average_named_entity_wer': float(np.mean(named_entity_wers)) if named_entity_wers else 0.0,
             'median_named_entity_wer': float(np.median(named_entity_wers)) if named_entity_wers else 0.0,
             'valid_sample_count': len(results)

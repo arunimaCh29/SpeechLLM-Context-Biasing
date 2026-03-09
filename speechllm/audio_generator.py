@@ -15,9 +15,9 @@ from pydantic import BaseModel, Field
 import logging
 from pathlib import Path
 
-from logger import get_logger
-from text_sample import TextSample
-from language_pair import LanguagePair
+from speechllm.logger import get_logger
+from speechllm.text_sample import TextSample
+from speechllm.language_pair import LanguagePair
 
 # Initialize logger
 logger = get_logger(__name__, 'audio_generator.log')

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSONL Comparison Tool</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>📊 JSONL Comparison Tool</h1>
+        
+        <div class="file-inputs">
+            <div class="file-group">
+                <h3>File 1 (Reference)</h3>
+                <div class="input-row">
+                    <label>JSONL Data:</label>
+                    <input type="file" id="file1" accept=".jsonl,.json">
+                </div>
+                <div class="input-row">
+                    <label>Stats JSON (optional):</label>
+                    <input type="file" id="stats1" accept=".json">
+                </div>
+            </div>
+            
+            <div class="file-group">
+                <h3>File 2 (Comparison)</h3>
+                <div class="input-row">
+                    <label>JSONL Data:</label>
+                    <input type="file" id="file2" accept=".jsonl,.json">
+                </div>
+                <div class="input-row">
+                    <label>Stats JSON (optional):</label>
+                    <input type="file" id="stats2" accept=".json">
+                </div>
+            </div>
+        </div>
+        
+        <div class="button-row">
+            <button id="loadFiles" disabled>📥 Load & Compare</button>
+            <button id="clearFiles">🗑️ Clear All</button>
+        </div>
+        
+        <p id="totalSamples" class="total-samples">Total samples: 0</p>
+        
+        <div id="comparison-section" class="hidden">
+            <div id="comparisonResults"></div>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>

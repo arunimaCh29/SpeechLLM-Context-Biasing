@@ -19,13 +19,13 @@ try:
     from camel.models import ModelFactory
     from camel.types import ModelPlatformType, ModelType
     from camel.configs import ZhipuAIConfig, NebiusConfig, VLLMConfig
-    from text_sample import TextSample
-    from language_pair import LanguagePair
+    from speechllm.text_sample import TextSample
+    from speechllm.language_pair import LanguagePair
     CAMEL_AVAILABLE = True
 except ImportError:
     CAMEL_AVAILABLE = False
 
-from logger import get_logger
+from speechllm.logger import get_logger
 
 # Initialize logger
 logger = get_logger(__name__, 'text_generator.log')
@@ -440,4 +440,4 @@ if __name__ == "__main__":
     # Initialize the text generator
 
     generator = TextGenerator(config_path ='config.yaml')
-    generator.generate_text_with_collected_entity_chunked(chunk_size=20,json_path='collected_entities/hotword_en.json',sample_file_dir= 'data/text', samples_per_combination = 80)
+    generator.generate_text_with_collected_entity_chunked(chunk_size=50,json_path='collected_entities/hotword_en.json',sample_file_dir= 'data/text', samples_per_combination = 700)

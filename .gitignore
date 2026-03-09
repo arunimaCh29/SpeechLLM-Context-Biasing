@@ -7,3 +7,4 @@ speech_samples/*
 *.pyc
 data/audio/*
 *logs/*
+data_700/*

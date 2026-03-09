@@ -8,14 +8,15 @@ import argparse
 import logging
 from pathlib import Path
 
+from speechllm.wer_ne import EvaluationResult, WEREvaluator, save_results_to_json
+
 # Add parent directory to path for imports
 script_dir = Path(__file__).parent
 sys.path.insert(0, str(script_dir))
 
-from logger import get_logger
-from speechllm_client import SpeechLLMClient
-from wer_evaluator import WEREvaluator, save_results_to_json
-from audio_dataset import AudioDataset
+from speechllm.logger import get_logger
+from speechllm.speechllm_client import SpeechLLMClient
+from speechllm.audio_dataset import AudioDataset
 
 # Initialize logger
 logger = get_logger(__name__, 'evaluation.log')
@@ -43,10 +44,10 @@ def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> set:
                 try:
                     result = json.loads(line)
                     named_entity = result.get('named_entity')
-                    named_entity_wer = result.get('named_entity_wer')
+                    named_entity_wer = result.get('ne_wer')
                     
                     if named_entity is not None and named_entity_wer is not None:
-                        if named_entity_wer > threshold:
+                        if named_entity_wer.get('char_er') > threshold:
                             high_nwer_entities.add(named_entity)
                 except json.JSONDecodeError as e:
                     logger.warning(f"Failed to parse line: {line}, error: {e}")
@@ -79,6 +80,12 @@ def main():
         type=str,
         default="data/eval_result/results.jsonl",
         help="Output file for results"
+    )
+    parser.add_argument(
+        "--stats_output",
+        type=str,
+        default="data/eval_result/results.jsonl",
+        help="Stats Output file for results"
     )
     parser.add_argument(
         "--model",
@@ -125,8 +132,8 @@ def main():
                 logger.debug(f"High NE-WER entities (>0.1): {entity_string}")
                 results = evaluator.evaluate_dataset(
                     dataset=dataset,
-                    with_context= True,
-                    named_entities=entity_string
+                    use_context= True,
+                    context_entities=entity_string
                    
                 )
             else:
@@ -137,12 +144,31 @@ def main():
             sys.exit(1)
     else:
         results = evaluator.evaluate_dataset(dataset)
-    
+     
     # Save results
     save_results_to_json(
         results=results,
         output_path=args.output
     )
+    # Comment the above line and Uncomment the line below if you want to load the results from jsonl file and run only statistics
+    """ results = []
+    with open(args.output, 'r') as f:
+        for line_num, line in enumerate(f, 1):
+            line = line.strip()
+            if not line:
+                continue
+            
+            metadata = json.loads(line)  
+            results.append(EvaluationResult.from_dict(metadata))
+    logger.debug(f"Total results loaded {len(results)}") """
+    stats = evaluator.get_statistics(results)
+    op= args.stats_output
+    Path(op).parent.mkdir(parents=True, exist_ok=True)
+    with open(op, 'w', encoding='utf-8') as f:
+        logger.debug(stats)
+        f.write(json.dumps(stats, ensure_ascii=False) + '\n')
+    logger.info(f"Results saved to: {op}")
+
     
 
 if __name__ == "__main__":

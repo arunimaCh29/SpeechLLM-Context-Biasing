@@ -5,18 +5,33 @@ This module provides a client for interacting with the AudioFlamingo-3 model
 from NVIDIA via the Hugging Face transformers library.
 """
 
+from dataclasses import asdict, dataclass
 import os
 import logging
-from typing import Optional
+from typing import Dict, Optional
 import librosa
 
 from transformers import AutoProcessor, AudioFlamingo3ForConditionalGeneration
 import torch
-from huggingface_login import huggingface_login
-from logger import get_logger
+from speechllm.huggingface_login import huggingface_login
+from speechllm.logger import get_logger
+from pydantic import BaseModel, Field
 
 # Initialize logger
 logger = get_logger(__name__, 'speech_client.log')
+
+
+from typing import Optional
+import json
+import re
+
+
+class AudioTranscription(BaseModel):
+    text: str = Field(description="The transcribed text")
+    language: str = Field(description="Detected language code (e.g., 'en', 'de')")
+
+    def to_dict(self) -> Dict:
+        return asdict(self)
 
 
 class SpeechLLMClient:
@@ -117,6 +132,7 @@ class SpeechLLMClient:
         if not os.path.exists(audio_path):
             raise FileNotFoundError(f"Audio file not found: {audio_path}")
         
+   
         # Create conversation with chat template format
         conversation = [
             {
@@ -138,16 +154,85 @@ class SpeechLLMClient:
         
         # Generate output
         with torch.no_grad():
-            generated_ids = self.model.generate(**inputs, max_new_tokens=max_new_tokens)
+            generated_ids = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False, temperature=None)
         
         # Decode output - only decode the generated tokens, not the input tokens
         decoded_outputs = self.processor.batch_decode(
             generated_ids[:, inputs.input_ids.shape[1]:],
             skip_special_tokens=True
-        )
+        )[0].strip()
         
-        return decoded_outputs[0].strip()
+        return self._parse_structured_output(decoded_outputs)
     
+    def _parse_structured_output(self, text: str) -> AudioTranscription:
+        """Parse and validate the structured output."""
+        # Clean up the response
+        original_text = text
+        text = text.strip()
+        
+        # Remove markdown code blocks if present
+        text = re.sub(r'^```(?:json)?\s*', '', text)
+        text = re.sub(r'\s*```$', '', text)
+        text = text.strip()
+        
+        # Step 2: Fix escaped characters
+        text = text.replace('\\"', '"')
+        text = text.replace("\\'", "'")
+        text = text.replace('\\n', ' ')
+        text = text.replace('\\t', ' ')
+        text = text.replace('\\\\', '\\')
+        
+        # Step 3: Fix trailing commas
+        text = re.sub(r',[\s,]+,', ',', text)      # , ... , -> ,
+        text = re.sub(r',(\s*,)+', ',', text)      # ,, or , , -> ,
+        text = re.sub(r',,+', ',', text) 
+
+        text = re.sub(r',\s*}', '}', text)
+        text = re.sub(r',\s*\]', ']', text)
+        text = re.sub(r'{\s*,', '{', text)
+        text = re.sub(r'\[\s*,', '[', text)
+        text = re.sub(r'"\s*"(?=\s*[a-zA-Z_])', '","', text)
+    
+        # Empty value followed by comma: :, -> : "",
+        text = re.sub(r':\s*,', ': "",', text)
+        
+        # Empty value at end: :} -> : ""}
+        text = re.sub(r':\s*}', ': ""}', text)
+        
+        # Step 4: Extract JSON object
+        start = text.find('{')
+        end = text.rfind('}')
+        if start != -1 and end != -1 and end > start:
+            text = text[start:end + 1]
+        
+        # Step 5: Try to parse JSON
+        logger.debug(text)
+        try:
+            data = json.loads(text)
+            return AudioTranscription(
+                text=data.get("text", "").strip(),
+                language=data.get("language", "unknown").strip()
+            )
+        except (json.JSONDecodeError, ValueError):
+            pass
+        
+        # Step 6: Fallback - regex extraction
+        # Apply fixes to original text too for regex
+        fallback_text = original_text.replace('\\"', '"').replace("\\'", "'")
+        fallback_text = re.sub(r',\s*}', '}', fallback_text)
+        
+        text_match = re.search(r'"text"\s*:\s*"((?:[^"\\]|\\.)*)"', fallback_text, re.DOTALL)
+        lang_match = re.search(r'"language"\s*:\s*"([^"]*)"', fallback_text)
+        
+        if text_match:
+            extracted_text = text_match.group(1)
+            extracted_text = extracted_text.replace('\\"', '"').replace('\\n', ' ').strip()
+            extracted_lang = lang_match.group(1).strip() if lang_match else "unknown"
+            return AudioTranscription(text=extracted_text, language=extracted_lang)
+        
+        # Final fallback: return original as text
+        return AudioTranscription(text=original_text, language="unknown")
+            
     def get_audio_duration(self, audio_path: str) -> float:
         """
         Get audio duration in milliseconds.

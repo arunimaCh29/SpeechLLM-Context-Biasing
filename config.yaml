@@ -23,7 +23,7 @@ tts_server:
   #'Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign'
 # Dataset Configuration
 dataset:
-  output_dir: "data"
+  output_dir: "data_700"
   output_format: "jsonl"  # Options: jsonl, json, csv
   audio_format: "wav"
   voice_clone_samples: "voice_clone_samples"
@@ -126,7 +126,17 @@ evaluation:
     fr: "Veuillez transcrire le contenu audio en français"
     it: "Per favore, trascrivi il contenuto dell’audio in italiano"
     de: "Bitte transkribieren Sie den Audioinhalt auf Deutsch"
-    default: "Please transcribe the audio content"
+    default: |
+      You are performing speech-to-text transcription. Do not correct, translate, or modify entity names. Output only the verbatim transcription in {language}. Provide a transcription in this exact JSON format:
+
+      {{"text": "transcribed content here", "language": "code"}} 
+
+      Rules:
+      - Return ONLY the JSON object
+      - Generate **only valid JSON**, no Markdown, HTML, or extra formatting.
+      - No trailing commas
+      - language should be ISO 639-1 code (en, de, fr, etc.)
+
   secret_path: "secret.txt"
   context_prompts: # prompt inspired from paper: Improving Named Entity Transcription with Contextual LLM-based Revision
     es: |
@@ -138,7 +148,15 @@ evaluation:
     de: |
       Die Spracherkennung kann benannte Entitäten aufgrund ähnlich klingender Wörter oder seltener Entitäten in den Trainingsdaten falsch erfassen. Einige der benannten Entitäten, die im Audio vorkommen können, sind: {named_entities}. Berücksichtigen Sie diesen Kontext und transkribieren Sie das Audio auf Deutsch.
     default: |
-      You are performing speech-to-text transcription. The audio may contain the following named entities: {named_entities} When these entities occur, prefer the exact spelling provided above, even if the pronunciation is ambiguous or similar to other words. Do not correct, translate, or modify entity names. Output only the verbatim transcription in {language_name}.
+      You are performing speech-to-text transcription. The audio may contain the following named entities: {named_entities} When these entities occur, prefer the exact spelling provided above, even if the pronunciation is ambiguous or similar to other words. Do not correct, translate, or modify entity names. Output only the verbatim transcription in {language_name}. Provide a transcription in this exact JSON format:
+
+      {{"text": "transcribed content here", "language": "code"}} 
+
+      Rules:
+      - Return ONLY the JSON object
+      - Generate **only valid JSON**, no Markdown, HTML, or extra formatting.
+      - No trailing commas
+      - language should be ISO 639-1 code (en, de, fr, etc.)
 # Audio Configuration
 audio:
   sample_rate: 16000
