@@ -47,6 +47,8 @@ jupyter = "^1.1.1"
 black = "^26.3.0"
 ruff = "^0.15.5"
 isort = "^8.0.1"
+pytest = "^9.0.2"
+pytest-cov = "^7.0.0"
 
 [build-system]
 requires = ["poetry-core"]
