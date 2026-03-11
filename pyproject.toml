@@ -15,7 +15,6 @@ psutil = ">=5.9.8,<6"
 setuptools = "^80.9.0"
 flash-attn = {url = "https://github.com/Dao-AILab/flash-attention/releases/download/v2.7.4.post1/flash_attn-2.7.4.post1+cu12torch2.6cxx11abiFALSE-cp312-cp312-linux_x86_64.whl"}
 
-transformers = "^5.2.0"
 soundfile = "^0.13.1"
 scikit-learn = "^1.7.2"
 torchvision = "0.21.0"
@@ -39,11 +38,20 @@ pandas = "^3.0.0"
 jiwer = "^3.0.0"
 lingua-language-detector = "^2.1.1"
 levenshtein = "^0.27.3"
+mistral-common = {extras = ["audio"], version = "^1.9.1"}
+transformers = "^5.3.0"
+pytest = "^9.0.2"
+pytest-cov = "^7.0.0"
 
 
 [tool.poetry.group.dev.dependencies]
 ipykernel = "^7.1.0"
 jupyter = "^1.1.1"
+black = "^26.3.0"
+ruff = "^0.15.5"
+isort = "^8.0.1"
+pytest = "^9.0.2"
+pytest-cov = "^7.0.0"
 
 [build-system]
 requires = ["poetry-core"]
