@@ -3,122 +3,120 @@ E402 Module level import not at top of file
    |
 13 | sys.path.insert(0, str(script_dir))
 14 |
-15 | from speechllm.logger import get_logger
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-16 | from speechllm.speechllm_client import SpeechLLMClient
-17 | from speechllm.audio_dataset import AudioDataset
+15 | from speechllm.audio_dataset import AudioDataset
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+16 | from speechllm.logger import get_logger
+17 | from speechllm.speechllm_client import SpeechLLMClient
    |
 
 E402 Module level import not at top of file
   --> speechllm/evaluate_wer.py:16:1
    |
-15 | from speechllm.logger import get_logger
-16 | from speechllm.speechllm_client import SpeechLLMClient
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-17 | from speechllm.audio_dataset import AudioDataset
+15 | from speechllm.audio_dataset import AudioDataset
+16 | from speechllm.logger import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 | from speechllm.speechllm_client import SpeechLLMClient
    |
 
 E402 Module level import not at top of file
   --> speechllm/evaluate_wer.py:17:1
    |
-15 | from speechllm.logger import get_logger
-16 | from speechllm.speechllm_client import SpeechLLMClient
-17 | from speechllm.audio_dataset import AudioDataset
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from speechllm.audio_dataset import AudioDataset
+16 | from speechllm.logger import get_logger
+17 | from speechllm.speechllm_client import SpeechLLMClient
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 18 |
 19 | # Initialize logger
    |
 
 E402 Module level import not at top of file
-  --> speechllm/speechllm_client.py:23:1
+  --> speechllm/speechllm_client.py:24:1
    |
-23 | import json
+24 | import json
    | ^^^^^^^^^^^
-24 | import re
+25 | import re
    |
 
 E402 Module level import not at top of file
-  --> speechllm/speechllm_client.py:24:1
+  --> speechllm/speechllm_client.py:25:1
    |
-23 | import json
-24 | import re
+24 | import json
+25 | import re
    | ^^^^^^^^^
    |
 
-F401 `camel.types.ModelType` imported but unused; consider using `importlib.util.find_spec` to test for availability
-  --> speechllm/text_generator.py:18:48
+F401 `camel.configs.NebiusConfig` imported but unused; consider using `importlib.util.find_spec` to test for availability
+  --> speechllm/text_generator.py:18:31
    |
-16 | try:
-17 |     from camel.models import ModelFactory
-18 |     from camel.types import ModelPlatformType, ModelType
-   |                                                ^^^^^^^^^
-19 |     from camel.configs import ZhipuAIConfig, NebiusConfig, VLLMConfig
-20 |     from speechllm.text_sample import TextSample
+17 | try:
+18 |     from camel.configs import NebiusConfig, VLLMConfig, ZhipuAIConfig
+   |                               ^^^^^^^^^^^^
+19 |     from camel.models import ModelFactory
+20 |     from camel.types import ModelPlatformType, ModelType
    |
-help: Remove unused import: `camel.types.ModelType`
+help: Remove unused import
 
 F401 `camel.configs.ZhipuAIConfig` imported but unused; consider using `importlib.util.find_spec` to test for availability
-  --> speechllm/text_generator.py:19:31
+  --> speechllm/text_generator.py:18:57
    |
-17 |     from camel.models import ModelFactory
-18 |     from camel.types import ModelPlatformType, ModelType
-19 |     from camel.configs import ZhipuAIConfig, NebiusConfig, VLLMConfig
-   |                               ^^^^^^^^^^^^^
-20 |     from speechllm.text_sample import TextSample
-21 |     from speechllm.language_pair import LanguagePair
+17 | try:
+18 |     from camel.configs import NebiusConfig, VLLMConfig, ZhipuAIConfig
+   |                                                         ^^^^^^^^^^^^^
+19 |     from camel.models import ModelFactory
+20 |     from camel.types import ModelPlatformType, ModelType
    |
 help: Remove unused import
 
-F401 `camel.configs.NebiusConfig` imported but unused; consider using `importlib.util.find_spec` to test for availability
-  --> speechllm/text_generator.py:19:46
+F401 `camel.types.ModelType` imported but unused; consider using `importlib.util.find_spec` to test for availability
+  --> speechllm/text_generator.py:20:48
    |
-17 |     from camel.models import ModelFactory
-18 |     from camel.types import ModelPlatformType, ModelType
-19 |     from camel.configs import ZhipuAIConfig, NebiusConfig, VLLMConfig
-   |                                              ^^^^^^^^^^^^
-20 |     from speechllm.text_sample import TextSample
-21 |     from speechllm.language_pair import LanguagePair
+18 |     from camel.configs import NebiusConfig, VLLMConfig, ZhipuAIConfig
+19 |     from camel.models import ModelFactory
+20 |     from camel.types import ModelPlatformType, ModelType
+   |                                                ^^^^^^^^^
+21 |
+22 |     from speechllm.language_pair import LanguagePair
    |
-help: Remove unused import
+help: Remove unused import: `camel.types.ModelType`
 
 E402 Module level import not at top of file
   --> speechllm/wer_evaluator.py:17:1
    |
 15 | logger = logging.getLogger(__name__)
 16 |
-17 | import numpy as np
-   | ^^^^^^^^^^^^^^^^^^
-18 | import yaml
-19 | import jiwer
+17 | import jiwer
+   | ^^^^^^^^^^^^
+18 | import Levenshtein
+19 | import numpy as np
    |
 
 E402 Module level import not at top of file
   --> speechllm/wer_evaluator.py:18:1
    |
-17 | import numpy as np
-18 | import yaml
-   | ^^^^^^^^^^^
-19 | import jiwer
-20 | import Levenshtein
+17 | import jiwer
+18 | import Levenshtein
+   | ^^^^^^^^^^^^^^^^^^
+19 | import numpy as np
+20 | import yaml
    |
 
 E402 Module level import not at top of file
   --> speechllm/wer_evaluator.py:19:1
    |
-17 | import numpy as np
-18 | import yaml
-19 | import jiwer
-   | ^^^^^^^^^^^^
-20 | import Levenshtein
+17 | import jiwer
+18 | import Levenshtein
+19 | import numpy as np
+   | ^^^^^^^^^^^^^^^^^^
+20 | import yaml
    |
 
 E402 Module level import not at top of file
   --> speechllm/wer_evaluator.py:20:1
    |
-18 | import yaml
-19 | import jiwer
-20 | import Levenshtein
-   | ^^^^^^^^^^^^^^^^^^
+18 | import Levenshtein
+19 | import numpy as np
+20 | import yaml
+   | ^^^^^^^^^^^
 21 |
 22 | try:
    |
@@ -143,4 +141,4 @@ E402 Module level import not at top of file
 32 | # Initialize logger
    |
 
-Found 47 errors (33 fixed, 14 remaining).
+Found 14 errors.
