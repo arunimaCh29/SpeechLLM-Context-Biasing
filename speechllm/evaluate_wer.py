@@ -20,6 +20,53 @@ from speechllm.speechllm_client import SpeechLLMClient
 logger = get_logger(__name__, "evaluation.log")
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Evaluate SpeechLLM using WER on audio datasets"
+    )
+
+    parser.add_argument(
+        "--config", type=str, default="config.yaml", help="Path to configuration file"
+    )
+    parser.add_argument(
+        "--output",
+        type=str,
+        default="data/eval_result/results.jsonl",
+        help="Output file for results",
+    )
+    parser.add_argument(
+        "--stats_output",
+        type=str,
+        default="data/eval_result/results.jsonl",
+        help="Stats Output file for results",
+    )
+    parser.add_argument(
+        "--model",
+        type=str,
+        default="nvidia/audio-flamingo-3-hf",
+        help="Model name to use (default: nvidia/audio-flamingo-3-hf)",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=0.1,
+        help="NE-WER threshold for filtering high NE-WER entities (default: 0.1)",
+    )
+    parser.add_argument(
+        "--result_file",
+        type=str,
+        default=None,
+        help="Path to result file for filtering high NE-WER entities",
+    )
+    parser.add_argument(
+        "--context_eval",
+        action="store_true",
+        help="Do context evaluation after baseline results are generated",
+    )
+
+    return parser.parse_args()
+
+
 def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> set:
     """
     Read result file and filter named entities with NE-WER above threshold.
@@ -63,46 +110,7 @@ def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> set:
 
 def main():
     """Main entry point for WER evaluation."""
-    parser = argparse.ArgumentParser(
-        description="Evaluate SpeechLLM using WER on audio datasets"
-    )
-
-    parser.add_argument(
-        "--config", type=str, default="config.yaml", help="Path to configuration file"
-    )
-    parser.add_argument(
-        "--output",
-        type=str,
-        default="data/eval_result/results.jsonl",
-        help="Output file for results",
-    )
-    parser.add_argument(
-        "--stats_output",
-        type=str,
-        default="data/eval_result/results.jsonl",
-        help="Stats Output file for results",
-    )
-    parser.add_argument(
-        "--model",
-        type=str,
-        default="nvidia/audio-flamingo-3-hf",
-        help="Model name to use (default: nvidia/audio-flamingo-3-hf)",
-    )
-
-    parser.add_argument(
-        "--result_file",
-        type=str,
-        default=None,
-        help="Path to result file for filtering high NE-WER entities",
-    )
-
-    parser.add_argument(
-        "--context_eval",
-        action="store_true",
-        help="Do context evaluation after baseline results are generated",
-    )
-
-    args = parser.parse_args()
+    args = parse_args()
 
     logger.info("Starting WER evaluation")
 
@@ -112,10 +120,15 @@ def main():
 
     if args.context_eval:
         if args.result_file:
-            high_nwer_entities = get_high_nwer_entities(args.result_file, threshold=0.1)
+            high_nwer_entities = get_high_nwer_entities(
+                args.result_file,
+                threshold=args.threshold,
+            )
             if high_nwer_entities:
                 entity_string = ", ".join(sorted(high_nwer_entities))
-                logger.debug(f"High NE-WER entities (>0.1): {entity_string}")
+                logger.debug(
+                    f"High NE-WER entities (>{args.threshold}): {entity_string}",
+                )
                 results = evaluator.evaluate_dataset(
                     dataset=dataset, use_context=True, context_entities=entity_string
                 )
