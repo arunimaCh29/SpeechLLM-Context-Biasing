@@ -2,20 +2,21 @@
 Audio Generator for Multilingual Content with Named Entities using Qwen3-TTS
 """
 
-import os
-import json
 import argparse
-import yaml
+import json
+import logging
+import os
 import re
 from datetime import datetime
-from typing import Dict, List, Optional
-from pydantic import BaseModel, Field
-import logging
 from pathlib import Path
+from typing import Dict, List, Optional
 
+import yaml
+from pydantic import BaseModel, Field
+
+from speechllm.language_pair import LanguagePair
 from speechllm.logger import get_logger
 from speechllm.text_sample import TextSample
-from speechllm.language_pair import LanguagePair
 
 # Initialize logger
 logger = get_logger(__name__, "audio_generator.log")
@@ -259,8 +260,9 @@ class AudioGenerator:
             ref_text: Reference audio transcript for voice cloning
             x_vector_only: Use x-vector only mode for voice cloning
         """
-        import httpx
         import base64
+
+        import httpx
 
         # Build request payload
         payload = {

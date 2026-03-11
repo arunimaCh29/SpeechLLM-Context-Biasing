@@ -5,21 +5,20 @@ This module provides functionality to calculate Word Error Rate (WER) by
 transcribing audio samples using SpeechLLM and comparing them with ground truth text.
 """
 
-import os
 import json
+import os
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Any
-from pydantic import BaseModel
-from dataclasses import dataclass, asdict
+from typing import Any, Dict, List, Optional
 
-import numpy as np
-from speechllm.speechllm_client import AudioTranscription
-import yaml
 import jiwer
 import Levenshtein
+import numpy as np
+import yaml
+from pydantic import BaseModel
 
 from speechllm.logger import get_logger
-from speechllm.speechllm_client import SpeechLLMClient
+from speechllm.speechllm_client import AudioTranscription, SpeechLLMClient
 
 logger = get_logger(__name__, "wer_evaluator.log")
 

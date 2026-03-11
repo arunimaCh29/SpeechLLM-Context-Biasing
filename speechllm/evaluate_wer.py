@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 
 
-import sys
-import json
 import argparse
+import json
+import sys
 from pathlib import Path
 
 from speechllm.wer_ne import WEREvaluator, save_results_to_json
@@ -12,9 +12,9 @@ from speechllm.wer_ne import WEREvaluator, save_results_to_json
 script_dir = Path(__file__).parent
 sys.path.insert(0, str(script_dir))
 
+from speechllm.audio_dataset import AudioDataset
 from speechllm.logger import get_logger
 from speechllm.speechllm_client import SpeechLLMClient
-from speechllm.audio_dataset import AudioDataset
 
 # Initialize logger
 logger = get_logger(__name__, "evaluation.log")
@@ -145,8 +145,8 @@ def main():
             line = line.strip()
             if not line:
                 continue
-            
-            metadata = json.loads(line)  
+
+            metadata = json.loads(line)
             results.append(EvaluationResult.from_dict(metadata))
     logger.debug(f"Total results loaded {len(results)}") """
     stats = evaluator.get_statistics(results)

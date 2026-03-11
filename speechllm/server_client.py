@@ -4,12 +4,13 @@ Based on vLLM documentation examples
 """
 
 import base64
-import os
-from typing import NamedTuple, Dict, Optional, Any
-from openai import OpenAI
-import yaml
-import backoff
 import logging
+import os
+from typing import Any, Dict, NamedTuple, Optional
+
+import backoff
+import yaml
+from openai import OpenAI
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)

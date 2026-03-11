@@ -5,16 +5,17 @@ This module provides a client for interacting with the AudioFlamingo-3 model
 from NVIDIA via the Hugging Face transformers library.
 """
 
-from dataclasses import asdict
 import os
+from dataclasses import asdict
 from typing import Dict, Optional
-import librosa
 
-from transformers import AutoProcessor, AudioFlamingo3ForConditionalGeneration
+import librosa
 import torch
+from pydantic import BaseModel, Field
+from transformers import AudioFlamingo3ForConditionalGeneration, AutoProcessor
+
 from speechllm.huggingface_login import huggingface_login
 from speechllm.logger import get_logger
-from pydantic import BaseModel, Field
 
 # Initialize logger
 logger = get_logger(__name__, "speech_client.log")

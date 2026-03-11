@@ -5,19 +5,19 @@ This module provides functionality to calculate Word Error Rate (WER) by
 transcribing audio samples using SpeechLLM and comparing them with ground truth text.
 """
 
-import os
 import json
-from pathlib import Path
-from typing import Dict, List, Optional, Any
-from dataclasses import dataclass, asdict
 import logging
+import os
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
-import numpy as np
-import yaml
 import jiwer
 import Levenshtein
+import numpy as np
+import yaml
 
 try:
     from lingua import Language, LanguageDetectorBuilder
