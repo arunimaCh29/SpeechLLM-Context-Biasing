@@ -10,7 +10,7 @@ from .audio_generator import AudioGenerationRequest, AudioGenerator
 from .language_pair import LanguagePair
 from .speechllm_client import SpeechLLMClient
 from .text_sample import TextSample
-from .wer_evaluator import EvaluationResult, WEREvaluator, save_results_to_json
+from .wer_ne import EvaluationResult, WEREvaluator, save_results_to_json
 
 __all__ = [
     "AudioDataset",

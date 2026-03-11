@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from speechllm.wer_ne import WEREvaluator, save_results_to_json
+from speechllm.wer_ne import EvaluationResult, WEREvaluator, get_statistics,save_results_to_json, load_results_from_json
 
 # Add parent directory to path for imports
 script_dir = Path(__file__).parent
@@ -63,6 +63,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Do context evaluation after baseline results are generated",
     )
+    parser.add_argument(
+        "--stats_eval",
+        action="store_true",
+        help="Only calculate stats for the inference output generated, need to provide result_file for the calculation",
+    )
 
     return parser.parse_args()
 
@@ -114,57 +119,54 @@ def main():
 
     logger.info("Starting WER evaluation")
 
-    dataset = AudioDataset(config_path=args.config, generate_audio=False)
-    client = SpeechLLMClient(model_name=args.model, secret="secret.txt")
-    evaluator = WEREvaluator(client=client, config_path=args.config)
-
-    if args.context_eval:
+    if args.stats_eval:
         if args.result_file:
-            high_nwer_entities = get_high_nwer_entities(
-                args.result_file,
-                threshold=args.threshold,
-            )
-            if high_nwer_entities:
-                entity_string = ", ".join(sorted(high_nwer_entities))
-                logger.debug(
-                    f"High NE-WER entities (>{args.threshold}): {entity_string}",
-                )
-                results = evaluator.evaluate_dataset(
-                    dataset=dataset, use_context=True, context_entities=entity_string
-                )
-            else:
-                logger.warning(
-                    "No high NE-WER entities found, using without contextual biasing"
-                )
-                results = evaluator.evaluate_dataset(dataset)
+            results= load_results_from_json(args.result_file)
         else:
-            logger.error(
-                "Result file path required for context evaluation with --result_file argument"
-            )
-            sys.exit(1)
+            logger.debug("Result file not provided, use option --result_file to provide the generated output") 
+
     else:
-        results = evaluator.evaluate_dataset(dataset)
+        dataset = AudioDataset(config_path=args.config, generate_audio=False)
+        client = SpeechLLMClient(model_name=args.model, secret="secret.txt")
+        evaluator = WEREvaluator(client=client, config_path=args.config)
 
-    # Save results
-    save_results_to_json(results=results, output_path=args.output)
-    # Comment the above line and Uncomment the line below if you want to load the results from jsonl file and run only statistics
-    """ results = []
-    with open(args.output, 'r') as f:
-        for line_num, line in enumerate(f, 1):
-            line = line.strip()
-            if not line:
-                continue
+        if args.context_eval:
+            if args.result_file:
+                high_nwer_entities = get_high_nwer_entities(
+                    args.result_file,
+                    threshold=args.threshold,
+                )
+                if high_nwer_entities:
+                    entity_string = ", ".join(sorted(high_nwer_entities))
+                    logger.debug(
+                        f"High NE-WER entities (>{args.threshold}): {entity_string}",
+                    )
+                    results = evaluator.evaluate_dataset(
+                        dataset=dataset, use_context=True, context_entities=entity_string,max_samples =2
+                    )
+                else:
+                    logger.warning(
+                        "No high NE-WER entities found, using without contextual biasing"
+                    )
+                    results = evaluator.evaluate_dataset(dataset)
+            else:
+                logger.error(
+                    "Result file path required for context evaluation with --result_file argument"
+                )
+                sys.exit(1)
+        else:
+            results = evaluator.evaluate_dataset(dataset)
 
-            metadata = json.loads(line)
-            results.append(EvaluationResult.from_dict(metadata))
-    logger.debug(f"Total results loaded {len(results)}") """
-    stats = evaluator.get_statistics(results)
+        # Save results
+        save_results_to_json(results=results, output_path=args.output)
+        
+    stats = get_statistics(results)
     op = args.stats_output
     Path(op).parent.mkdir(parents=True, exist_ok=True)
     with open(op, "w", encoding="utf-8") as f:
         logger.debug(stats)
         f.write(json.dumps(stats, ensure_ascii=False) + "\n")
-    logger.info(f"Results saved to: {op}")
+    logger.info(f"Stat results saved to: {op}")
 
 
 if __name__ == "__main__":
