@@ -11,7 +11,7 @@ import logging
 from typing import Dict, Optional
 import librosa
 
-from transformers import AutoProcessor, AudioFlamingo3ForConditionalGeneration
+from transformers import AutoProcessor, AudioFlamingo3ForConditionalGeneration, VoxtralForConditionalGeneration
 import torch
 from speechllm.huggingface_login import huggingface_login
 from speechllm.logger import get_logger
@@ -56,21 +56,23 @@ class SpeechLLMClient:
         self.device = device if device else ("cuda" if torch.cuda.is_available() else "cpu")
         self.dtype = dtype if dtype else (torch.bfloat16 if self.device == "cuda" else torch.float32)
         
-        logger.info(f"Loading AudioFlamingo-3 model: {model_name}")
+        logger.info(f"Loading  model: {model_name}")
         logger.info(f"Using device: {self.device}, dtype: {self.dtype}")
         if secret:
             huggingface_login(secret)
         # Load processor
         self.processor = AutoProcessor.from_pretrained(model_name)
         
-        # Load model
-        self.model = AudioFlamingo3ForConditionalGeneration.from_pretrained(
-            model_name,
-            device_map="auto" if self.device == "cuda" else None
-        )
+        if 'voxtral' in model_name.lower():
+            self.model = VoxtralForConditionalGeneration.from_pretrained(model_name, torch_dtype=torch.bfloat16, device_map="auto" if self.device == "cuda" else None, trust_remote_code=True)
+        else:  # Load model
+            self.model = AudioFlamingo3ForConditionalGeneration.from_pretrained(
+                model_name,
+                device_map="auto" if self.device == "cuda" else None
+            )
         
         self.model.eval()
-        logger.info("AudioFlamingo-3 model loaded successfully")
+        logger.info(f"{model_name} model loaded successfully")
     
     def transcribe_audio(
         self,
@@ -154,14 +156,15 @@ class SpeechLLMClient:
         
         # Generate output
         with torch.no_grad():
-            generated_ids = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False, temperature=None)
-        
+            generated_ids = self.model.generate(**inputs, max_new_tokens=max_new_tokens)
+        logger.debug('Generate IDs')
         # Decode output - only decode the generated tokens, not the input tokens
         decoded_outputs = self.processor.batch_decode(
             generated_ids[:, inputs.input_ids.shape[1]:],
             skip_special_tokens=True
         )[0].strip()
         
+        logger.debug(f'Output decoded{decoded_outputs}')
         return self._parse_structured_output(decoded_outputs)
     
     def _parse_structured_output(self, text: str) -> AudioTranscription:

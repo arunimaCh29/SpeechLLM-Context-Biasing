@@ -314,7 +314,6 @@ class WEREvaluator:
                 prompt_template = prompts_cfg.get('prompts', {}).get('default', '')
                 prompt = prompt_template.format(language=self.LANG_NAMES.get(lang_code))
             
-            #logger.debug(prompt)
             # Transcribe
             audio_duration = self.client.get_audio_duration(audio_path)
             predicted_obj = self.client.transcribe_with_chat_template(audio_path, prompt=prompt)

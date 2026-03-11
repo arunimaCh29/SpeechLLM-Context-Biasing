@@ -118,10 +118,10 @@ def main():
     logger.info(f"Starting WER evaluation")
     
 
-    
+
 
     dataset = AudioDataset(config_path='config.yaml', generate_audio=False)
-    client = SpeechLLMClient(model_name="nvidia/audio-flamingo-3-hf", secret="secret.txt")
+    client = SpeechLLMClient(model_name=args.model, secret="secret.txt")
     evaluator = WEREvaluator(client=client, config_path="config.yaml")
     
     if args.context_eval:

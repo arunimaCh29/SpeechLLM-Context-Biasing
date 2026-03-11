@@ -1,6 +1,6 @@
 """
 WER Evaluator for SpeechLLM
-
+Old file with initial logic for WER and NE-WER evaluation
 This module provides functionality to calculate Word Error Rate (WER) by
 transcribing audio samples using SpeechLLM and comparing them with ground truth text.
 """
