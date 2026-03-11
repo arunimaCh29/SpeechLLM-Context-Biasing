@@ -126,17 +126,17 @@ E402 Module level import not at top of file
    |
 27 |     LINGUA_AVAILABLE = False
 28 |
-29 | from logger import get_logger
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-30 | from speechllm_client import SpeechLLMClient
+29 | from speechllm.logger import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+30 | from speechllm.speechllm_client import SpeechLLMClient
    |
 
 E402 Module level import not at top of file
   --> speechllm/wer_evaluator.py:30:1
    |
-29 | from logger import get_logger
-30 | from speechllm_client import SpeechLLMClient
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+29 | from speechllm.logger import get_logger
+30 | from speechllm.speechllm_client import SpeechLLMClient
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 31 |
 32 | # Initialize logger
    |

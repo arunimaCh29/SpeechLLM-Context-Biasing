@@ -26,8 +26,8 @@ try:
 except ImportError:
     LINGUA_AVAILABLE = False
 
-from logger import get_logger
-from speechllm_client import SpeechLLMClient
+from speechllm.logger import get_logger
+from speechllm.speechllm_client import SpeechLLMClient
 
 # Initialize logger
 logger = get_logger(__name__, "wer_evaluator.log")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 from huggingface_hub import login
-from logger import get_logger
+from speechllm.logger import get_logger
 
 # Initialize logger
 logger = get_logger(__name__, "huggingface_login.log")
