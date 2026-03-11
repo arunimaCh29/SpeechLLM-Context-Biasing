@@ -102,8 +102,6 @@ def main():
         help="Do context evaluation after baseline results are generated",
     )
 
-    parser.add_argument("--verbose", action="store_true", help="Enable verbose logging")
-
     args = parser.parse_args()
 
     logger.info("Starting WER evaluation")
