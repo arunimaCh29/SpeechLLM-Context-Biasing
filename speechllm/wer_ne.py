@@ -9,7 +9,7 @@ import os
 import json
 from pathlib import Path
 from typing import Dict, List, Optional, Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from dataclasses import dataclass, asdict
 
 import numpy as np

@@ -5,9 +5,8 @@ This module provides a client for interacting with the AudioFlamingo-3 model
 from NVIDIA via the Hugging Face transformers library.
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 import os
-import logging
 from typing import Dict, Optional
 import librosa
 
@@ -21,7 +20,6 @@ from pydantic import BaseModel, Field
 logger = get_logger(__name__, "speech_client.log")
 
 
-from typing import Optional
 import json
 import re
 

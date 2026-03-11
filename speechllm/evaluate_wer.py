@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 
 
-import os
 import sys
 import json
 import argparse
-import logging
 from pathlib import Path
 
-from speechllm.wer_ne import EvaluationResult, WEREvaluator, save_results_to_json
+from speechllm.wer_ne import WEREvaluator, save_results_to_json
 
 # Add parent directory to path for imports
 script_dir = Path(__file__).parent
@@ -108,7 +106,7 @@ def main():
 
     args = parser.parse_args()
 
-    logger.info(f"Starting WER evaluation")
+    logger.info("Starting WER evaluation")
 
     dataset = AudioDataset(config_path="config.yaml", generate_audio=False)
     client = SpeechLLMClient(

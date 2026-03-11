@@ -5,8 +5,7 @@ Text Generator for Multilingual Content with Named Entities using Camel AI
 import yaml
 import random
 from typing import Dict, List, Optional
-from pydantic import BaseModel, Field
-import logging
+from pydantic import BaseModel
 from camel.agents import ChatAgent
 import os
 import unicodedata
