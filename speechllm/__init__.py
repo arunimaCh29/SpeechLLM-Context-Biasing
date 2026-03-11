@@ -5,10 +5,7 @@ This package provides tools for speech generation, audio dataset creation,
 and language model integration.
 """
 
-from .audio_dataset import (
-    AudioDataset,
-    AudioSample
-)
+from .audio_dataset import AudioDataset, AudioSample
 
 from .audio_generator import (
     AudioGenerator,
