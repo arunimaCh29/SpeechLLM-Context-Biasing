@@ -6,6 +6,7 @@ from pathlib import Path
 
 from speechllm.evaluate_wer import get_high_nwer_entities
 from speechllm.wer_ne import  save_results_to_json, load_results_from_json, get_statistics
+from speechllm.run_evaluation import get_high_nwer_entities as new_get_high_nwer_entities
 
 
 

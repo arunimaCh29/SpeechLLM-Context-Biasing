@@ -148,15 +148,22 @@ evaluation:
     de: |
       Die Spracherkennung kann benannte Entitäten aufgrund ähnlich klingender Wörter oder seltener Entitäten in den Trainingsdaten falsch erfassen. Einige der benannten Entitäten, die im Audio vorkommen können, sind: {named_entities}. Berücksichtigen Sie diesen Kontext und transkribieren Sie das Audio auf Deutsch.
     default: |
-      You are performing speech-to-text transcription. The audio may contain the following named entities: {named_entities} When these entities occur, prefer the exact spelling provided above, even if the pronunciation is ambiguous or similar to other words. Do not correct, translate, or modify entity names. Output only the verbatim transcription in {language_name}. Provide a transcription in this exact JSON format:
+      {{ "task": "You are performing speech-to-text transcription. The audio may contain the following named entities: {named_entities}. Output only the verbatim transcription in {language} and provide detected language.",
+      
+       "requirements": [ 
+       "Do not correct, translate, or modify entity names.",
+       "For the entities in the audio prefer the exact spelling provided above, even if the pronunciation is ambiguous or similar to other words",
+       "Provide a transcription in the {language},
+       "Return ONLY the JSON object",
+       "No trailing commas",
+       ],
+ 
+        "example_object": {{
+        "text": "In der Workshopserie zum Projektmanagement teilte Dickson sein umfangreiches Wissen über agile Methodiken und zeigte dabei eindrucksvoll, wie man iterativ vorgeht.",
+         "language": "de"}}
 
-      {{"text": "transcribed content here", "language": "code"}} 
+      }}
 
-      Rules:
-      - Return ONLY the JSON object
-      - Generate **only valid JSON**, no Markdown, HTML, or extra formatting.
-      - No trailing commas
-      - language should be ISO 639-1 code (en, de, fr, etc.)
 # Audio Configuration
 audio:
   sample_rate: 16000

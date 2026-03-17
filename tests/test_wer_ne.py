@@ -325,7 +325,7 @@ class TestCalculateNEWER:
         result = evaluator.calculate_ne_wer("John Smith", "I met John Smit today")
         assert result.exact_match is False
         assert result.word_wer > 0.0
-        assert "john smit" in result.matched_span.lower()
+        assert "john smit" in result.matched_span.lower() #correct it
 
     def test_no_match(self, evaluator):
         """No entity match in prediction."""

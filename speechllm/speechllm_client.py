@@ -12,7 +12,7 @@ from typing import Dict, Optional
 import librosa
 import torch
 from pydantic import BaseModel, Field
-from transformers import AudioFlamingo3ForConditionalGeneration, AutoProcessor, VoxtralForConditionalGeneration
+from transformers import AudioFlamingo3ForConditionalGeneration, AutoProcessor, VibeVoiceAsrForConditionalGeneration, VoxtralForConditionalGeneration
 
 from speechllm.huggingface_login import huggingface_login
 from speechllm.logger import get_logger
@@ -61,7 +61,7 @@ class SpeechLLMClient:
             else (torch.bfloat16 if self.device == "cuda" else torch.float32)
         )
 
-        logger.info(f"Loading AudioFlamingo-3 model: {model_name}")
+        logger.info(f"Loading model: {model_name}")
         logger.info(f"Using device: {self.device}, dtype: {self.dtype}")
         if secret:
             huggingface_login(secret)
@@ -70,6 +70,9 @@ class SpeechLLMClient:
         
         if 'voxtral' in model_name.lower():
             self.model = VoxtralForConditionalGeneration.from_pretrained(model_name, torch_dtype=torch.bfloat16, device_map="auto" if self.device == "cuda" else None, trust_remote_code=True)
+
+        elif 'vibevoice' in model_name.lower():
+            self.model= VibeVoiceAsrForConditionalGeneration.from_pretrained(model_name,torch_dtype=self.dtype, device_map="auto" if self.device == "cuda" else None, trust_remote_code=True)
         else:  # Load model
             self.model = AudioFlamingo3ForConditionalGeneration.from_pretrained(
                 model_name,
@@ -156,7 +159,7 @@ class SpeechLLMClient:
             tokenize=True,
             add_generation_prompt=True,
             return_dict=True,
-        ).to(self.model.device)
+        ).to(self.model.device,self.model.dtype)
 
         # Generate output
         with torch.no_grad():
@@ -164,14 +167,16 @@ class SpeechLLMClient:
                 **inputs,
                 max_new_tokens=max_new_tokens,
                 do_sample=False,
-                temperature=None,
+                temperature=0,
             )
 
-        # Decode output - only decode the generated tokens, not the input tokens
-        decoded_outputs = self.processor.batch_decode(
-            generated_ids[:, inputs.input_ids.shape[1] :], skip_special_tokens=True
+        # Decode output - only decode the generated tokens, not the input tokens #return_format="transcription_only"
+        decoded_outputs = self.processor.decode(
+            generated_ids[:, inputs.input_ids.shape[1] :], skip_special_tokens=True, 
         )[0].strip()
         
+        if 'vibevoice' in self.model_name.lower():
+            return  self._parse_structured_output(f"{{\"text\":\"{decoded_outputs}\"}}")
         logger.debug(f'Output decoded{decoded_outputs}')
         return self._parse_structured_output(decoded_outputs)
 

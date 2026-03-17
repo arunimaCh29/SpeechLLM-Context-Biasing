@@ -288,7 +288,7 @@ class WEREvaluator:
                 prompt_template = prompts_cfg.get("context_prompts", {}).get("default", "")
                 prompt = prompt_template.format(
                     named_entities=context_entities,
-                    language_name=self.LANG_NAMES.get(lang_code, lang_code),
+                    language=self.LANG_NAMES.get(lang_code, lang_code),
                 )
             else:
                 prompt_template = prompts_cfg.get("prompts", {}).get("default", "")

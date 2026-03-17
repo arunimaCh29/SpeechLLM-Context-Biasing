@@ -142,7 +142,7 @@ def main():
                         f"High NE-WER entities (>{args.threshold}): {entity_string}",
                     )
                     results = evaluator.evaluate_dataset(
-                        dataset=dataset, use_context=True, context_entities=entity_string,max_samples =2
+                        dataset=dataset, use_context=True, context_entities=entity_string
                     )
                 else:
                     logger.warning(
