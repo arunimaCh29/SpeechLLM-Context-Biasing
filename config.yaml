@@ -170,3 +170,20 @@ audio:
   format: "wav"  # Options: wav, mp3, flac
   voice: "default"  # Voice model to use
   speed: 1.0  # Speech speed multiplier
+
+
+
+salmonn:
+  # Required paths
+  ckpt: /home/vscode/models/salmonn/salmonn_7b_v0.pth
+  whisper_path: /home/vscode/models/whisper
+  beats_path: /home/vscode/models/beats/BEATs_iter3_plus_AS2M_finetuned_on_AS2M_cpt2.pt
+  vicuna_path: /home/vscode/models/vicuna
+  
+  # Optional settings
+  low_resource: false
+  generation:
+    max_new_tokens: 1000
+    num_beams: 4
+    temperature: 1.0
+    top_p: 0.9

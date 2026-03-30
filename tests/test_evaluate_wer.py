@@ -1,13 +1,12 @@
 """Tests for evaluate_wer.py script."""
 
-import json
-import pytest
-from pathlib import Path
 
 from speechllm.evaluate_wer import get_high_nwer_entities
-from speechllm.wer_ne import  save_results_to_json, load_results_from_json, get_statistics
-from speechllm.run_evaluation import get_high_nwer_entities as new_get_high_nwer_entities
-
+from speechllm.wer_ne import (
+    get_statistics,
+    load_results_from_json,
+    save_results_to_json,
+)
 
 
 class TestGetHighNWEREntities:
@@ -15,7 +14,9 @@ class TestGetHighNWEREntities:
 
     def test_filters_by_threshold(self, sample_results_jsonl):
         """Filter entities above threshold."""
-        result = get_high_nwer_entities(str(sample_results_jsonl), threshold=0.1)
+        result = get_high_nwer_entities(
+            str(sample_results_jsonl), threshold=0.1
+        )
 
         assert "Jane" in result  # char_er=0.15 > 0.1
         assert "Bob" in result  # char_er=0.25 > 0.1
@@ -23,7 +24,9 @@ class TestGetHighNWEREntities:
 
     def test_custom_threshold(self, sample_results_jsonl):
         """Custom threshold value."""
-        result = get_high_nwer_entities(str(sample_results_jsonl), threshold=0.2)
+        result = get_high_nwer_entities(
+            str(sample_results_jsonl), threshold=0.2
+        )
 
         assert "Bob" in result
         assert "Jane" not in result
@@ -116,13 +119,14 @@ class TestGetHighNWEREntities:
         assert len(result) == 1
 
 
-
 class TestEvaluationWorkflow:
     """Integration tests for evaluation workflow."""
 
     def test_filter_and_format_entities(self, sample_results_jsonl):
         """Filter entities and format as string."""
-        high_nwer = get_high_nwer_entities(str(sample_results_jsonl), threshold=0.1)
+        high_nwer = get_high_nwer_entities(
+            str(sample_results_jsonl), threshold=0.1
+        )
         entity_string = ", ".join(sorted(high_nwer))
 
         assert "Bob" in entity_string

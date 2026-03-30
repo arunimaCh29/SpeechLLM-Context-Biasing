@@ -6,7 +6,12 @@ import json
 import sys
 from pathlib import Path
 
-from speechllm.wer_ne import EvaluationResult, WEREvaluator, get_statistics,save_results_to_json, load_results_from_json
+from speechllm.wer_ne import (
+    WEREvaluator,
+    get_statistics,
+    load_results_from_json,
+    save_results_to_json,
+)
 
 # Add parent directory to path for imports
 script_dir = Path(__file__).parent
@@ -26,7 +31,10 @@ def parse_args() -> argparse.Namespace:
     )
 
     parser.add_argument(
-        "--config", type=str, default="config.yaml", help="Path to configuration file"
+        "--config",
+        type=str,
+        default="config.yaml",
+        help="Path to configuration file",
     )
     parser.add_argument(
         "--output",
@@ -96,7 +104,10 @@ def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> set:
                     named_entity = result.get("named_entity")
                     named_entity_wer = result.get("ne_wer")
 
-                    if named_entity is not None and named_entity_wer is not None:
+                    if (
+                        named_entity is not None
+                        and named_entity_wer is not None
+                    ):
                         if named_entity_wer.get("char_er") > threshold:
                             high_nwer_entities.add(named_entity)
                 except json.JSONDecodeError as e:
@@ -109,7 +120,9 @@ def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> set:
         logger.error(f"Error reading result file: {e}")
         return set()
 
-    logger.info(f"Found {len(high_nwer_entities)} entities with NE-WER > {threshold}")
+    logger.info(
+        f"Found {len(high_nwer_entities)} entities with NE-WER > {threshold}"
+    )
     return high_nwer_entities
 
 
@@ -121,13 +134,19 @@ def main():
 
     if args.stats_eval:
         if args.result_file:
-            results= load_results_from_json(args.result_file)
+            results = load_results_from_json(args.result_file)
         else:
-            logger.debug("Result file not provided, use option --result_file to provide the generated output") 
+            logger.debug(
+                "Result file not provided, use option --result_file to provide the generated output"
+            )
 
     else:
         dataset = AudioDataset(config_path=args.config, generate_audio=False)
-        client = SpeechLLMClient(model_name=args.model, secret="secret.txt")
+        client = SpeechLLMClient(
+            model_name=args.model,
+            secret="secret.txt",
+            config_path="../config.yaml",
+        )
         evaluator = WEREvaluator(client=client, config_path=args.config)
 
         if args.context_eval:
@@ -142,7 +161,9 @@ def main():
                         f"High NE-WER entities (>{args.threshold}): {entity_string}",
                     )
                     results = evaluator.evaluate_dataset(
-                        dataset=dataset, use_context=True, context_entities=entity_string
+                        dataset=dataset,
+                        use_context=True,
+                        context_entities=entity_string,
                     )
                 else:
                     logger.warning(
@@ -155,11 +176,11 @@ def main():
                 )
                 sys.exit(1)
         else:
-            results = evaluator.evaluate_dataset(dataset)
+            results = evaluator.evaluate_dataset(dataset, max_samples=2)
 
         # Save results
         save_results_to_json(results=results, output_path=args.output)
-        
+
     stats = get_statistics(results)
     op = args.stats_output
     Path(op).parent.mkdir(parents=True, exist_ok=True)

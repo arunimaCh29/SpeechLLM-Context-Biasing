@@ -1,11 +1,9 @@
 """Tests for inference_models.py module."""
 
-import json
-import pytest
-from datetime import datetime
-from pathlib import Path
 
-from speechllm.inference_models import InferenceResult, InferenceBatch
+import pytest
+from speechllm.inference_models import InferenceBatch, InferenceResult
+
 from speechllm.speechllm_client import AudioTranscription
 
 
@@ -22,9 +20,9 @@ class TestInferenceResult:
             language_code="en",
             transcription=transcription,
             prompt_used="Transcribe the audio",
-            model_name="test-model"
+            model_name="test-model",
         )
-        
+
         assert result.sample_id == "test_1"
         assert result.audio_path == "/path/to/audio.wav"
         assert result.ground_truth == "hello world"
@@ -54,7 +52,7 @@ class TestInferenceResult:
             model_name="test-model",
             inference_time_ms=500.0,
         )
-        
+
         assert result.named_entity == "John"
         assert result.audio_duration_ms == 1500.0
         assert result.inference_timestamp == "2023-01-01T00:00:00"
@@ -70,11 +68,11 @@ class TestInferenceResult:
             language_code="en",
             transcription=transcription,
             prompt_used="Transcribe the audio",
-            model_name="test-model"
+            model_name="test-model",
         )
-        
+
         result_dict = result.to_dict()
-        
+
         assert result_dict["sample_id"] == "test_1"
         assert result_dict["audio_path"] == "/path/to/audio.wav"
         assert result_dict["ground_truth"] == "hello world"
@@ -96,7 +94,7 @@ class TestInferenceBatch:
             successful_inferences=0,
             failed_inferences=0,
         )
-        
+
         assert batch.model_name == "test-model"
         assert batch.total_samples == 0
         assert batch.successful_inferences == 0
@@ -112,7 +110,7 @@ class TestInferenceBatch:
             successful_inferences=0,
             failed_inferences=0,
         )
-        
+
         transcription = AudioTranscription(text="hello world", language="en")
         result = InferenceResult(
             sample_id="test_1",
@@ -121,11 +119,11 @@ class TestInferenceBatch:
             language_code="en",
             transcription=transcription,
             prompt_used="Transcribe the audio",
-            model_name="test-model"
+            model_name="test-model",
         )
-        
+
         batch.add_result(result)
-        
+
         assert len(batch.results) == 1
         assert batch.total_samples == 1
         assert batch.successful_inferences == 1
@@ -140,7 +138,7 @@ class TestInferenceBatch:
             successful_inferences=0,
             failed_inferences=0,
         )
-        
+
         transcription = AudioTranscription(text="", language="unknown")
         result = InferenceResult(
             sample_id="test_1",
@@ -149,11 +147,11 @@ class TestInferenceBatch:
             language_code="en",
             transcription=transcription,
             prompt_used="Transcribe the audio",
-            model_name="test-model"
+            model_name="test-model",
         )
-        
+
         batch.add_result(result)
-        
+
         assert len(batch.results) == 1
         assert batch.total_samples == 1
         assert batch.successful_inferences == 0
@@ -168,14 +166,14 @@ class TestInferenceBatch:
             successful_inferences=0,
             failed_inferences=0,
         )
-        
+
         # Empty batch
         assert batch.get_success_rate() == 0.0
-        
+
         # Add some results
         transcription_success = AudioTranscription(text="hello", language="en")
         transcription_fail = AudioTranscription(text="", language="unknown")
-        
+
         result_success = InferenceResult(
             sample_id="test_1",
             audio_path="/path/to/audio1.wav",
@@ -183,9 +181,9 @@ class TestInferenceBatch:
             language_code="en",
             transcription=transcription_success,
             prompt_used="Transcribe",
-            model_name="test-model"
+            model_name="test-model",
         )
-        
+
         result_fail = InferenceResult(
             sample_id="test_2",
             audio_path="/path/to/audio2.wav",
@@ -193,12 +191,12 @@ class TestInferenceBatch:
             language_code="en",
             transcription=transcription_fail,
             prompt_used="Transcribe",
-            model_name="test-model"
+            model_name="test-model",
         )
-        
+
         batch.add_result(result_success)
         batch.add_result(result_fail)
-        
+
         assert batch.get_success_rate() == 0.5
 
     def test_to_dict(self):
@@ -210,7 +208,7 @@ class TestInferenceBatch:
             failed_inferences=0,
             batch_timestamp="2023-01-01T00:00:00",
         )
-        
+
         transcription = AudioTranscription(text="hello world", language="en")
         result = InferenceResult(
             sample_id="test_1",
@@ -219,13 +217,13 @@ class TestInferenceBatch:
             language_code="en",
             transcription=transcription,
             prompt_used="Transcribe the audio",
-            model_name="test-model"
+            model_name="test-model",
         )
-        
+
         batch.add_result(result)
-        
+
         batch_dict = batch.to_dict()
-        
+
         assert batch_dict["model_name"] == "test-model"
         assert batch_dict["total_samples"] == 1
         assert batch_dict["successful_inferences"] == 1

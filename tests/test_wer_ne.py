@@ -1,22 +1,21 @@
 """Tests for wer_ne.py module."""
 
-import json
-import pytest
-import numpy as np
-from pathlib import Path
 from unittest.mock import MagicMock
 
+import numpy as np
+import pytest
+
+from speechllm.speechllm_client import AudioTranscription
 from speechllm.wer_ne import (
-    NEWERResult,
+    WER_TRANSFORM,
     EvaluationResult,
     NEWERAggregator,
+    NEWERResult,
     WEREvaluator,
-    WER_TRANSFORM,
     get_statistics,
-    save_results_to_json,
     load_results_from_json,
+    save_results_to_json,
 )
-from speechllm.speechllm_client import AudioTranscription
 
 
 class TestNEWERResult:
@@ -245,7 +244,6 @@ class TestNEWERAggregator:
         assert summary["agg_word_wer"] == 0.0
 
 
-
 class TestWERTransform:
     """Tests for WER_TRANSFORM."""
 
@@ -315,17 +313,21 @@ class TestCalculateNEWER:
 
     def test_exact_match(self, evaluator):
         """Exact entity match."""
-        result = evaluator.calculate_ne_wer("John Smith", "I met John Smith today")
+        result = evaluator.calculate_ne_wer(
+            "John Smith", "I met John Smith today"
+        )
         assert result.exact_match is True
         assert result.word_wer == 0.0
         assert result.char_er == 0.0
 
     def test_partial_match(self, evaluator):
         """Partial entity match."""
-        result = evaluator.calculate_ne_wer("John Smith", "I met John Smit today")
+        result = evaluator.calculate_ne_wer(
+            "John Smith", "I met John Smit today"
+        )
         assert result.exact_match is False
         assert result.word_wer > 0.0
-        assert "john smit" in result.matched_span.lower() #correct it
+        assert "john smit" in result.matched_span.lower()  # correct it
 
     def test_no_match(self, evaluator):
         """No entity match in prediction."""
@@ -357,7 +359,9 @@ class TestEvaluateSample:
     def evaluator(self, sample_config, mock_client):
         return WEREvaluator(client=mock_client, config_path=str(sample_config))
 
-    def test_successful_evaluation(self, evaluator, sample_audio_file, mock_client):
+    def test_successful_evaluation(
+        self, evaluator, sample_audio_file, mock_client
+    ):
         """Successful sample evaluation."""
         sample = {
             "sample_id": "test_001",
@@ -420,9 +424,13 @@ class TestEvaluateSample:
         """Handle client exceptions."""
         failing_client = MagicMock()
         failing_client.get_audio_duration.return_value = 1000.0
-        failing_client.transcribe_with_chat_template.side_effect = Exception("API Error")
+        failing_client.transcribe_with_chat_template.side_effect = Exception(
+            "API Error"
+        )
 
-        evaluator = WEREvaluator(client=failing_client, config_path=str(sample_config))
+        evaluator = WEREvaluator(
+            client=failing_client, config_path=str(sample_config)
+        )
 
         sample = {
             "sample_id": "test_001",
@@ -435,7 +443,6 @@ class TestEvaluateSample:
 
         assert result.wer == -1
         assert result.predicted == ""
-
 
 
 class TestEvaluateDataset:
@@ -544,7 +551,6 @@ class TestGetStatistics:
         wers = [r.wer for r in eval_results_list if r.predicted and r.wer >= 0]
         assert stats["avg_wer"] == pytest.approx(np.mean(wers))
         assert stats["median_wer"] == pytest.approx(np.median(wers))
-
 
 
 class TestSaveLoadResults:

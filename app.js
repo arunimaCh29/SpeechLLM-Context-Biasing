@@ -15,11 +15,19 @@ class JSONLComparisonTool {
         // Buttons
         this.loadButton = document.getElementById('loadFiles');
         this.clearButton = document.getElementById('clearFiles');
+        this.downloadButton = null;
         
         // Display sections
         this.comparisonSection = document.getElementById('comparison-section');
         this.comparisonResults = document.getElementById('comparisonResults');
         this.totalSamples = document.getElementById('totalSamples');
+        
+        // Filter and export controls
+        this.columnCheckboxes = new Map();
+        this.selectedColumns = new Set([
+            'sample_id', 'named_entity', 'ground_truth', 'predicted',
+            'wer', 'ne_word_wer', 'ne_char_er', 'exact_match', 'matched_span'
+        ]);
         
         this.init();
     }
@@ -448,21 +456,143 @@ class JSONLComparisonTool {
                     <option value="exact">✅ Exact Match Only</option>
                     <option value="mismatch">❌ Mismatch Only</option>
                 </select>
+                <button id="columnToggleBtn" class="toggle-btn" onclick="toggleColumnSelector()">📊 Columns</button>
+                <button id="downloadFilterBtn" class="toggle-btn" onclick="toggleDownloadFilter()">🔽 Download Filter</button>
+                <button id="downloadBtn" class="download-btn" onclick="downloadFilteredData()">💾 Download JSONL</button>
                 <span class="results-count" id="resultsCount">${sortedSampleIds.length} samples</span>
             </div>
+            
+            <!-- Download Filter Panel -->
+            <div id="downloadFilter" class="download-filter hidden">
+                <div class="download-filter-header">
+                    <h4>Download Filter Options</h4>
+                    <button class="close-btn" onclick="toggleDownloadFilter()">✕</button>
+                </div>
+                <div class="download-filter-options">
+                    <div class="filter-group">
+                        <label>WER Range:</label>
+                        <div class="range-inputs">
+                            <input type="number" id="werMin" placeholder="Min" step="0.01" min="0">
+                            <span>to</span>
+                            <input type="number" id="werMax" placeholder="Max" step="0.01" min="0">
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <label>NE Word WER Range:</label>
+                        <div class="range-inputs">
+                            <input type="number" id="neWerMin" placeholder="Min" step="0.01" min="0">
+                            <span>to</span>
+                            <input type="number" id="neWerMax" placeholder="Max" step="0.01" min="0">
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <label>NE Char Error Range:</label>
+                        <div class="range-inputs">
+                            <input type="number" id="neCerMin" placeholder="Min" step="0.01" min="0">
+                            <span>to</span>
+                            <input type="number" id="neCerMax" placeholder="Max" step="0.01" min="0">
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <label>Matched Entities:</label>
+                        <select id="matchedEntitiesFilter" class="filter-select">
+                            <option value="all">All Samples</option>
+                            <option value="matched">✅ Matched Only</option>
+                            <option value="unmatched">❌ Unmatched Only</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Sample Limit:</label>
+                        <input type="number" id="sampleLimit" placeholder="Max samples (0 for all)" min="0">
+                    </div>
+                    <div class="filter-group">
+                        <label>
+                            <input type="checkbox" id="onlyWithAudio"> Only samples with audio
+                        </label>
+                    </div>
+                    <div class="filter-group">
+                        <label>
+                            <input type="checkbox" id="onlyWithNamedEntity"> Only samples with named entities
+                        </label>
+                    </div>
+                </div>
+                <div class="download-filter-actions">
+                    <button onclick="applyDownloadFilter()">Apply Filter</button>
+                    <button onclick="resetDownloadFilter()">Reset</button>
+                    <button onclick="clearDownloadFilter()">Clear All</button>
+                </div>
+            </div>
+            
+            <!-- Column Selector Panel -->
+            <div id="columnSelector" class="column-selector hidden">
+                <div class="column-selector-header">
+                    <h4>Select Columns to Display</h4>
+                    <button class="close-btn" onclick="toggleColumnSelector()">✕</button>
+                </div>
+                <div class="column-options">
+                    <label class="column-option">
+                        <input type="checkbox" value="sample_id" checked onchange="updateColumnSelection('sample_id', this.checked)">
+                        <span>Sample ID</span>
+                    </label>
+                    <label class="column-option">
+                        <input type="checkbox" value="named_entity" checked onchange="updateColumnSelection('named_entity', this.checked)">
+                        <span>Named Entity</span>
+                    </label>
+                    <label class="column-option">
+                        <input type="checkbox" value="ground_truth" checked onchange="updateColumnSelection('ground_truth', this.checked)">
+                        <span>Ground Truth</span>
+                    </label>
+                    <label class="column-option">
+                        <input type="checkbox" value="predicted" checked onchange="updateColumnSelection('predicted', this.checked)">
+                        <span>Predicted</span>
+                    </label>
+                    <label class="column-option">
+                        <input type="checkbox" value="wer" checked onchange="updateColumnSelection('wer', this.checked)">
+                        <span>WER</span>
+                    </label>
+                    <label class="column-option">
+                        <input type="checkbox" value="ne_word_wer" checked onchange="updateColumnSelection('ne_word_wer', this.checked)">
+                        <span>NE Word WER</span>
+                    </label>
+                    <label class="column-option">
+                        <input type="checkbox" value="ne_char_er" checked onchange="updateColumnSelection('ne_char_er', this.checked)">
+                        <span>NE Char Error</span>
+                    </label>
+                    <label class="column-option">
+                        <input type="checkbox" value="exact_match" checked onchange="updateColumnSelection('exact_match', this.checked)">
+                        <span>Exact Match</span>
+                    </label>
+                    <label class="column-option">
+                        <input type="checkbox" value="matched_span" checked onchange="updateColumnSelection('matched_span', this.checked)">
+                        <span>Matched Span</span>
+                    </label>
+                    <label class="column-option">
+                        <input type="checkbox" value="details" checked onchange="updateColumnSelection('details', this.checked)">
+                        <span>Details</span>
+                    </label>
+                </div>
+                <div class="column-selector-actions">
+                    <button onclick="selectAllColumns()">Select All</button>
+                    <button onclick="deselectAllColumns()">Deselect All</button>
+                    <button onclick="resetColumns()">Reset</button>
+                    <button onclick="applyColumnSelection()" class="apply-btn">Apply</button>
+                </div>
+            </div>
+            
             <div class="table-wrapper">
             <table class="comparison-table" id="comparisonTable">
                 <thead>
                     <tr>
-                        <th>Sample ID</th>
-                        <th>Named Entity</th>
-                        <th>Ground Truth</th>
-                        <th>Transcription</th>
-                        <th>WER</th>
-                        <th>NE Word WER</th>
-                        <th>NE Char Err</th>
-                        <th>Exact Match</th>
-                        <th>Details</th>
+                        ${this.selectedColumns.has('sample_id') ? '<th>Sample ID</th>' : ''}
+                        ${this.selectedColumns.has('named_entity') ? '<th>Named Entity</th>' : ''}
+                        ${this.selectedColumns.has('ground_truth') ? '<th>Ground Truth</th>' : ''}
+                        ${this.selectedColumns.has('predicted') ? '<th>Transcription</th>' : ''}
+                        ${this.selectedColumns.has('wer') ? '<th>WER</th>' : ''}
+                        ${this.selectedColumns.has('ne_word_wer') ? '<th>NE Word WER</th>' : ''}
+                        ${this.selectedColumns.has('ne_char_er') ? '<th>NE Char Err</th>' : ''}
+                        ${this.selectedColumns.has('exact_match') ? '<th>Exact Match</th>' : ''}
+                        ${this.selectedColumns.has('matched_span') ? '<th>Matched Span</th>' : ''}
+                        ${this.selectedColumns.has('details') ? '<th>Details</th>' : ''}
                     </tr>
                 </thead>
                 <tbody>
@@ -507,10 +637,12 @@ class JSONLComparisonTool {
             
             html += `
                 <tr class="${rowClass}" data-exact-match="${hasExactMatch}" data-mismatch="${hasMismatch}">
+                    ${this.selectedColumns.has('sample_id') ? `
                     <td class="sample-id">
                         <span class="sample-id-text">${this.escapeHtml(sampleId)}</span>
                         ${audioPath ? `<button class="play-audio-btn" title="Play Audio" data-audio-path="${this.escapeHtml(audioPath)}"></button>` : ''}
-                    </td>
+                    </td>` : ''}
+                    ${this.selectedColumns.has('named_entity') ? `
                     <td class="named-entity-cell">
                         <div class="ne-info">
                             <span class="ne-label">Entity:</span> ${this.combineValues(namedEntity1, namedEntity2)}
@@ -518,14 +650,23 @@ class JSONLComparisonTool {
                         <div class="ne-info">
                             <span class="ne-label">Matched:</span> ${this.combineValues(matchedSpan1, matchedSpan2)}
                         </div>
-                    </td>
-                    <td class="wrap-text">${this.createAccordion('gt', 'Ground Truth', groundTruth1, groundTruth2)}</td>
-                    <td class="wrap-text">${this.createAccordion('pred', 'Predicted', predicted1, predicted2)}</td>
-                    <td class="metric-cell">${this.createMetricComparison(wer1, wer2)}</td>
-                    <td class="metric-cell">${this.createMetricComparison(neWordWer1, neWordWer2)}</td>
-                    <td class="metric-cell">${this.createMetricComparison(neCharEr1, neCharEr2)}</td>
-                    <td class="metric-cell">${this.createExactMatchDisplay(exactMatch1, exactMatch2)}</td>
-                    <td class="details-cell">${this.createDetailsButton(data1, data2, sampleId)}</td>
+                    </td>` : ''}
+                    ${this.selectedColumns.has('ground_truth') ? `
+                    <td class="wrap-text">${this.createAccordion('gt', 'Ground Truth', groundTruth1, groundTruth2)}</td>` : ''}
+                    ${this.selectedColumns.has('predicted') ? `
+                    <td class="wrap-text">${this.createAccordion('pred', 'Predicted', predicted1, predicted2)}</td>` : ''}
+                    ${this.selectedColumns.has('wer') ? `
+                    <td class="metric-cell">${this.createMetricComparison(wer1, wer2)}</td>` : ''}
+                    ${this.selectedColumns.has('ne_word_wer') ? `
+                    <td class="metric-cell">${this.createMetricComparison(neWordWer1, neWordWer2)}</td>` : ''}
+                    ${this.selectedColumns.has('ne_char_er') ? `
+                    <td class="metric-cell">${this.createMetricComparison(neCharEr1, neCharEr2)}</td>` : ''}
+                    ${this.selectedColumns.has('exact_match') ? `
+                    <td class="metric-cell">${this.createExactMatchDisplay(exactMatch1, exactMatch2)}</td>` : ''}
+                    ${this.selectedColumns.has('matched_span') ? `
+                    <td class="metric-cell">${this.combineValues(matchedSpan1, matchedSpan2)}</td>` : ''}
+                    ${this.selectedColumns.has('details') ? `
+                    <td class="details-cell">${this.createDetailsButton(data1, data2, sampleId)}</td>` : ''}
                 </tr>
             `;
         });
@@ -585,6 +726,229 @@ class JSONLComparisonTool {
             });
             updateResultsCount();
         });
+    }
+    
+    // Method to get filtered data for download
+    getFilteredData() {
+        const searchInput = document.getElementById('searchInput');
+        const filterSelect = document.getElementById('filterExactMatch');
+        const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+        const filter = filterSelect ? filterSelect.value : 'all';
+        
+        // Get download filter values
+        const werMin = document.getElementById('werMin') ? parseFloat(document.getElementById('werMin').value) || null : null;
+        const werMax = document.getElementById('werMax') ? parseFloat(document.getElementById('werMax').value) || null : null;
+        const neWerMin = document.getElementById('neWerMin') ? parseFloat(document.getElementById('neWerMin').value) || null : null;
+        const neWerMax = document.getElementById('neWerMax') ? parseFloat(document.getElementById('neWerMax').value) || null : null;
+        const neCerMin = document.getElementById('neCerMin') ? parseFloat(document.getElementById('neCerMin').value) || null : null;
+        const neCerMax = document.getElementById('neCerMax') ? parseFloat(document.getElementById('neCerMax').value) || null : null;
+        const matchedEntitiesFilter = document.getElementById('matchedEntitiesFilter') ? document.getElementById('matchedEntitiesFilter').value : 'all';
+        const sampleLimit = document.getElementById('sampleLimit') ? parseInt(document.getElementById('sampleLimit').value) || 0 : 0;
+        const onlyWithAudio = document.getElementById('onlyWithAudio') ? document.getElementById('onlyWithAudio').checked : false;
+        const onlyWithNamedEntity = document.getElementById('onlyWithNamedEntity') ? document.getElementById('onlyWithNamedEntity').checked : false;
+        
+        const allSampleIds = new Set([
+            ...this.file1Data.keys(),
+            ...this.file2Data.keys()
+        ]);
+        
+        const filteredData = [];
+        let count = 0;
+        
+        Array.from(allSampleIds).sort().forEach(sampleId => {
+            // Check sample limit
+            if (sampleLimit > 0 && count >= sampleLimit) return;
+            
+            const data1 = this.file1Data.get(sampleId);
+            const data2 = this.file2Data.get(sampleId);
+            
+            const m1 = this.extractMetrics(data1);
+            const m2 = this.extractMetrics(data2);
+            
+            const exactMatch1 = m1?.exactMatch;
+            const exactMatch2 = m2?.exactMatch;
+            
+            const hasExactMatch = exactMatch1 === true || exactMatch2 === true;
+            const hasMismatch = exactMatch1 === false || exactMatch2 === false;
+            
+            // Apply table filters
+            let matchesFilter = true;
+            if (filter === 'exact') matchesFilter = hasExactMatch && !hasMismatch;
+            if (filter === 'mismatch') matchesFilter = hasMismatch;
+            
+            // Apply search
+            const searchText = `${sampleId} ${m1?.namedEntity || ''} ${m2?.namedEntity || ''} ${m1?.groundTruth || ''} ${m2?.groundTruth || ''} ${m1?.predicted || ''} ${m2?.predicted || ''}`.toLowerCase();
+            const matchesSearch = !searchTerm || searchText.includes(searchTerm);
+            
+            // Apply download-specific filters
+            let matchesDownloadFilter = true;
+            
+            // WER range filter
+            if (werMin !== null || werMax !== null) {
+                const wer1 = m1?.wer;
+                const wer2 = m2?.wer;
+                if (wer1 !== null) {
+                    if (werMin !== null && wer1 < werMin) matchesDownloadFilter = false;
+                    if (werMax !== null && wer1 > werMax) matchesDownloadFilter = false;
+                }
+                if (wer2 !== null) {
+                    if (werMin !== null && wer2 < werMin) matchesDownloadFilter = false;
+                    if (werMax !== null && wer2 > werMax) matchesDownloadFilter = false;
+                }
+            }
+            
+            // NE Word WER range filter
+            if (neWerMin !== null || neWerMax !== null) {
+                const neWer1 = m1?.neWordWer;
+                const neWer2 = m2?.neWordWer;
+                if (neWer1 !== null) {
+                    if (neWerMin !== null && neWer1 < neWerMin) matchesDownloadFilter = false;
+                    if (neWerMax !== null && neWer1 > neWerMax) matchesDownloadFilter = false;
+                }
+                if (neWer2 !== null) {
+                    if (neWerMin !== null && neWer2 < neWerMin) matchesDownloadFilter = false;
+                    if (neWerMax !== null && neWer2 > neWerMax) matchesDownloadFilter = false;
+                }
+            }
+            
+            // NE Char Error range filter
+            if (neCerMin !== null || neCerMax !== null) {
+                const neCer1 = m1?.neCharEr;
+                const neCer2 = m2?.neCharEr;
+                if (neCer1 !== null) {
+                    if (neCerMin !== null && neCer1 < neCerMin) matchesDownloadFilter = false;
+                    if (neCerMax !== null && neCer1 > neCerMax) matchesDownloadFilter = false;
+                }
+                if (neCer2 !== null) {
+                    if (neCerMin !== null && neCer2 < neCerMin) matchesDownloadFilter = false;
+                    if (neCerMax !== null && neCer2 > neCerMax) matchesDownloadFilter = false;
+                }
+            }
+            
+            // Matched entities filter
+            if (matchedEntitiesFilter !== 'all') {
+                const hasMatchedSpan1 = m1?.matchedSpan && m1.matchedSpan.trim() !== '';
+                const hasMatchedSpan2 = m2?.matchedSpan && m2.matchedSpan.trim() !== '';
+                const hasMatched = hasMatchedSpan1 || hasMatchedSpan2;
+                
+                if (matchedEntitiesFilter === 'matched' && !hasMatched) {
+                    matchesDownloadFilter = false;
+                } else if (matchedEntitiesFilter === 'unmatched' && hasMatched) {
+                    matchesDownloadFilter = false;
+                }
+            }
+            
+            // Audio filter
+            if (onlyWithAudio) {
+                const audioPath = m1?.audioPath || m2?.audioPath;
+                if (!audioPath) matchesDownloadFilter = false;
+            }
+            
+            // Named entity filter
+            if (onlyWithNamedEntity) {
+                const namedEntity1 = m1?.namedEntity;
+                const namedEntity2 = m2?.namedEntity;
+                if (!namedEntity1 && !namedEntity2) matchesDownloadFilter = false;
+            }
+            
+            if (matchesFilter && matchesSearch && matchesDownloadFilter) {
+                const entry = {};
+                
+                // Only add sample_id if it's selected
+                if (this.selectedColumns.has('sample_id')) {
+                    entry.sample_id = sampleId;
+                }
+                
+                // Only add selected columns
+                if (this.selectedColumns.has('named_entity')) {
+                    entry.named_entity = m1?.namedEntity || null;
+                    entry.matched_span_file1 = m1?.matchedSpan || null;
+                    entry.matched_span_file2 = m2?.matchedSpan || null;
+                }
+                
+                if (this.selectedColumns.has('ground_truth')) {
+                    entry.ground_truth = m1?.groundTruth || null;
+                }
+                
+                if (this.selectedColumns.has('predicted')) {
+                    entry.predicted_file1 = m1?.predicted || null;
+                    entry.predicted_file2 = m2?.predicted || null;
+                }
+                
+                if (this.selectedColumns.has('wer')) {
+                    entry.wer_file1 = m1?.wer || null;
+                    entry.wer_file2 = m2?.wer || null;
+                }
+                
+                if (this.selectedColumns.has('ne_word_wer')) {
+                    entry.ne_word_wer_file1 = m1?.neWordWer || null;
+                    entry.ne_word_wer_file2 = m2?.neWordWer || null;
+                }
+                
+                if (this.selectedColumns.has('ne_char_er')) {
+                    entry.ne_char_er_file1 = m1?.neCharEr || null;
+                    entry.ne_char_er_file2 = m2?.neCharEr || null;
+                }
+                
+                if (this.selectedColumns.has('exact_match')) {
+                    entry.exact_match_file1 = m1?.exactMatch || null;
+                    entry.exact_match_file2 = m2?.exactMatch || null;
+                }
+                
+
+                
+                // Only add additional metrics if details column is selected
+                if (this.selectedColumns.has('details')) {
+                    if (m1) {
+                        entry.language_code = m1.languageCode || null;
+                        entry.audio_path = m1.audioPath || null;
+                        entry.audio_duration_ms = m1.audioDuration || null;
+                        entry.mer_file1 = m1.mer || null;
+                        entry.wil_file1 = m1.wil || null;
+                        entry.wip_file1 = m1.wip || null;
+                        entry.hits_file1 = m1.hits || null;
+                        entry.substitutions_file1 = m1.substitutions || null;
+                        entry.deletions_file1 = m1.deletions || null;
+                        entry.insertions_file1 = m1.insertions || null;
+                        entry.ne_word_hits_file1 = m1.neWordHits || null;
+                        entry.ne_word_sub_file1 = m1.neWordSub || null;
+                        entry.ne_word_del_file1 = m1.neWordDel || null;
+                        entry.ne_word_ins_file1 = m1.neWordIns || null;
+                        entry.ne_ref_words_file1 = m1.neRefWords || null;
+                        entry.ne_char_sub_file1 = m1.neCharSub || null;
+                        entry.ne_char_del_file1 = m1.neCharDel || null;
+                        entry.ne_char_ins_file1 = m1.neCharIns || null;
+                        entry.ne_ref_chars_file1 = m1.neRefChars || null;
+                        entry.matched_span_file1 = m1.matchedSpan || null;
+                    }
+                    
+                    if (m2) {
+                        entry.mer_file2 = m2.mer || null;
+                        entry.wil_file2 = m2.wil || null;
+                        entry.wip_file2 = m2.wip || null;
+                        entry.hits_file2 = m2.hits || null;
+                        entry.substitutions_file2 = m2.substitutions || null;
+                        entry.deletions_file2 = m2.deletions || null;
+                        entry.insertions_file2 = m2.insertions || null;
+                        entry.ne_word_hits_file2 = m2.neWordHits || null;
+                        entry.ne_word_sub_file2 = m2.neWordSub || null;
+                        entry.ne_word_del_file2 = m2.neWordDel || null;
+                        entry.ne_word_ins_file2 = m2.neWordIns || null;
+                        entry.ne_ref_words_file2 = m2.neRefWords || null;
+                        entry.ne_char_sub_file2 = m2.neCharSub || null;
+                        entry.ne_char_del_file2 = m2.neCharDel || null;
+                        entry.ne_char_ins_file2 = m2.neCharIns || null;
+                        entry.ne_ref_chars_file2 = m2.neRefChars || null;
+                        entry.matched_span_file2 = m2.matchedSpan || null;
+                    }
+                }
+                
+                filteredData.push(entry);
+                count++;
+            }
+        });
+        
+        return filteredData;
     }
     
     createMetricComparison(val1, val2) {
@@ -759,9 +1123,295 @@ function toggleDetails(id) {
     }
 }
 
+// Global functions for column selection and download
+function toggleColumnSelector() {
+    const selector = document.getElementById('columnSelector');
+    if (selector) {
+        const isHidden = selector.classList.contains('hidden');
+        if (isHidden) {
+            // About to show - update checkboxes to match current selection
+            const app = window.jsonlComparisonApp;
+            if (app) {
+                const checkboxes = selector.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(cb => {
+                    cb.checked = app.selectedColumns.has(cb.value);
+                });
+            }
+        }
+        selector.classList.toggle('hidden');
+        
+        // When closing, apply the selection
+        if (!isHidden) {
+            applyColumnSelection();
+        }
+    }
+}
+
+function toggleDownloadFilter() {
+    const filter = document.getElementById('downloadFilter');
+    if (filter) {
+        filter.classList.toggle('hidden');
+    }
+}
+
+function updateColumnSelection(column, isChecked) {
+    const app = window.jsonlComparisonApp;
+    if (app) {
+        if (isChecked) {
+            app.selectedColumns.add(column);
+        } else {
+            app.selectedColumns.delete(column);
+        }
+        // Don't refresh the table immediately to prevent panel from closing
+        // The table will be refreshed when the panel is closed or when apply is clicked
+    }
+}
+
+function applyColumnSelection() {
+    const app = window.jsonlComparisonApp;
+    if (app) {
+        // Refresh the table with the new column selection
+        app.displayComparison();
+    }
+}
+
+function selectAllColumns() {
+    const checkboxes = document.querySelectorAll('#columnSelector input[type="checkbox"]');
+    const app = window.jsonlComparisonApp;
+    if (app) {
+        checkboxes.forEach(cb => {
+            cb.checked = true;
+            app.selectedColumns.add(cb.value);
+        });
+        // Don't refresh immediately - wait for apply
+    }
+}
+
+function deselectAllColumns() {
+    const checkboxes = document.querySelectorAll('#columnSelector input[type="checkbox"]');
+    const app = window.jsonlComparisonApp;
+    if (app) {
+        checkboxes.forEach(cb => {
+            cb.checked = false;
+            app.selectedColumns.delete(cb.value);
+        });
+        // Keep at least sample_id column
+        app.selectedColumns.add('sample_id');
+        document.querySelector('input[value="sample_id"]').checked = true;
+        // Don't refresh immediately - wait for apply
+    }
+}
+
+function resetColumns() {
+    const app = window.jsonlComparisonApp;
+    if (app) {
+        // Reset to default columns
+        app.selectedColumns.clear();
+        const defaultColumns = [
+            'sample_id', 'named_entity', 'ground_truth', 'predicted',
+            'wer', 'ne_word_wer', 'ne_char_er', 'exact_match', 'matched_span'
+        ];
+        defaultColumns.forEach(col => app.selectedColumns.add(col));
+        
+        // Update checkboxes
+        const checkboxes = document.querySelectorAll('#columnSelector input[type="checkbox"]');
+        checkboxes.forEach(cb => {
+            cb.checked = defaultColumns.includes(cb.value);
+        });
+        
+        // Don't refresh immediately - wait for apply
+    }
+}
+
+function applyDownloadFilter() {
+    const app = window.jsonlComparisonApp;
+    if (!app) return;
+    
+    // Get filter values
+    const werMin = document.getElementById('werMin') ? parseFloat(document.getElementById('werMin').value) || null : null;
+    const werMax = document.getElementById('werMax') ? parseFloat(document.getElementById('werMax').value) || null : null;
+    const neWerMin = document.getElementById('neWerMin') ? parseFloat(document.getElementById('neWerMin').value) || null : null;
+    const neWerMax = document.getElementById('neWerMax') ? parseFloat(document.getElementById('neWerMax').value) || null : null;
+    const neCerMin = document.getElementById('neCerMin') ? parseFloat(document.getElementById('neCerMin').value) || null : null;
+    const neCerMax = document.getElementById('neCerMax') ? parseFloat(document.getElementById('neCerMax').value) || null : null;
+    const matchedEntitiesFilter = document.getElementById('matchedEntitiesFilter') ? document.getElementById('matchedEntitiesFilter').value : 'all';
+    const onlyWithAudio = document.getElementById('onlyWithAudio') ? document.getElementById('onlyWithAudio').checked : false;
+    const onlyWithNamedEntity = document.getElementById('onlyWithNamedEntity') ? document.getElementById('onlyWithNamedEntity').checked : false;
+    
+    // Apply filters to table rows
+    const rows = document.querySelectorAll('#comparisonTable tbody tr');
+    const searchInput = document.getElementById('searchInput');
+    const filterSelect = document.getElementById('filterExactMatch');
+    const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+    const filter = filterSelect ? filterSelect.value : 'all';
+    
+    rows.forEach(row => {
+        const sampleId = row.querySelector('.sample-id-text')?.textContent || '';
+        const namedEntityCell = row.querySelector('.named-entity-cell');
+        const matchedSpanCell = row.querySelector('td:nth-child(9)'); // Matched span column
+        const werCell = row.querySelector('td:nth-child(5)'); // WER column
+        const neWerCell = row.querySelector('td:nth-child(6)'); // NE Word WER column
+        const neCerCell = row.querySelector('td:nth-child(7)'); // NE Char Error column
+        const audioBtn = row.querySelector('.play-audio-btn');
+        
+        // Extract values from cells
+        const namedEntityText = namedEntityCell?.textContent || '';
+        const matchedSpanText = matchedSpanCell?.textContent || '';
+        const werText = werCell?.textContent || '';
+        const neWerText = neWerCell?.textContent || '';
+        const neCerText = neCerCell?.textContent || '';
+        
+        // Parse numeric values
+        const wer1 = parseFloat(werText.split('/')[0]) || null;
+        const wer2 = parseFloat(werText.split('/')[1]) || null;
+        const neWer1 = parseFloat(neWerText.split('/')[0]) || null;
+        const neWer2 = parseFloat(neWerText.split('/')[1]) || null;
+        const neCer1 = parseFloat(neCerText.split('/')[0]) || null;
+        const neCer2 = parseFloat(neCerText.split('/')[1]) || null;
+        
+        // Apply filters
+        let matchesFilter = true;
+        
+        // WER range filter
+        if (werMin !== null || werMax !== null) {
+            if (wer1 !== null) {
+                if (werMin !== null && wer1 < werMin) matchesFilter = false;
+                if (werMax !== null && wer1 > werMax) matchesFilter = false;
+            }
+            if (wer2 !== null) {
+                if (werMin !== null && wer2 < werMin) matchesFilter = false;
+                if (werMax !== null && wer2 > werMax) matchesFilter = false;
+            }
+        }
+        
+        // NE Word WER range filter
+        if (neWerMin !== null || neWerMax !== null) {
+            if (neWer1 !== null) {
+                if (neWerMin !== null && neWer1 < neWerMin) matchesFilter = false;
+                if (neWerMax !== null && neWer1 > neWerMax) matchesFilter = false;
+            }
+            if (neWer2 !== null) {
+                if (neWerMin !== null && neWer2 < neWerMin) matchesFilter = false;
+                if (neWerMax !== null && neWer2 > neWerMax) matchesFilter = false;
+            }
+        }
+        
+        // NE Char Error range filter
+        if (neCerMin !== null || neCerMax !== null) {
+            if (neCer1 !== null) {
+                if (neCerMin !== null && neCer1 < neCerMin) matchesFilter = false;
+                if (neCerMax !== null && neCer1 > neCerMax) matchesFilter = false;
+            }
+            if (neCer2 !== null) {
+                if (neCerMin !== null && neCer2 < neCerMin) matchesFilter = false;
+                if (neCerMax !== null && neCer2 > neCerMax) matchesFilter = false;
+            }
+        }
+        
+        // Matched entities filter
+        if (matchedEntitiesFilter !== 'all') {
+            const hasMatchedSpan = matchedSpanText.trim() !== '' && matchedSpanText !== 'N/A';
+            if (matchedEntitiesFilter === 'matched' && !hasMatchedSpan) {
+                matchesFilter = false;
+            } else if (matchedEntitiesFilter === 'unmatched' && hasMatchedSpan) {
+                matchesFilter = false;
+            }
+        }
+        
+        // Audio filter
+        if (onlyWithAudio && !audioBtn) {
+            matchesFilter = false;
+        }
+        
+        // Named entity filter
+        if (onlyWithNamedEntity && namedEntityText.trim() === '') {
+            matchesFilter = false;
+        }
+        
+        // Apply existing search and exact match filters
+        const isExact = row.dataset.exactMatch === 'true';
+        const isMismatch = row.dataset.mismatch === 'true';
+        const text = row.textContent.toLowerCase();
+        const matchesSearch = !searchTerm || text.includes(searchTerm);
+        
+        let matchesExactFilter = true;
+        if (filter === 'exact') matchesExactFilter = isExact && !isMismatch;
+        if (filter === 'mismatch') matchesExactFilter = isMismatch;
+        
+        // Final decision
+        row.style.display = (matchesFilter && matchesSearch && matchesExactFilter) ? '' : 'none';
+    });
+    
+    // Update results count
+    const visibleRows = document.querySelectorAll('#comparisonTable tbody tr:not([style*="display: none"])');
+    const resultsCount = document.getElementById('resultsCount');
+    if (resultsCount) {
+        resultsCount.textContent = `${visibleRows.length} samples`;
+    }
+    
+    // Close the filter panel
+    toggleDownloadFilter();
+}
+
+function resetDownloadFilter() {
+    document.getElementById('werMin').value = '';
+    document.getElementById('werMax').value = '';
+    document.getElementById('neWerMin').value = '';
+    document.getElementById('neWerMax').value = '';
+    document.getElementById('neCerMin').value = '';
+    document.getElementById('neCerMax').value = '';
+    document.getElementById('matchedEntitiesFilter').value = 'all';
+    document.getElementById('sampleLimit').value = '';
+    document.getElementById('onlyWithAudio').checked = false;
+    document.getElementById('onlyWithNamedEntity').checked = false;
+}
+
+function clearDownloadFilter() {
+    resetDownloadFilter();
+    toggleDownloadFilter();
+}
+
+function downloadFilteredData() {
+    console.log('Download function called');
+    const app = window.jsonlComparisonApp;
+    if (!app) {
+        console.error('App not found');
+        return;
+    }
+    
+    console.log('Getting filtered data...');
+    const filteredData = app.getFilteredData();
+    console.log('Filtered data:', filteredData);
+    
+    if (filteredData.length === 0) {
+        alert('No data to download. Please adjust your filters.');
+        return;
+    }
+    
+    console.log('Converting to JSONL...');
+    // Convert to JSONL format
+    const jsonlContent = filteredData.map(entry => JSON.stringify(entry)).join('\n');
+    console.log('JSONL content length:', jsonlContent.length);
+    
+    console.log('Creating download...');
+    // Create download link
+    const blob = new Blob([jsonlContent], { type: 'application/jsonl' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `filtered_data_${new Date().toISOString().slice(0, 10)}.jsonl`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    console.log('Download completed');
+}
+
 // Initialize the app when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     const app = new JSONLComparisonTool();
+    // Store app reference globally for access in global functions
+    window.jsonlComparisonApp = app;
     
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('.play-audio-btn');

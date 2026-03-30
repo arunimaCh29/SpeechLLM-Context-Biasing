@@ -7,3 +7,6 @@ speech_samples/*
 data/audio/*
 *logs/*
 data_700/*
+data_persona/*
+data/*
+data*

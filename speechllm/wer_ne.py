@@ -5,7 +5,6 @@ This module provides functionality to calculate Word Error Rate (WER) by
 transcribing audio samples using SpeechLLM and comparing them with ground truth text.
 """
 
-import json
 import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -21,12 +20,14 @@ from speechllm.speechllm_client import AudioTranscription, SpeechLLMClient
 
 logger = get_logger(__name__, "wer_evaluator.log")
 
-WER_TRANSFORM = jiwer.Compose([
-    jiwer.ToLowerCase(),
-    jiwer.RemovePunctuation(),
-    jiwer.RemoveMultipleSpaces(),
-    jiwer.Strip(),
-])
+WER_TRANSFORM = jiwer.Compose(
+    [
+        jiwer.ToLowerCase(),
+        jiwer.RemovePunctuation(),
+        jiwer.RemoveMultipleSpaces(),
+        jiwer.Strip(),
+    ]
+)
 
 
 class NEWERResult(BaseModel):
@@ -124,15 +125,25 @@ class NEWERAggregator:
         return {
             "total_entities": self.total,
             "exact_matches": self.exact_matches,
-            "exact_match_rate": self.exact_matches / self.total if self.total else 0.0,
-            "agg_word_wer": word_errors / self.ref_words if self.ref_words else 0.0,
-            "avg_word_wer": float(np.mean([r.word_wer for r in self.results])) if self.results else 0.0,
+            "exact_match_rate": self.exact_matches / self.total
+            if self.total
+            else 0.0,
+            "agg_word_wer": word_errors / self.ref_words
+            if self.ref_words
+            else 0.0,
+            "avg_word_wer": float(np.mean([r.word_wer for r in self.results]))
+            if self.results
+            else 0.0,
             "word_ins": self.word_ins,
             "word_del": self.word_del,
             "word_sub": self.word_sub,
             "ref_words": self.ref_words,
-            "agg_char_er": char_errors / self.ref_chars if self.ref_chars else 0.0,
-            "avg_char_er": float(np.mean([r.char_er for r in self.results])) if self.results else 0.0,
+            "agg_char_er": char_errors / self.ref_chars
+            if self.ref_chars
+            else 0.0,
+            "avg_char_er": float(np.mean([r.char_er for r in self.results]))
+            if self.results
+            else 0.0,
             "char_ins": self.char_ins,
             "char_del": self.char_del,
             "char_sub": self.char_sub,
@@ -151,7 +162,9 @@ class WEREvaluator:
         "it": "Italian",
     }
 
-    def __init__(self, client: SpeechLLMClient, config_path: str = "config.yaml"):
+    def __init__(
+        self, client: SpeechLLMClient, config_path: str = "config.yaml"
+    ):
         self.client = client
         self.config = self._load_config(config_path)
         self.ne_aggregator = NEWERAggregator()
@@ -174,7 +187,9 @@ class WEREvaluator:
             WER_TRANSFORM(reference), WER_TRANSFORM(hypothesis)
         )
 
-    def calculate_ne_wer(self, entity: str, prediction: str) -> Optional[NEWERResult]:
+    def calculate_ne_wer(
+        self, entity: str, prediction: str
+    ) -> Optional[NEWERResult]:
         """Calculate NE-WER with word and character level metrics."""
         ref = WER_TRANSFORM(entity)
         pred = WER_TRANSFORM(prediction)
@@ -285,20 +300,26 @@ class WEREvaluator:
             # Build prompt
             prompts_cfg = self.config.get("evaluation", {})
             if use_context and context_entities:
-                prompt_template = prompts_cfg.get("context_prompts", {}).get("default", "")
+                prompt_template = prompts_cfg.get("context_prompts", {}).get(
+                    "default", ""
+                )
                 prompt = prompt_template.format(
                     named_entities=context_entities,
                     language=self.LANG_NAMES.get(lang_code, lang_code),
                 )
             else:
-                prompt_template = prompts_cfg.get("prompts", {}).get("default", "")
+                prompt_template = prompts_cfg.get("prompts", {}).get(
+                    "default", ""
+                )
                 prompt = prompt_template.format(
                     language=self.LANG_NAMES.get(lang_code, lang_code)
                 )
 
             # Transcribe
             audio_duration = self.client.get_audio_duration(audio_path)
-            predicted_obj = self.client.transcribe_with_chat_template(audio_path, prompt=prompt)
+            predicted_obj = self.client.transcribe_with_chat_template(
+                audio_path, prompt=prompt
+            )
             logger.debug(predicted_obj)
             predicted = predicted_obj.text
 
@@ -353,14 +374,19 @@ class WEREvaluator:
             sample = dataset[i]
             if sample.get("full_text_audio_path"):
                 result = self.evaluate_sample(
-                    sample, use_context=use_context, context_entities=context_entities
+                    sample,
+                    use_context=use_context,
+                    context_entities=context_entities,
                 )
                 results.append(result)
-                logger.info(f"Sample {i + 1}/{n_samples}: WER = {result.wer:.4f}")
+                logger.info(
+                    f"Sample {i + 1}/{n_samples}: WER = {result.wer:.4f}"
+                )
 
         return results
 
-def get_statistics( results: List[EvaluationResult]) -> Dict[str, Any]:
+
+def get_statistics(results: List[EvaluationResult]) -> Dict[str, Any]:
     """Calculate aggregate statistics."""
     if not results:
         return {}
@@ -382,7 +408,9 @@ def get_statistics( results: List[EvaluationResult]) -> Dict[str, Any]:
 
     stats = {
         "avg_wer": float(np.mean(wers)) if wers else 0.0,
-        "agg_wer": (total_sub + total_ins + total_del) / total_words if total_words else 0.0,
+        "agg_wer": (total_sub + total_ins + total_del) / total_words
+        if total_words
+        else 0.0,
         "median_wer": float(np.median(wers)) if wers else 0.0,
         "min_wer": float(min(wers)) if wers else 0.0,
         "max_wer": float(max(wers)) if wers else 0.0,
@@ -397,8 +425,9 @@ def get_statistics( results: List[EvaluationResult]) -> Dict[str, Any]:
     return stats
 
 
-
-def save_results_to_json(results: List[EvaluationResult], output_path: str) -> None:
+def save_results_to_json(
+    results: List[EvaluationResult], output_path: str
+) -> None:
     """Save results to JSONL file."""
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:

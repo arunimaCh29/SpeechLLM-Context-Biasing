@@ -10,7 +10,9 @@ from typing import Optional
 
 
 def setup_logging(
-    name: Optional[str] = None, log_file: Optional[str] = None, log_dir: str = "."
+    name: Optional[str] = None,
+    log_file: Optional[str] = None,
+    log_dir: str = ".",
 ) -> logging.Logger:
     """
     Setup centralized logging configuration.
@@ -66,7 +68,9 @@ def setup_logging(
 
 
 def get_logger(
-    name: Optional[str] = None, log_file: Optional[str] = None, log_dir: str = "logs"
+    name: Optional[str] = None,
+    log_file: Optional[str] = None,
+    log_dir: str = "logs",
 ) -> logging.Logger:
     """
     Get or create a logger with centralized configuration.

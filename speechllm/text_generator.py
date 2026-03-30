@@ -65,9 +65,9 @@ class TextGenerator:
         """Initialize Camel AI model"""
         try:
             # os.environ["ZHIPUAI_API_KEY"] = self.config.get('text_server', {}).get('api_key', 'EMPTY')
-            os.environ["OPENAI_API_KEY"] = self.config.get("text_server", {}).get(
-                "api_key", "EMPTY"
-            )
+            os.environ["OPENAI_API_KEY"] = self.config.get(
+                "text_server", {}
+            ).get("api_key", "EMPTY")
             self.camel_model = ModelFactory.create(
                 model_platform=ModelPlatformType.VLLM,
                 model_type="openai/gpt-oss-20b",  #'mistralai/Ministral-3-14B-Instruct-2512',
@@ -127,9 +127,13 @@ class TextGenerator:
     ) -> bool:
 
         entities_set = {
-            unicodedata.normalize("NFKC", e).casefold() for e in named_entity_list
+            unicodedata.normalize("NFKC", e).casefold()
+            for e in named_entity_list
         }
-        return unicodedata.normalize("NFKC", named_entity).casefold() in entities_set
+        return (
+            unicodedata.normalize("NFKC", named_entity).casefold()
+            in entities_set
+        )
 
     def _language_detection(self, text: str, lang_code: str) -> bool:
         """Returns whether text is in the language identified by language code"""
@@ -152,7 +156,9 @@ class TextGenerator:
 
         lang = detector.detect_language_of(text)
         if lang is None:
-            logger.error("Unable to detect language (text too short or ambiguous)")
+            logger.error(
+                "Unable to detect language (text too short or ambiguous)"
+            )
             return False
         if lang.iso_code_639_1.name.lower() == lang_code:
             return True
@@ -222,7 +228,9 @@ class TextGenerator:
             )
 
             # Use Camel AI for structured generation with Pydantic response format
-            response = self.camel_agent.step(prompt, response_format=TextSamples)
+            response = self.camel_agent.step(
+                prompt, response_format=TextSamples
+            )
             return response.msgs[0]
 
         except Exception as e:
@@ -267,11 +275,15 @@ class TextGenerator:
 
             # Generate samples for each language pair
             for language_pair in self.language_pairs:
-                logger.info(f"Generating samples for {language_pair.main_lang}-en")
+                logger.info(
+                    f"Generating samples for {language_pair.main_lang}-en"
+                )
 
                 # Create prompt with random English entities
                 random_entities = random.sample(labels, samples_per_combination)
-                entities_text = ", ".join([f'"{entity}"' for entity in random_entities])
+                entities_text = ", ".join(
+                    [f'"{entity}"' for entity in random_entities]
+                )
                 file_name = os.path.join(
                     sample_file_dir,
                     f"{language_pair.main_lang}_en_english_entities_{samples_per_combination}.json",
@@ -309,15 +321,21 @@ class TextGenerator:
                 )
                 #   print(prompt)
                 # Generate using Camel AI
-                response = self.camel_agent.step(prompt, response_format=TextSamples)
+                response = self.camel_agent.step(
+                    prompt, response_format=TextSamples
+                )
                 if response and response.msgs:
                     # Open file in append mode and write new samples
                     with open(file_name, "a", encoding="utf-8") as f:
                         json.dump(
-                            response.msgs[0].parsed.model_dump(), f, ensure_ascii=False
+                            response.msgs[0].parsed.model_dump(),
+                            f,
+                            ensure_ascii=False,
                         )
 
-            logger.info("Successfully generated text samples with English entities")
+            logger.info(
+                "Successfully generated text samples with English entities"
+            )
 
         except Exception as e:
             logger.error(f"Error generating text with English entities: {e}")
@@ -362,11 +380,15 @@ class TextGenerator:
 
             # Generate samples for each language pair
             for language_pair in self.language_pairs:
-                logger.info(f"Generating samples for {language_pair.main_lang}-en")
+                logger.info(
+                    f"Generating samples for {language_pair.main_lang}-en"
+                )
 
                 # Create prompt with random English entities - changed it to remove bug for duplicate entities.
                 random_entities = random.sample(labels, samples_per_combination)
-                num_chunks = (samples_per_combination + chunk_size - 1) // chunk_size
+                num_chunks = (
+                    samples_per_combination + chunk_size - 1
+                ) // chunk_size
                 file_name = os.path.join(
                     sample_file_dir,
                     f"{language_pair.main_lang}_en_english_entities_{samples_per_combination}.jsonl",
@@ -380,9 +402,9 @@ class TextGenerator:
                     )
 
                     # Get prompt template from config
-                    prompt_template = self.config.get("text_generation", {}).get(
-                        "collected_entity_prompt", ""
-                    )
+                    prompt_template = self.config.get(
+                        "text_generation", {}
+                    ).get("collected_entity_prompt", "")
 
                     if not prompt_template:
                         # Fallback to hardcoded prompt if template not found
@@ -423,19 +445,26 @@ class TextGenerator:
                         with open(file_name, "a", encoding="utf-8") as f:
                             for sample in new_samples:
                                 logger.debug(f"sample:{sample}")
-                                if self._find_in_collected_entities(
-                                    sample["named_entity"], random_entities[start:end]
-                                ) and self._language_detection(
-                                    sample["text"], language_pair.main_lang
+                                if (
+                                    self._find_in_collected_entities(
+                                        sample["named_entity"],
+                                        random_entities[start:end],
+                                    )
+                                    and self._language_detection(
+                                        sample["text"], language_pair.main_lang
+                                    )
                                 ):  # only add the entities that were requested, ignore the hallucinations for named entities
                                     f.write(
-                                        json.dumps(sample, ensure_ascii=False) + "\n"
+                                        json.dumps(sample, ensure_ascii=False)
+                                        + "\n"
                                     )
                         logger.debug(
                             f"Chunk {chunk_idx + 1}/{num_chunks}: Appended {len(new_samples)} samples to {file_name}"
                         )
 
-            logger.info("Successfully generated text samples with English entities")
+            logger.info(
+                "Successfully generated text samples with English entities"
+            )
 
         except Exception as e:
             logger.error(f"Error generating text with English entities: {e}")

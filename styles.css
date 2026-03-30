@@ -673,3 +673,252 @@ header p {
     background: rgba(0,0,0,0.5);
     z-index: -1;
 }
+
+/* Download Filter Styles */
+.download-filter {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 10px 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.download-filter.hidden {
+    display: none;
+}
+
+.download-filter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.download-filter-header h4 {
+    margin: 0;
+    color: #333;
+}
+
+.download-filter-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.filter-group label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #555;
+}
+
+.range-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.range-inputs input {
+    flex: 1;
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.range-inputs span {
+    color: #666;
+    font-size: 14px;
+}
+
+.filter-group input[type="number"] {
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.filter-group input[type="checkbox"] {
+    margin-right: 8px;
+}
+
+.download-filter-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.download-filter-actions button {
+    padding: 8px 16px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: white;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.download-filter-actions button:hover {
+    background-color: #f0f0f0;
+    border-color: #999;
+}
+
+/* Column Selector Styles */
+.column-selector {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 10px 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.column-selector.hidden {
+    display: none;
+}
+
+.column-selector-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.column-selector-header h4 {
+    margin: 0;
+    color: #333;
+}
+
+.column-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.column-option {
+    display: flex;
+    align-items: center;
+    padding: 8px;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+.column-option:hover {
+    background-color: #f5f5f5;
+}
+
+.column-option input[type="checkbox"] {
+    margin-right: 10px;
+}
+
+.column-option span {
+    font-size: 14px;
+    color: #555;
+}
+
+.column-selector-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.column-selector-actions button {
+    padding: 8px 16px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: white;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.column-selector-actions button:hover {
+    background-color: #f0f0f0;
+    border-color: #999;
+}
+
+.column-selector-actions button.apply-btn {
+    background-color: #4CAF50;
+    color: white;
+    border-color: #45a049;
+}
+
+.column-selector-actions button.apply-btn:hover {
+    background-color: #45a049;
+}
+
+/* Toggle and Download Buttons */
+.toggle-btn, .download-btn {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: white;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.toggle-btn:hover, .download-btn:hover {
+    background-color: #f0f0f0;
+    border-color: #999;
+}
+
+.download-btn {
+    background-color: #4CAF50;
+    color: white;
+    border-color: #45a049;
+}
+
+.download-btn:hover {
+    background-color: #45a049;
+}
+
+/* Updated table controls layout */
+.table-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 10px;
+    background: #f9f9f9;
+    border-radius: 8px;
+}
+
+.search-input {
+    flex: 1;
+    min-width: 200px;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.filter-select {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    background: white;
+}
+
+.results-count {
+    font-size: 14px;
+    color: #666;
+    margin-left: auto;
+}

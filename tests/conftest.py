@@ -2,13 +2,13 @@
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import List
 from unittest.mock import MagicMock
 
 import pytest
 
-from speechllm.wer_ne import EvaluationResult, NEWERResult
 from speechllm.speechllm_client import AudioTranscription
+from speechllm.wer_ne import EvaluationResult, NEWERResult
 
 
 @pytest.fixture
@@ -89,7 +89,7 @@ def eval_result_with_errors() -> EvaluationResult:
             "insertions": 0,
             "deletions": 0,
             "hits": 2,
-            "truth": [["hello", "world", "test", "jane","doe"]],
+            "truth": [["hello", "world", "test", "jane", "doe"]],
         },
         language_code="de",
         named_entity="Jane Doe",
@@ -124,7 +124,9 @@ def eval_results_list() -> List[EvaluationResult]:
             },
             language_code="en",
             named_entity="John",
-            ne_wer=NEWERResult(word_wer=0.0, exact_match=True, ref_words=1, ref_chars=4),
+            ne_wer=NEWERResult(
+                word_wer=0.0, exact_match=True, ref_words=1, ref_chars=4
+            ),
         ),
         EvaluationResult(
             sample_id="test_002",
@@ -141,7 +143,9 @@ def eval_results_list() -> List[EvaluationResult]:
             },
             language_code="de",
             named_entity="Jane",
-            ne_wer=NEWERResult(word_wer=0.0, exact_match=True, ref_words=1, ref_chars=4),
+            ne_wer=NEWERResult(
+                word_wer=0.0, exact_match=True, ref_words=1, ref_chars=4
+            ),
         ),
         EvaluationResult(
             sample_id="test_003",
@@ -249,9 +253,21 @@ def sample_results_jsonl(tmp_path) -> Path:
     """Create sample results JSONL file for get_high_nwer_entities tests."""
     results_file = tmp_path / "results.jsonl"
     results = [
-        {"sample_id": "001", "named_entity": "John", "ne_wer": {"char_er": 0.05}},
-        {"sample_id": "002", "named_entity": "Jane", "ne_wer": {"char_er": 0.15}},
-        {"sample_id": "003", "named_entity": "Bob", "ne_wer": {"char_er": 0.25}},
+        {
+            "sample_id": "001",
+            "named_entity": "John",
+            "ne_wer": {"char_er": 0.05},
+        },
+        {
+            "sample_id": "002",
+            "named_entity": "Jane",
+            "ne_wer": {"char_er": 0.15},
+        },
+        {
+            "sample_id": "003",
+            "named_entity": "Bob",
+            "ne_wer": {"char_er": 0.25},
+        },
     ]
     with open(results_file, "w") as f:
         for r in results:
