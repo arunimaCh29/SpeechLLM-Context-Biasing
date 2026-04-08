@@ -15,10 +15,10 @@ from typing import Dict, List, Optional
 import yaml
 from datasets import Dataset, Features, Value
 
-from speechllm.audio_generator import AudioGenerator
-from speechllm.language_pair import LanguagePair
+from speechllm.data_gen.audio_generator import AudioGenerator
+from speechllm.data_gen.language_pair import LanguagePair
+from speechllm.data_gen.text_sample import TextSample
 from speechllm.logger import get_logger
-from speechllm.text_sample import TextSample
 
 # Initialize logger
 logger = get_logger(__name__, "audio_dataset.log")
@@ -62,9 +62,7 @@ class AudioDataset:
         self.language_code = language_code
 
         # Use paths from config
-        data_folder_path = self.config.get("dataset", {}).get(
-            "output_dir", "data"
-        )
+        data_folder_path = self.config.get("dataset", {}).get("output_dir", "data")
         self.text_data_path = os.path.join(data_folder_path, "text")
         self.audio_data_path = os.path.join(data_folder_path, "audio")
         self.metadata_data_path = os.path.join(data_folder_path, "metadata")
@@ -122,9 +120,7 @@ class AudioDataset:
 
         # Metadata is saved for each file in _process_file
 
-    def _process_file(
-        self, jsonl_file: Path, use_voice_cloning: bool = True
-    ) -> None:
+    def _process_file(self, jsonl_file: Path, use_voice_cloning: bool = True) -> None:
         """Process a single JSONL file and generate audio for each line.
 
         Args:
@@ -145,9 +141,7 @@ class AudioDataset:
 
         # Get task type from config
         task_type = self.config.get("dataset", {}).get("task_type", "Base")
-        max_new_tokens = self.config.get("dataset", {}).get(
-            "max_new_tokens", None
-        )
+        max_new_tokens = self.config.get("dataset", {}).get("max_new_tokens", None)
 
         # Read and process each line
         with open(jsonl_file, "r", encoding="utf-8") as f:
@@ -182,9 +176,9 @@ class AudioDataset:
                 # Generate audio
                 if use_voice_cloning:
                     # Load reference texts from YAML
-                    voice_clone_samples_dir = self.config.get(
-                        "dataset", {}
-                    ).get("voice_clone_samples", "../voice_clone_samples")
+                    voice_clone_samples_dir = self.config.get("dataset", {}).get(
+                        "voice_clone_samples", "../voice_clone_samples"
+                    )
                     ref_text_yaml_path = self.config.get("dataset", {}).get(
                         "ref_text_samples", "../ref_text.yaml"
                     )
@@ -195,9 +189,7 @@ class AudioDataset:
                     ref_text_path = Path(ref_text_yaml_path)
 
                     try:
-                        with open(
-                            ref_text_path, "r", encoding="utf-8"
-                        ) as f_ref:
+                        with open(ref_text_path, "r", encoding="utf-8") as f_ref:
                             ref_config = yaml.safe_load(f_ref)
                     except Exception as e:
                         logger.error(f"Error loading reference text YAML: {e}")
@@ -209,9 +201,7 @@ class AudioDataset:
 
                     voice_clones = ref_config.get("voice_clone", [])
                     if not voice_clones:
-                        logger.warning(
-                            f"No voice clones found in {ref_text_yaml_path}"
-                        )
+                        logger.warning(f"No voice clones found in {ref_text_yaml_path}")
                         logger.info(
                             "Falling back to normal audio generation without voice cloning"
                         )
@@ -219,9 +209,9 @@ class AudioDataset:
                         return
 
                     # Get list of reference audio files
-                    reference_audio_files = list(
-                        voice_clone_dir.glob("*.wav")
-                    ) + list(voice_clone_dir.glob("*.mp3"))
+                    reference_audio_files = list(voice_clone_dir.glob("*.wav")) + list(
+                        voice_clone_dir.glob("*.mp3")
+                    )
                     if not reference_audio_files:
                         logger.warning(
                             f"No reference audio files found in {voice_clone_samples_dir}"
@@ -286,24 +276,24 @@ class AudioDataset:
                         )
                 else:
                     # Generate audio without voice cloning
-                    audio_results = (
-                        self.audio_generator.generate_audio_for_text_sample(
-                            sample=TextSample(
-                                text=text_sample.text,
-                                named_entity=text_sample.named_entity,
-                                entity_category=text_sample.entity_category,
-                                language_1=text_sample.language_1,
-                                language_2=text_sample.language_2,
-                            ),
-                            language_pair=language_pair,
-                            category=text_sample.entity_category,
-                            task_type=task_type,
-                            max_new_tokens=max_new_tokens,
-                        )
+                    audio_results = self.audio_generator.generate_audio_for_text_sample(
+                        sample=TextSample(
+                            text=text_sample.text,
+                            named_entity=text_sample.named_entity,
+                            entity_category=text_sample.entity_category,
+                            language_1=text_sample.language_1,
+                            language_2=text_sample.language_2,
+                        ),
+                        language_pair=language_pair,
+                        category=text_sample.entity_category,
+                        task_type=task_type,
+                        max_new_tokens=max_new_tokens,
                     )
 
                 # Create AudioSample
-                sample_id = f"{language_pair_code}_{text_sample.entity_category}_{line_num:04d}"
+                sample_id = (
+                    f"{language_pair_code}_{text_sample.entity_category}_{line_num:04d}"
+                )
                 audio_sample = AudioSample(
                     text=text_sample.text,
                     named_entity=text_sample.named_entity,
@@ -311,9 +301,7 @@ class AudioDataset:
                     language_1=text_sample.language_1,
                     language_2=text_sample.language_2,
                     full_text_audio_path=audio_results.get("full_text_audio"),
-                    named_entity_audio_path=audio_results.get(
-                        "named_entity_audio"
-                    ),
+                    named_entity_audio_path=audio_results.get("named_entity_audio"),
                     sample_id=sample_id,
                 )
 
@@ -361,8 +349,7 @@ class AudioDataset:
 
         # Create metadata file path
         metadata_file = (
-            Path(self.metadata_data_path)
-            / f"metadata_{language_pair_code}.jsonl"
+            Path(self.metadata_data_path) / f"metadata_{language_pair_code}.jsonl"
         )
 
         # Append metadata to file
@@ -381,27 +368,21 @@ class AudioDataset:
                 }
                 f.write(json.dumps(metadata, ensure_ascii=False) + "\n")
 
-        logger.info(
-            f"Saved metadata for {len(samples)} samples to {metadata_file}"
-        )
+        logger.info(f"Saved metadata for {len(samples)} samples to {metadata_file}")
 
     def load_metadata_from_files(self) -> None:
         """Load metadata from all metadata files in the metadata folder."""
         metadata_dir = Path(self.metadata_data_path)
 
         if not metadata_dir.exists():
-            logger.warning(
-                f"Metadata path not found: {self.metadata_data_path}"
-            )
+            logger.warning(f"Metadata path not found: {self.metadata_data_path}")
             return
 
         # Get all metadata files
         metadata_files = list(metadata_dir.glob("metadata_*.jsonl"))
 
         if not metadata_files:
-            logger.warning(
-                f"No metadata files found in {self.metadata_data_path}"
-            )
+            logger.warning(f"No metadata files found in {self.metadata_data_path}")
             return
 
         logger.info(f"Found {len(metadata_files)} metadata file(s) to load")
@@ -410,15 +391,10 @@ class AudioDataset:
             try:
                 # Extract language pair code from filename (format: metadata_{language_pair_code}.jsonl)
                 filename = metadata_file.stem  # e.g., "metadata_de_en"
-                language_pair_code = filename.replace(
-                    "metadata_", ""
-                )  # e.g., "de_en"
+                language_pair_code = filename.replace("metadata_", "")  # e.g., "de_en"
 
                 # Skip if language_code is specified and doesn't match
-                if (
-                    self.language_code
-                    and language_pair_code != self.language_code
-                ):
+                if self.language_code and language_pair_code != self.language_code:
                     logger.info(
                         f"Skipping metadata file {metadata_file.name} - language pair {language_pair_code} does not match {self.language_code}"
                     )
@@ -441,9 +417,7 @@ class AudioDataset:
                             audio_sample = AudioSample(
                                 text=metadata.get("text", ""),
                                 named_entity=metadata.get("named_entity", ""),
-                                entity_category=metadata.get(
-                                    "entity_category", ""
-                                ),
+                                entity_category=metadata.get("entity_category", ""),
                                 language_1=metadata.get("language_1", ""),
                                 language_2=metadata.get("language_2", ""),
                                 full_text_audio_path=metadata.get(
@@ -472,9 +446,7 @@ class AudioDataset:
                 logger.info(f"Loaded samples from {metadata_file.name}")
 
             except Exception as e:
-                logger.error(
-                    f"Error loading metadata file {metadata_file.name}: {e}"
-                )
+                logger.error(f"Error loading metadata file {metadata_file.name}: {e}")
                 continue
 
         logger.info(f"Loaded metadata for {len(self.samples)} total samples")
@@ -495,9 +467,7 @@ class AudioDataset:
             return "_".join(parts[:2])
         return filename
 
-    def _find_language_pair(
-        self, lang1: str, lang2: str
-    ) -> Optional[LanguagePair]:
+    def _find_language_pair(self, lang1: str, lang2: str) -> Optional[LanguagePair]:
         """Find matching language pair from config.
 
         Args:
@@ -563,9 +533,7 @@ class AudioDataset:
             "language_1": [s.language_1 for s in samples],
             "language_2": [s.language_2 for s in samples],
             "full_text_audio_path": [s.full_text_audio_path for s in samples],
-            "named_entity_audio_path": [
-                s.named_entity_audio_path for s in samples
-            ],
+            "named_entity_audio_path": [s.named_entity_audio_path for s in samples],
         }
 
         features = Features(

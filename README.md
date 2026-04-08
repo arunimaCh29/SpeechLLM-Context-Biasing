@@ -374,3 +374,4 @@ All components write logs to the `logs/` directory:
 - `text_generator.log` - Text generation logs
 - `wer_evaluator.log` - WER evaluator logs
 
+Have to install espeak using apt command

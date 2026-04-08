@@ -14,9 +14,9 @@ from typing import Dict, List, Optional
 import yaml
 from pydantic import BaseModel, Field
 
-from speechllm.language_pair import LanguagePair
+from speechllm.data_gen.language_pair import LanguagePair
+from speechllm.data_gen.text_sample import TextSample
 from speechllm.logger import get_logger
-from speechllm.text_sample import TextSample
 
 # Initialize logger
 logger = get_logger(__name__, "audio_generator.log")
@@ -201,9 +201,7 @@ class AudioGenerator:
         try:
             # Generate output filename if not provided
             if not request.output_filename:
-                request.output_filename = self._generate_output_filename(
-                    request
-                )
+                request.output_filename = self._generate_output_filename(request)
 
             # Ensure output directory exists and create full path
             output_path = self._ensure_output_path(request.output_filename)
@@ -291,9 +289,7 @@ class AudioGenerator:
             else:
                 # Encode local audio file to base64
                 if not os.path.exists(reference_audio):
-                    logger.warning(
-                        f"Reference audio file not found: {reference_audio}"
-                    )
+                    logger.warning(f"Reference audio file not found: {reference_audio}")
                 else:
                     # Detect MIME type from extension
                     ref_audio_lower = reference_audio.lower()
@@ -311,9 +307,7 @@ class AudioGenerator:
                     with open(reference_audio, "rb") as f:
                         audio_bytes = f.read()
                     audio_b64 = base64.b64encode(audio_bytes).decode("utf-8")
-                    payload["ref_audio"] = (
-                        f"data:{mime_type};base64,{audio_b64}"
-                    )
+                    payload["ref_audio"] = f"data:{mime_type};base64,{audio_b64}"
 
         if ref_text:
             payload["ref_text"] = ref_text
@@ -492,9 +486,7 @@ class AudioGenerator:
                 logger.warning(f"No samples found in {json_file_path}")
                 return False
 
-            logger.info(
-                f"Processing {len(sample_list)} samples from {json_file_path}"
-            )
+            logger.info(f"Processing {len(sample_list)} samples from {json_file_path}")
 
             # Process each sample
             success_count = 0
@@ -513,10 +505,7 @@ class AudioGenerator:
                         max_new_tokens,
                     )
 
-                    if (
-                        results["full_text_audio"]
-                        or results["named_entity_audio"]
-                    ):
+                    if results["full_text_audio"] or results["named_entity_audio"]:
                         success_count += 1
 
                 except Exception as e:
@@ -711,9 +700,7 @@ Examples:
         help="Path to the samples directory (overrides config)",
     )
 
-    parser.add_argument(
-        "--verbose", action="store_true", help="Enable verbose logging"
-    )
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose logging")
 
     args = parser.parse_args()
 

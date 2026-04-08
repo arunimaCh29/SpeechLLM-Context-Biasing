@@ -126,9 +126,7 @@ def process_bc2gm(output_file="named_entities.jsonl"):
 
     for split_name in dataset:
         split_data = dataset[split_name]
-        print(
-            f"  Processing {split_name} split ({len(split_data)} examples)..."
-        )
+        print(f"  Processing {split_name} split ({len(split_data)} examples)...")
 
         for example in tqdm(split_data, desc=f"  {split_name}"):
             tokens = example.get("tokens", [])
@@ -169,9 +167,7 @@ def process_ncbi_disease(output_file="named_entities.jsonl"):
 
     for split_name in dataset:
         split_data = dataset[split_name]
-        print(
-            f"  Processing {split_name} split ({len(split_data)} examples)..."
-        )
+        print(f"  Processing {split_name} split ({len(split_data)} examples)...")
 
         for example in tqdm(split_data, desc=f"  {split_name}"):
             tokens = example.get("tokens", [])
@@ -212,9 +208,7 @@ def process_bc5cdr(output_file="named_entities.jsonl"):
 
     for split_name in dataset:
         split_data = dataset[split_name]
-        print(
-            f"  Processing {split_name} split ({len(split_data)} examples)..."
-        )
+        print(f"  Processing {split_name} split ({len(split_data)} examples)...")
 
         for example in tqdm(split_data, desc=f"  {split_name}"):
             tokens = example.get("tokens", [])
@@ -256,9 +250,7 @@ def process_wikiann(output_file="named_entities.jsonl"):
 
     for split_name in dataset:
         split_data = dataset[split_name]
-        print(
-            f"  Processing {split_name} split ({len(split_data)} examples)..."
-        )
+        print(f"  Processing {split_name} split ({len(split_data)} examples)...")
 
         for example in tqdm(split_data, desc=f"  {split_name}"):
             spans = example.get("spans", [])

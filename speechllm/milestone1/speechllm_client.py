@@ -34,9 +34,7 @@ import re
 
 class AudioTranscription(BaseModel):
     text: str = Field(description="The transcribed text")
-    language: str = Field(
-        description="Detected language code (e.g., 'en', 'de')"
-    )
+    language: str = Field(description="Detected language code (e.g., 'en', 'de')")
 
     def to_dict(self) -> Dict:
         return asdict(self)
@@ -65,9 +63,7 @@ class SpeechLLMClient:
         """
         self.model_name = model_name
         self.device = (
-            device
-            if device
-            else ("cuda" if torch.cuda.is_available() else "cpu")
+            device if device else ("cuda" if torch.cuda.is_available() else "cpu")
         )
         self.dtype = (
             dtype
@@ -161,15 +157,13 @@ class SpeechLLMClient:
         if "salmonn" in self.model_name.lower():
             return self._transcribe_with_salmonn(audio_path, prompt)
         else:
-            inputs = self.processor.apply_transcription_request(
-                audio=audio_path
-            ).to(self.model.device)
+            inputs = self.processor.apply_transcription_request(audio=audio_path).to(
+                self.model.device
+            )
 
             # Generate output
             with torch.no_grad():
-                generated_ids = self.model.generate(
-                    **inputs, max_new_tokens=1000
-                )
+                generated_ids = self.model.generate(**inputs, max_new_tokens=1000)
 
             # Decode output
             transcribed_text = self.processor.batch_decode(
@@ -241,9 +235,7 @@ class SpeechLLMClient:
         )[0].strip()
 
         if "vibevoice" in self.model_name.lower():
-            return self._parse_structured_output(
-                f'{{"text":"{decoded_outputs}"}}'
-            )
+            return self._parse_structured_output(f'{{"text":"{decoded_outputs}"}}')
         logger.debug(f"Output decoded{decoded_outputs}")
         return self._parse_structured_output(decoded_outputs)
 
@@ -314,12 +306,8 @@ class SpeechLLMClient:
             extracted_text = (
                 extracted_text.replace('\\"', '"').replace("\\n", " ").strip()
             )
-            extracted_lang = (
-                lang_match.group(1).strip() if lang_match else "unknown"
-            )
-            return AudioTranscription(
-                text=extracted_text, language=extracted_lang
-            )
+            extracted_lang = lang_match.group(1).strip() if lang_match else "unknown"
+            return AudioTranscription(text=extracted_text, language=extracted_lang)
 
         # Final fallback: return original as text
         return AudioTranscription(text=original_text, language="unknown")

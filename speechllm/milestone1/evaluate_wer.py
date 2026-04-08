@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from speechllm.wer_ne import (
+from speechllm.evaluation.wer_ne import (
     WEREvaluator,
     get_statistics,
     load_results_from_json,
@@ -18,8 +18,9 @@ script_dir = Path(__file__).parent
 sys.path.insert(0, str(script_dir))
 
 from speechllm.audio_dataset import AudioDataset
+
 from speechllm.logger import get_logger
-from speechllm.speechllm_client import SpeechLLMClient
+from speechllm.speechllm_client.speechllm_client import SpeechLLMClient
 
 # Initialize logger
 logger = get_logger(__name__, "evaluation.log")
@@ -104,10 +105,7 @@ def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> set:
                     named_entity = result.get("named_entity")
                     named_entity_wer = result.get("ne_wer")
 
-                    if (
-                        named_entity is not None
-                        and named_entity_wer is not None
-                    ):
+                    if named_entity is not None and named_entity_wer is not None:
                         if named_entity_wer.get("char_er") > threshold:
                             high_nwer_entities.add(named_entity)
                 except json.JSONDecodeError as e:
@@ -120,9 +118,7 @@ def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> set:
         logger.error(f"Error reading result file: {e}")
         return set()
 
-    logger.info(
-        f"Found {len(high_nwer_entities)} entities with NE-WER > {threshold}"
-    )
+    logger.info(f"Found {len(high_nwer_entities)} entities with NE-WER > {threshold}")
     return high_nwer_entities
 
 

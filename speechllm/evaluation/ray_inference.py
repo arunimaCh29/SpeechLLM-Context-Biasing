@@ -1,0 +1,348 @@
+"""
+Ray-based Parallel Inference Engine for SpeechLLM
+
+This module provides Ray-based parallel processing for audio transcription
+using the SpeechLLM client. It supports distributed inference across
+multiple workers with GPU acceleration.
+"""
+
+import json
+import os
+from typing import Any, Dict, List, Optional
+
+import ray
+from ray.util import ActorPool
+
+from speechllm.config.config_loader import load_config
+from speechllm.evaluation.jsonl_dataset import load_samples_from_jsonl
+from speechllm.logger import get_logger
+from speechllm.schema.schemas import AudioTranscription
+from speechllm.speechllm_client import SpeechLLMClient
+
+logger = get_logger(__name__, "ray_inference.log")
+
+
+@ray.remote(num_gpus=1)
+class TranscriptionActor:
+    """
+    Ray Actor that maintains a persistent SpeechLLMClient.
+
+    This actor creates the client once and reuses it for all transcriptions,
+    avoiding the overhead of creating a new client for each task.
+    """
+
+    def __init__(
+        self,
+        config_path: Optional[str] = None,
+        context_entities: Optional[str] = None,
+    ):
+        """Initialize the actor with a persistent client."""
+        # Client created ONCE when actor is initialized
+        self.client = SpeechLLMClient(
+            config_path=config_path,
+        )
+
+        # Load config for context prompts
+        self.config = load_config(config_path)
+        self.default_prompt = (
+            self.config.get("evaluation", {})
+            .get("prompts", {})
+            .get("default", "")
+        )
+        self.context_prompts = self.config.get("evaluation", {}).get(
+            "context_prompts", {}
+        )
+        self.use_context = self.config.get("evaluation", {}).get("use_context", False)
+        self.context_entities = context_entities
+        logger.info(
+            f"TranscriptionActor initialized"
+        )
+
+    def transcribe(self, sample: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Transcribe a single audio sample using the persistent client.
+
+        Args:
+            sample: Dictionary containing audio metadata
+
+        Returns:
+            The same sample dict with added fields: predicted, predicted_language, audio_duration_ms, error
+        """
+        sample_id = sample.get("sample_id", "unknown")
+        audio_path = sample.get("full_text_audio_path", "")
+        language_code = sample.get("language_code", "en")
+
+        sample.setdefault("predicted", "")
+        sample.setdefault("predicted_language", "unknown")
+        sample.setdefault("audio_duration_ms", 0.0)
+        sample.setdefault("error", None)
+
+        if not audio_path or not os.path.exists(audio_path):
+            sample["error"] = f"Audio file not found: {audio_path}"
+            logger.warning(f"Sample {sample_id}: {sample['error']}")
+            return sample
+
+        try:
+            if self.use_context and self.context_entities:
+                prompt_template = self.context_prompts.get(
+                    "default", self.default_prompt
+                )
+                prompt = prompt_template.format(
+                    named_entities=self.context_entities,
+                    language=language_code,
+                )
+            else:
+                prompt = self.default_prompt.format(language=language_code, schema= AudioTranscription.model_json_schema())
+            logger.debug(f"Prompt: {prompt}")
+            transcription = self.client.transcribe_with_chat_template(
+                audio_path=audio_path,
+                prompt=prompt,
+            )
+
+            duration_ms = self.client.get_audio_duration(audio_path)
+
+            sample["predicted"] = transcription.text
+            sample["predicted_language"] = transcription.language
+            sample["audio_duration_ms"] = duration_ms
+
+            logger.debug(
+                f"Sample {sample_id}: transcribed to '{transcription.text[:50]}...'"
+            )
+
+        except Exception as e:
+            sample["error"] = str(e)
+            logger.error(f"Sample {sample_id}: Transcription error: {e}")
+
+        return sample
+
+
+class RayInferenceEngine:
+    """
+    Ray-based parallel inference engine for SpeechLLM.
+
+    This class manages Ray actors and tasks for distributed audio
+    transcription. It provides both batch and streaming processing
+    modes with progress tracking and error handling.
+    """
+
+    def __init__(
+        self,
+        config_path: Optional[str] = None,
+        num_workers: int = 4,
+        num_gpus: int = 0,
+        context_entities: Optional[str] = None,
+    ):
+        """
+        Initialize the Ray inference engine.
+
+        Args:
+            model_name: Model name for SpeechLLM
+            config_path: Path to config.yaml
+            use_camel: Whether to use Camel AI ChatAgent
+            num_workers: Number of Ray workers
+            num_gpus: Number of GPUs to use (0 for CPU only)
+        """
+        self.config_path = config_path
+        self.num_workers = num_workers
+        self.num_gpus = num_gpus
+        self._actors: ActorPool = None
+        self.context_entities = context_entities
+
+        # Initialize Ray if not already initialized
+        if not ray.is_initialized():
+            ray.init(
+                num_cpus=num_workers,
+                num_gpus=num_gpus,
+                ignore_reinit_error=True,
+            )
+            logger.info(f"Initialized Ray with {num_workers} workers, {num_gpus} GPUs")
+        else:
+            logger.info("Using existing Ray cluster")
+
+    def _get_actors_pool(self) -> ActorPool:
+        """Get or create the actor pool."""
+        if self._actors is None:
+            # Create actor pool - each actor has its own persistent client
+            self._actors = ActorPool(
+                [
+                    TranscriptionActor.remote(
+                        config_path=self.config_path,
+                        context_entities=self.context_entities,
+                    )
+                    for _ in range(self.num_workers)
+                ]
+            )
+            logger.info(f"Created {self.num_workers} TranscriptionActors")
+        return self._actors
+
+    def _append_result_to_jsonl(
+        self,
+        result: Dict[str, Any],
+        output_path: str,
+    ) -> None:
+        """
+        Append a single result to the output JSONL file (streaming write).
+
+        Args:
+            result: Single transcription result
+            output_path: Path to the output JSONL file
+        """
+        with open(output_path, "a") as f:
+            f.write(json.dumps(result) + "\n")
+
+    def transcribe(
+        self,
+        input_path: Optional[str] = None,
+        output_path: Optional[str] = None,
+        samples: Optional[List[Dict[str, Any]]] = None,
+        language_codes: Optional[List[str]] = None,
+        max_samples: Optional[int] = None,
+        batch_size: int = 8,  # kept for compatibility
+        progress_callback: Optional[callable] = None,
+    ) -> List[Dict[str, Any]]:
+
+        if input_path:
+            samples = load_samples_from_jsonl(
+                jsonl_path=input_path,
+                language_codes=language_codes,
+                max_samples=max_samples,
+            )
+        elif samples is None:
+            raise ValueError("Either input_path or samples must be provided")
+
+        total_samples = len(samples)
+        logger.info(f"Processing {total_samples} samples with {self.num_workers} workers")
+
+        if output_path and os.path.exists(output_path):
+            os.remove(output_path)
+
+        if not samples:
+            return []
+
+        TIMEOUT_S = 60
+        MAX_TASKS_PER_ACTOR = 50
+
+        actors = [
+            TranscriptionActor.remote(
+                config_path=self.config_path,
+                context_entities=self.context_entities,
+            )
+            for _ in range(self.num_workers)
+        ]
+
+        actor_task_count = {actor: 0 for actor in actors}
+        pending_tasks = {}  # ref -> (actor, sample)
+
+        sample_iter = iter(samples)
+
+        successful = 0
+        failed = 0
+        completed = 0
+
+        # Initial scheduling
+        for actor in actors:
+            try:
+                sample = next(sample_iter)
+            except StopIteration:
+                break
+
+            ref = actor.transcribe.remote(sample=sample)
+            pending_tasks[ref] = (actor, sample)
+
+        while pending_tasks:
+            done, _ = ray.wait(
+                list(pending_tasks.keys()),
+                timeout=TIMEOUT_S,
+                num_returns=1,
+            )
+
+            if not done:
+                # Timeout: assume one task is stuck
+                stuck_ref = list(pending_tasks.keys())[0]
+                actor, sample = pending_tasks.pop(stuck_ref)
+
+                logger.warning(
+                    f"Timeout reached. Restarting actor for sample {sample.get('sample_id')}"
+                )
+
+                # Kill stuck actor
+                ray.kill(actor)
+
+                # Replace with new actor
+                new_actor = TranscriptionActor.remote(
+                    config_path=self.config_path,
+                    context_entities=self.context_entities,
+                )
+
+                actors.append(new_actor)
+                actor_task_count[new_actor] = 0
+
+                failed += 1
+                completed += 1
+
+                if progress_callback:
+                    progress_callback(completed, total_samples)
+
+                continue
+
+            ref = done[0]
+            actor, sample = pending_tasks.pop(ref)
+
+            try:
+                result_data = ray.get(ref)
+
+                self._append_result_to_jsonl(result_data, output_path)
+
+                if result_data.get("error") is None:
+                    successful += 1
+                else:
+                    failed += 1
+
+            except Exception as e:
+                logger.error(f"Error retrieving result: {e}")
+                failed += 1
+
+            completed += 1
+            actor_task_count[actor] += 1
+
+            # Recycle actor if needed
+            if actor_task_count[actor] >= MAX_TASKS_PER_ACTOR:
+                logger.info("Recycling actor to avoid memory or GPU issues")
+
+                ray.kill(actor)
+
+                new_actor = TranscriptionActor.remote(
+                    config_path=self.config_path,
+                    context_entities=self.context_entities,
+                )
+
+                actors.append(new_actor)
+                actor_task_count[new_actor] = 0
+                actor = new_actor
+
+            # Assign next task
+            try:
+                next_sample = next(sample_iter)
+                new_ref = actor.transcribe.remote(sample=next_sample)
+                pending_tasks[new_ref] = (actor, next_sample)
+            except StopIteration:
+                pass
+
+            if progress_callback:
+                progress_callback(completed, total_samples)
+
+            logger.info(f"Completed {completed}/{total_samples}")
+
+        logger.info(f"Finished: {successful} successful, {failed} failed")
+
+        results = []
+        if output_path and os.path.exists(output_path):
+            results = load_samples_from_jsonl(output_path)
+
+        return results
+
+    def shutdown(self):
+        """Shutdown Ray cluster."""
+        if ray.is_initialized():
+            ray.shutdown()
+            logger.info("Ray cluster shutdown")

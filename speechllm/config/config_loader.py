@@ -5,12 +5,13 @@ provides typed access used by every other module.
 
 import os
 import re
-import yaml
-import logging
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+import yaml
+
 from speechllm.logger import get_logger
+
 logger = get_logger(__name__, "config.log")
 
 _ENV_PATTERN = re.compile(r"\$\{(\w+)(?::-(.*?))?\}")
@@ -19,10 +20,12 @@ _ENV_PATTERN = re.compile(r"\$\{(\w+)(?::-(.*?))?\}")
 def _resolve_env_vars(value: Any) -> Any:
     """Recursively replace ${ENV_VAR} or ${ENV_VAR:-default} placeholders."""
     if isinstance(value, str):
+
         def _replacer(match):
             var_name = match.group(1)
             default = match.group(2) if match.group(2) is not None else ""
             return os.environ.get(var_name, default)
+
         return _ENV_PATTERN.sub(_replacer, value)
     elif isinstance(value, dict):
         return {k: _resolve_env_vars(v) for k, v in value.items()}

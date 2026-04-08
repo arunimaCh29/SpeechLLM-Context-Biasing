@@ -1,49 +1,519 @@
-E402 Module level import not at top of file
-  --> speechllm/evaluate_wer.py:15:1
+E501 Line too long (89 > 88)
+   --> speechllm/audio_dataset.py:112:89
+    |
+111 |         logger.info(
+112 |             f"Found {len(jsonl_files)} JSONL file(s) to process in {self.text_data_path}"
+    |                                                                                         ^
+113 |         )
+    |
+
+E501 Line too long (123 > 88)
+   --> speechllm/audio_dataset.py:142:89
+    |
+140 |         if self.language_code and language_pair_code != self.language_code:
+141 |             logger.info(
+142 |                 f"Skipping file {jsonl_file.name} - language pair {language_pair_code} does not match {self.language_code}"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+143 |             )
+144 |             return
+    |
+
+E501 Line too long (113 > 88)
+   --> speechllm/audio_dataset.py:178:89
+    |
+176 |                 if not language_pair:
+177 |                     logger.warning(
+178 |                         f"No language pair found for {text_sample.language_1}-{text_sample.language_2}, skipping"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^
+179 |                     )
+180 |                     continue
+    |
+
+E501 Line too long (91 > 88)
+   --> speechllm/audio_dataset.py:205:89
+    |
+203 |                         logger.error(f"Error loading reference text YAML: {e}")
+204 |                         logger.info(
+205 |                             "Falling back to normal audio generation without voice cloning"
+    |                                                                                         ^^^
+206 |                         )
+207 |                         self._process_file(jsonl_file, use_voice_cloning=False)
+    |
+
+E501 Line too long (91 > 88)
+   --> speechllm/audio_dataset.py:216:89
+    |
+214 |                         )
+215 |                         logger.info(
+216 |                             "Falling back to normal audio generation without voice cloning"
+    |                                                                                         ^^^
+217 |                         )
+218 |                         self._process_file(jsonl_file, use_voice_cloning=False)
+    |
+
+E501 Line too long (90 > 88)
+   --> speechllm/audio_dataset.py:227:89
+    |
+225 |                     if not reference_audio_files:
+226 |                         logger.warning(
+227 |                             f"No reference audio files found in {voice_clone_samples_dir}"
+    |                                                                                         ^^
+228 |                         )
+229 |                         logger.info(
+    |
+
+E501 Line too long (91 > 88)
+   --> speechllm/audio_dataset.py:230:89
+    |
+228 |                         )
+229 |                         logger.info(
+230 |                             "Falling back to normal audio generation without voice cloning"
+    |                                                                                         ^^^
+231 |                         )
+232 |                         self._process_file(jsonl_file, use_voice_cloning=False)
+    |
+
+E501 Line too long (94 > 88)
+   --> speechllm/audio_dataset.py:249:89
+    |
+247 |                     if ref_text:
+248 |                         logger.info(
+249 |                             f"Generating audio with voice cloning using {ref_audio_file.name}"
+    |                                                                                         ^^^^^^
+250 |                         )
+251 |                         audio_results = (
+    |
+
+E501 Line too long (114 > 88)
+   --> speechllm/audio_dataset.py:270:89
+    |
+268 |                     else:
+269 |                         logger.warning(
+270 |                             f"No reference text found for {ref_audio_file.name}, generating without voice cloning"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+271 |                         )
+272 |                         audio_results = (
+    |
+
+E501 Line too long (96 > 88)
+   --> speechllm/audio_dataset.py:306:89
+    |
+305 |                 # Create AudioSample
+306 |                 sample_id = f"{language_pair_code}_{text_sample.entity_category}_{line_num:04d}"
+    |                                                                                         ^^^^^^^^
+307 |                 audio_sample = AudioSample(
+308 |                     text=text_sample.text,
+    |
+
+E501 Line too long (94 > 88)
+   --> speechllm/audio_dataset.py:340:89
+    |
+339 |         logger.info(
+340 |             f"Processed {jsonl_file.name}: {success_count}/{total_count} samples successfully"
+    |                                                                                         ^^^^^^
+341 |         )
+    |
+
+E501 Line too long (104 > 88)
+   --> speechllm/audio_dataset.py:411:89
+    |
+409 |         for metadata_file in metadata_files:
+410 |             try:
+411 |                 # Extract language pair code from filename (format: metadata_{language_pair_code}.jsonl)
+    |                                                                                         ^^^^^^^^^^^^^^^^
+412 |                 filename = metadata_file.stem  # e.g., "metadata_de_en"
+413 |                 language_pair_code = filename.replace(
+    |
+
+E501 Line too long (143 > 88)
+   --> speechllm/audio_dataset.py:423:89
+    |
+421 | …
+422 | …
+423 | …metadata_file.name} - language pair {language_pair_code} does not match {self.language_code}"
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+424 | …
+425 | …
+    |
+
+E501 Line too long (104 > 88)
+   --> speechllm/audio_dataset.py:428:89
+    |
+427 |                 logger.info(
+428 |                     f"Loading metadata from {metadata_file.name} for language pair {language_pair_code}"
+    |                                                                                         ^^^^^^^^^^^^^^^^
+429 |                 )
+    |
+
+E501 Line too long (97 > 88)
+   --> speechllm/audio_dataset.py:463:89
+    |
+461 |                         except json.JSONDecodeError as e:
+462 |                             logger.warning(
+463 |                                 f"Line {line_num} in {metadata_file.name} is not valid JSON: {e}"
+    |                                                                                         ^^^^^^^^^
+464 |                             )
+465 |                             continue
+    |
+
+E501 Line too long (93 > 88)
+   --> speechllm/audio_dataset.py:468:89
+    |
+466 |                         except Exception as e:
+467 |                             logger.error(
+468 |                                 f"Error loading line {line_num} in {metadata_file.name}: {e}"
+    |                                                                                         ^^^^^
+469 |                             )
+470 |                             continue
+    |
+
+E501 Line too long (95 > 88)
+   --> speechllm/audio_generator.py:141:89
+    |
+140 |         Returns:
+141 |             Generated filename in format: {timestamp}_{language}_{starting_text}.{audio_format}
+    |                                                                                         ^^^^^^^
+142 |         """
+143 |         try:
+    |
+
+E501 Line too long (117 > 88)
+   --> speechllm/audio_generator.py:160:89
+    |
+158 |             logger.warning(f"Error generating filename, using fallback: {e}")
+159 |             # Simple fallback
+160 |             return f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{request.language.lower()}_audio.{self.audio_format}"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+161 |
+162 |     def _ensure_output_path(self, filename: str) -> Path:
+    |
+
+E501 Line too long (89 > 88)
+   --> speechllm/audio_generator.py:250:89
+    |
+248 |     ) -> None:
+249 |         """
+250 |         Call TTS generation with proper function parameters instead of argparse.Namespace
+    |                                                                                         ^
+251 |
+252 |         Args:
+    |
+
+E501 Line too long (131 > 88)
+   --> speechllm/audio_generator.py:398:89
+    |
+396 |                 task_type=task_type,
+397 |                 max_new_tokens=max_new_tokens,
+398 |                 # output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_full_text.{self.audio_format}"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+399 |             )
+    |
+
+E501 Line too long (143 > 88)
+   --> speechllm/audio_generator.py:413:89
+    |
+411 | …
+412 | …
+413 | ….main_lang}_{language_pair.entity_lang}_{category}_{sample.named_entity}.{self.audio_format}"
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+414 | …
+    |
+
+E501 Line too long (118 > 88)
+   --> speechllm/audio_generator.py:419:89
+    |
+418 |             logger.info(
+419 |                 f"Generated audio for sample in {language_pair.main_lang}-{language_pair.entity_lang} with {category}"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+420 |             )
+    |
+
+E501 Line too long (94 > 88)
+   --> speechllm/audio_generator.py:526:89
+    |
+525 |             logger.info(
+526 |                 f"Successfully generated audio for {success_count}/{len(sample_list)} samples"
+    |                                                                                         ^^^^^^
+527 |             )
+528 |             return success_count > 0
+    |
+
+E501 Line too long (89 > 88)
+   --> speechllm/audio_generator.py:545:89
+    |
+543 |     ) -> bool:
+544 |         """
+545 |         Generate audio for all language pair and entity type combinations from JSON files
+    |                                                                                         ^
+546 |
+547 |         Args:
+    |
+
+E501 Line too long (131 > 88)
+   --> speechllm/audio_generator.py:620:89
+    |
+619 |     # Generate audio with advanced voice cloning options
+620 |     python audio_generator.py --ref-audio /path/to/reference.wav --ref-text "Reference transcript" --task-type Base --x-vector-only
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+621 |
+622 |     # Generate audio for specific JSON file with voice cloning
+    |
+
+E501 Line too long (122 > 88)
+   --> speechllm/audio_generator.py:623:89
+    |
+622 |     # Generate audio for specific JSON file with voice cloning
+623 |     python audio_generator.py --json-file /path/to/samples.json --ref-audio /path/to/reference.wav --task-type CustomVoice
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+624 |
+625 |     # Generate audio for single text with voice cloning
+    |
+
+E501 Line too long (143 > 88)
+   --> speechllm/audio_generator.py:626:89
+    |
+625 | …oning
+626 | … --language en --output hello.wav --ref-audio /path/to/reference.wav --ref-text "Hello world"
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+627 | …
+628 | …
+    |
+
+E501 Line too long (104 > 88)
+  --> speechllm/dataset_trial.ipynb:cell 6:16:89
    |
-13 | sys.path.insert(0, str(script_dir))
-14 |
-15 | from speechllm.audio_dataset import AudioDataset
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-16 | from speechllm.logger import get_logger
-17 | from speechllm.speechllm_client import SpeechLLMClient
+15 | print(
+16 |     f"Total rows after filter (cs_type=Intrasentential, conversation_type=single turn): {len(filtered)}"
+   |                                                                                         ^^^^^^^^^^^^^^^^
+17 | )
    |
 
-E402 Module level import not at top of file
-  --> speechllm/evaluate_wer.py:16:1
+E501 Line too long (110 > 88)
+  --> speechllm/dataset_trial.ipynb:cell 6:19:89
    |
-15 | from speechllm.audio_dataset import AudioDataset
-16 | from speechllm.logger import get_logger
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-17 | from speechllm.speechllm_client import SpeechLLMClient
-   |
-
-E402 Module level import not at top of file
-  --> speechllm/evaluate_wer.py:17:1
-   |
-15 | from speechllm.audio_dataset import AudioDataset
-16 | from speechllm.logger import get_logger
-17 | from speechllm.speechllm_client import SpeechLLMClient
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 | )
 18 |
-19 | # Initialize logger
+19 | # OPTIONAL: Further restrict to first_language in {german, spanish, french, dutch} and second_language=english
+   |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^
+20 |
+21 | languages = {"german", "spanish", "french", "italian"}
    |
 
 E402 Module level import not at top of file
-  --> speechllm/speechllm_client.py:24:1
+  --> speechllm/evaluate_wer.py:20:1
    |
-24 | import json
+18 | sys.path.insert(0, str(script_dir))
+19 |
+20 | from speechllm.audio_dataset import AudioDataset
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 | from speechllm.logger import get_logger
+22 | from speechllm.speechllm_client import SpeechLLMClient
+   |
+
+E402 Module level import not at top of file
+  --> speechllm/evaluate_wer.py:21:1
+   |
+20 | from speechllm.audio_dataset import AudioDataset
+21 | from speechllm.logger import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+22 | from speechllm.speechllm_client import SpeechLLMClient
+   |
+
+E402 Module level import not at top of file
+  --> speechllm/evaluate_wer.py:22:1
+   |
+20 | from speechllm.audio_dataset import AudioDataset
+21 | from speechllm.logger import get_logger
+22 | from speechllm.speechllm_client import SpeechLLMClient
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+23 |
+24 | # Initialize logger
+   |
+
+E501 Line too long (120 > 88)
+  --> speechllm/evaluate_wer.py:77:89
+   |
+75 |         "--stats_eval",
+76 |         action="store_true",
+77 |         help="Only calculate stats for the inference output generated, need to provide result_file for the calculation",
+   |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+78 |     )
+   |
+
+E501 Line too long (100 > 88)
+   --> speechllm/evaluate_wer.py:140:89
+    |
+138 |         else:
+139 |             logger.debug(
+140 |                 "Result file not provided, use option --result_file to provide the generated output"
+    |                                                                                         ^^^^^^^^^^^^
+141 |             )
+    |
+
+E501 Line too long (89 > 88)
+   --> speechllm/evaluate_wer.py:170:89
+    |
+168 |                 else:
+169 |                     logger.warning(
+170 |                         "No high NE-WER entities found, using without contextual biasing"
+    |                                                                                         ^
+171 |                     )
+172 |                     results = evaluator.evaluate_dataset(dataset)
+    |
+
+E501 Line too long (98 > 88)
+   --> speechllm/evaluate_wer.py:175:89
+    |
+173 |             else:
+174 |                 logger.error(
+175 |                     "Result file path required for context evaluation with --result_file argument"
+    |                                                                                         ^^^^^^^^^^
+176 |                 )
+177 |                 sys.exit(1)
+    |
+
+E501 Line too long (250 > 88)
+  --> speechllm/model_trial.ipynb:cell 1:32:89
+   |
+30 | …
+31 | …
+32 | …_In_der_Workshopserie_zum_Proje.wav"  # "https://upload.wikimedia.org/wikipedia/commons/b/b0/Barbara_Sahakian_BBC_Radio4_The_Life_Scientific_29_May_2012_b01j5j24.flac"
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+33 | …cription of the audio in German",\n    "requirements": [ \n       "Do not correct, translate, or modify entity names.",\n       "Provide a transcription in the German",\n  …
+34 | …as a separator between the original transcript and the translation."
+   |
+
+E501 Line too long (768 > 88)
+  --> speechllm/model_trial.ipynb:cell 1:33:89
+   |
+31 | …
+32 | …_In_der_Workshopserie_zum_Proje.wav"  # "https://upload.wikimedia.org/wikipedia/commons/b/b0/Barbara_Sahakian_BBC_Radio4_The_Life_Scientific_29_May_2012_b01j5j24.flac"
+33 | …cription of the audio in German",\n    "requirements": [ \n       "Do not correct, translate, or modify entity names.",\n       "Provide a transcription in the German",\n       "Return ONLY the JSON object",\n       "Generate only valid JSON, no Markdown, HTML, or extra formatting.",\n       "No trailing commas",],\n\n        "output_format": {{ \n        "description": "Transcription of the audio and language detected"\n        "example_object": {{\n        "text": "In der Workshopserie zum Projektmanagement teilte Dickson sein umfangreiches Wissen über agile Methodiken und zeigte dabei eindrucksvoll, wie man iterativ vorgeht.",\n         "language": "de"}}\n        }}, \n}}'
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+34 | …as a separator between the original transcript and the translation."
+35 | …
+   |
+
+E501 Line too long (151 > 88)
+  --> speechllm/model_trial.ipynb:cell 1:34:89
+   |
+32 | …a_700/audio/20260308_172704_de_In_der_Workshopserie_zum_Proje.wav"  # "https://upload.wikimedia.org/wikipedia/commons/b/b0/Barbara_Sa…
+33 | … assistant. Generate the transcription of the audio in German",\n    "requirements": [ \n       "Do not correct, translate, or modify…
+34 | …he audio to French. Use <sep> as a separator between the original transcript and the translation."
+   |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+35 | …
+36 | …suffix}{assistant_prompt}"
+   |
+
+E501 Line too long (103 > 88)
+  --> speechllm/server_client.py:54:89
+   |
+52 |         if not audio_path:
+53 |             # Default audio URL - we'll use a simple placeholder
+54 |             return "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAAAQAEAAEAfAAAQAQABAAgAZGF0YQAAAAA="
+   |                                                                                         ^^^^^^^^^^^^^^^
+55 |
+56 |         # Check if it's a URL
+   |
+
+E501 Line too long (108 > 88)
+  --> speechllm/server_client.py:85:89
+   |
+83 |         return {
+84 |             "role": "system",
+85 |             "content": "You are a synthetic dataset generation agent capable of generating text and audio ",
+   |                                                                                         ^^^^^^^^^^^^^^^^^^^^
+86 |         }
+   |
+
+E501 Line too long (90 > 88)
+   --> speechllm/server_client.py:306:89
+    |
+305 |             # Extract audio data if available
+306 |             # Check if there's a second choice for audio (common in multi-modal responses)
+    |                                                                                         ^^
+307 |             if len(response.choices) > 1 and response.choices[1].message.audio:
+308 |                 audio_data = base64.b64decode(
+    |
+
+E501 Line too long (117 > 88)
+   --> speechllm/server_client.py:409:89
+    |
+407 |         try:
+408 |             result = client.generate_text_and_audio(
+409 |                 "Generate an English language named entity - and a english native speaker audio for the named entity"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+410 |             )
+    |
+
+E402 Module level import not at top of file
+  --> speechllm/speechllm_client.py:31:1
+   |
+31 | import json
    | ^^^^^^^^^^^
-25 | import re
+32 | import re
    |
 
 E402 Module level import not at top of file
-  --> speechllm/speechllm_client.py:25:1
+  --> speechllm/speechllm_client.py:32:1
    |
-24 | import json
-25 | import re
+31 | import json
+32 | import re
    | ^^^^^^^^^
    |
+
+E501 Line too long (89 > 88)
+  --> speechllm/speechllm_client.py:46:89
+   |
+45 | class SpeechLLMClient:
+46 |     """Client for interacting with AudioFlamingo-3 model via Hugging Face transformers"""
+   |                                                                                         ^
+47 |
+48 |     def __init__(
+   |
+
+E501 Line too long (93 > 88)
+  --> speechllm/speechllm_client.py:60:89
+   |
+59 |         Args:
+60 |             model_name: Model name to use for inference (default: nvidia/audio-flamingo-3-hf)
+   |                                                                                         ^^^^^
+61 |             secret: Secret for model access
+62 |             device: Device to run the model on ('cuda' or 'cpu'). Defaults to CUDA if available.
+   |
+
+E501 Line too long (96 > 88)
+  --> speechllm/speechllm_client.py:62:89
+   |
+60 |             model_name: Model name to use for inference (default: nvidia/audio-flamingo-3-hf)
+61 |             secret: Secret for model access
+62 |             device: Device to run the model on ('cuda' or 'cpu'). Defaults to CUDA if available.
+   |                                                                                         ^^^^^^^^
+63 |             dtype: Data type for inference. Defaults to torch.bfloat16 for CUDA, torch.float32 for CPU.
+64 |             config_path: Path to config.yaml file for SALMONN configuration
+   |
+
+E501 Line too long (103 > 88)
+  --> speechllm/speechllm_client.py:63:89
+   |
+61 |             secret: Secret for model access
+62 |             device: Device to run the model on ('cuda' or 'cpu'). Defaults to CUDA if available.
+63 |             dtype: Data type for inference. Defaults to torch.bfloat16 for CUDA, torch.float32 for CPU.
+   |                                                                                         ^^^^^^^^^^^^^^^
+64 |             config_path: Path to config.yaml file for SALMONN configuration
+65 |         """
+   |
+
+E501 Line too long (116 > 88)
+   --> speechllm/speechllm_client.py:237:89
+    |
+235 |             )
+236 |
+237 |         # Decode output - only decode the generated tokens, not the input tokens #return_format="transcription_only"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+238 |         decoded_outputs = self.processor.decode(
+239 |             generated_ids[:, inputs.input_ids.shape[1] :],
+    |
 
 F401 `camel.configs.NebiusConfig` imported but unused; consider using `importlib.util.find_spec` to test for availability
   --> speechllm/text_generator.py:18:31
@@ -79,66 +549,261 @@ F401 `camel.types.ModelType` imported but unused; consider using `importlib.util
    |
 help: Remove unused import: `camel.types.ModelType`
 
-E402 Module level import not at top of file
-  --> speechllm/wer_evaluator.py:17:1
+E501 Line too long (104 > 88)
+  --> speechllm/text_generator.py:67:89
    |
-15 | logger = logging.getLogger(__name__)
-16 |
-17 | import jiwer
-   | ^^^^^^^^^^^^
-18 | import Levenshtein
-19 | import numpy as np
-   |
-
-E402 Module level import not at top of file
-  --> speechllm/wer_evaluator.py:18:1
-   |
-17 | import jiwer
-18 | import Levenshtein
-   | ^^^^^^^^^^^^^^^^^^
-19 | import numpy as np
-20 | import yaml
+65 |         """Initialize Camel AI model"""
+66 |         try:
+67 |             # os.environ["ZHIPUAI_API_KEY"] = self.config.get('text_server', {}).get('api_key', 'EMPTY')
+   |                                                                                         ^^^^^^^^^^^^^^^^
+68 |             os.environ["OPENAI_API_KEY"] = self.config.get(
+69 |                 "text_server", {}
    |
 
-E402 Module level import not at top of file
-  --> speechllm/wer_evaluator.py:19:1
+E501 Line too long (93 > 88)
+  --> speechllm/text_generator.py:73:89
    |
-17 | import jiwer
-18 | import Levenshtein
-19 | import numpy as np
-   | ^^^^^^^^^^^^^^^^^^
-20 | import yaml
-   |
-
-E402 Module level import not at top of file
-  --> speechllm/wer_evaluator.py:20:1
-   |
-18 | import Levenshtein
-19 | import numpy as np
-20 | import yaml
-   | ^^^^^^^^^^^
-21 |
-22 | try:
+71 |             self.camel_model = ModelFactory.create(
+72 |                 model_platform=ModelPlatformType.VLLM,
+73 |                 model_type="openai/gpt-oss-20b",  #'mistralai/Ministral-3-14B-Instruct-2512',
+   |                                                                                         ^^^^^
+74 |                 url=self.config.get("text_server", {}).get(
+75 |                     "base_url", "http://localhost:8000/v1"
    |
 
-E402 Module level import not at top of file
-  --> speechllm/wer_evaluator.py:29:1
+E501 Line too long (104 > 88)
+   --> speechllm/text_generator.py:166:89
+    |
+164 |             return True
+165 |         logger.error(
+166 |             f"Language code {lang_code} did not match detected language code {lang.iso_code_639_1.name}"
+    |                                                                                         ^^^^^^^^^^^^^^^^
+167 |         )
+168 |         return False
+    |
+
+E501 Line too long (157 > 88)
+   --> speechllm/text_generator.py:203:89
+    |
+201 | …
+202 | …e not found
+203 | …num_sample} different text in {main_lang_name} that contains a named entity from {entity_lang_name}.
+    |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+204 | …
+205 | …
+    |
+
+E501 Line too long (98 > 88)
+   --> speechllm/text_generator.py:207:89
+    |
+205 |                 Requirements:
+206 |                 - The sentence should be in {main_lang_name} ({main_lang})
+207 |                 - It must contain a realistic named entity from {entity_lang_name} ({entity_lang})
+    |                                                                                         ^^^^^^^^^^
+208 |                 - The entity category is {category}
+209 |                 - The sentence should be contextually appropriate and natural
+    |
+
+E501 Line too long (125 > 88)
+   --> speechllm/text_generator.py:213:89
+    |
+212 |                 Example for English-Spanish PERSON:
+213 |                 "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+214 |                 named entity: Maria
+215 |                 language_2: Spanish
+    |
+
+E501 Line too long (106 > 88)
+   --> speechllm/text_generator.py:247:89
+    |
+245 |     ) -> None:
+246 |         """
+247 |         Generate text using randomly picked English entities from JSON file via Camel AI and save to file.
+    |                                                                                         ^^^^^^^^^^^^^^^^^^
+248 |
+249 |         Args:
+    |
+
+E501 Line too long (163 > 88)
+   --> speechllm/text_generator.py:299:89
+    |
+297 | …
+298 | …te not found
+299 | …{samples_per_combination} different text in {main_lang_name} that contains a named entity from English.
+    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+300 | …
+301 | …
+    |
+
+E501 Line too long (129 > 88)
+   --> speechllm/text_generator.py:308:89
+    |
+307 |                     Example for English-Spanish PERSON:
+308 |                     "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+309 |                     named entity: Maria
+310 |                     language_2: Spanish
+    |
+
+E501 Line too long (116 > 88)
+   --> speechllm/text_generator.py:351:89
+    |
+349 |     ) -> None:
+350 |         """
+351 |         Generate text using randomly picked English entities from JSON file via Camel AI in chunks and save to file.
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+352 |
+353 |         Args:
+    |
+
+E501 Line too long (111 > 88)
+   --> speechllm/text_generator.py:387:89
+    |
+385 |                 )
+386 |
+387 |                 # Create prompt with random English entities - changed it to remove bug for duplicate entities.
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^
+388 |                 random_entities = random.sample(labels, samples_per_combination)
+389 |                 num_chunks = (
+    |
+
+E501 Line too long (167 > 88)
+   --> speechllm/text_generator.py:411:89
+    |
+409 | …
+410 | …late not found
+411 | …f {samples_per_combination} different text in {main_lang_name} that contains a named entity from English.
+    |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+412 | …
+413 | …
+    |
+
+E501 Line too long (133 > 88)
+   --> speechllm/text_generator.py:420:89
+    |
+419 |                         Example for English-Spanish PERSON:
+420 |                         "My friend María works as a doctor in Barcelona. She is a nurse and would like to continue studying further."
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+421 |                         named entity: Maria
+422 |                         language_2: Spanish
+    |
+
+E501 Line too long (125 > 88)
+   --> speechllm/text_generator.py:456:89
+    |
+454 | …                             sample["text"], language_pair.main_lang
+455 | …                         )
+456 | …                     ):  # only add the entities that were requested, ignore the hallucinations for named entities
+    |                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+457 | …                         f.write(
+458 | …                             json.dumps(sample, ensure_ascii=False)
+    |
+
+E501 Line too long (117 > 88)
+   --> speechllm/text_generator.py:462:89
+    |
+460 |                                     )
+461 |                         logger.debug(
+462 |                             f"Chunk {chunk_idx + 1}/{num_chunks}: Appended {len(new_samples)} samples to {file_name}"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+463 |                         )
+    |
+
+E501 Line too long (91 > 88)
+   --> speechllm/text_generator.py:499:89
+    |
+497 |         logger.info(f"Entity categories: {len(self.entity_categories)}")
+498 |         logger.info(
+499 |             f"Total combinations: {len(self.language_pairs) * len(self.entity_categories)}"
+    |                                                                                         ^^^
+500 |         )
+501 |         logger.info(
+    |
+
+E501 Line too long (124 > 88)
+   --> speechllm/text_generator.py:502:89
+    |
+500 |         )
+501 |         logger.info(
+502 |             f"Total samples to generate: {len(self.language_pairs) * len(self.entity_categories) * samples_per_combination}"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+503 |         )
+    |
+
+E501 Line too long (115 > 88)
+   --> speechllm/text_generator.py:508:89
+    |
+506 |             for category in self.entity_categories:
+507 |                 logger.info(
+508 |                     f"Generating samples for {language_pair.main_lang}-{language_pair.entity_lang} with {category}"
+    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+509 |                 )
+510 |                 samples = self._generate_with_camel_ai(
+    |
+
+E501 Line too long (145 > 88)
+   --> speechllm/text_generator.py:530:89
+    |
+529 | …
+530 | … {len(self.language_pairs) * len(self.entity_categories) * samples_per_combination} requested"
+    |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+531 | …
+532 | …
+    |
+
+E501 Line too long (245 > 88)
+  --> speechllm/trial.ipynb:cell 5:8:89
    |
-27 |     LINGUA_AVAILABLE = False
-28 |
-29 | from speechllm.logger import get_logger
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-30 | from speechllm.speechllm_client import SpeechLLMClient
+ 6 | …
+ 7 | …
+ 8 | … Swiss accent and a contained but clearly annoyed tone. The voice should sound tense, more strongly emphasized and slightly faster, without becoming aggressive.",
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ 9 | …
+10 | …
    |
 
-E402 Module level import not at top of file
-  --> speechllm/wer_evaluator.py:30:1
+E501 Line too long (92 > 88)
+  --> tests/test_inference_engine.py:50:89
    |
-29 | from speechllm.logger import get_logger
-30 | from speechllm.speechllm_client import SpeechLLMClient
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-31 |
-32 | # Initialize logger
+48 |             "evaluation": {
+49 |                 "context_prompts": {
+50 |                     "default": "Transcribe {language} audio with entities: {named_entities}"
+   |                                                                                         ^^^^
+51 |                 }
+52 |             }
    |
 
-Found 14 errors.
+E501 Line too long (92 > 88)
+   --> tests/test_inference_engine.py:318:89
+    |
+316 |             "evaluation": {
+317 |                 "context_prompts": {
+318 |                     "default": "Transcribe {language} audio with entities: {named_entities}"
+    |                                                                                         ^^^^
+319 |                 }
+320 |             }
+    |
+
+E501 Line too long (144 > 88)
+   --> tests/test_wer_evaluator.py:414:89
+    |
+412 | …
+413 | …
+414 | …ruth": "hello", "predicted": "hello", "wer": 0.0, "wer_measure": {}, "language_code": "en"}\n'
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+415 | …
+416 | …
+    |
+
+E501 Line too long (144 > 88)
+   --> tests/test_wer_evaluator.py:418:89
+    |
+416 | …
+417 | …
+418 | …ruth": "world", "predicted": "world", "wer": 0.0, "wer_measure": {}, "language_code": "en"}\n'
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+419 | …
+    |
+
+Found 77 errors.

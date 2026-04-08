@@ -169,9 +169,7 @@ class QwenClient:
             raise
 
     @backoff.on_exception(backoff.expo, Exception, max_tries=3)
-    def generate_audio_from_text(
-        self, text: str, output_format: str = "wav"
-    ) -> bytes:
+    def generate_audio_from_text(self, text: str, output_format: str = "wav") -> bytes:
         """Generate audio from text using Qwen3-Omni"""
         try:
             # Sampling parameters for Thinker stage (text generation)
@@ -225,9 +223,7 @@ class QwenClient:
 
             # Extract audio data from response
             if response.choices[0].message.audio:
-                audio_data = base64.b64decode(
-                    response.choices[0].message.audio.data
-                )
+                audio_data = base64.b64decode(response.choices[0].message.audio.data)
                 return audio_data
             else:
                 raise ValueError("No audio data in response")
@@ -305,15 +301,11 @@ class QwenClient:
             # Extract audio data if available
             # Check if there's a second choice for audio (common in multi-modal responses)
             if len(response.choices) > 1 and response.choices[1].message.audio:
-                audio_data = base64.b64decode(
-                    response.choices[1].message.audio.data
-                )
+                audio_data = base64.b64decode(response.choices[1].message.audio.data)
                 result["audio"] = audio_data
             # Also check the first choice for audio data
             elif response.choices[0].message.audio:
-                audio_data = base64.b64decode(
-                    response.choices[0].message.audio.data
-                )
+                audio_data = base64.b64decode(response.choices[0].message.audio.data)
                 result["audio"] = audio_data
 
             # Save audio to file if audio data was generated

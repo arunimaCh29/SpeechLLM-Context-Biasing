@@ -3,8 +3,10 @@ WER Evaluator for SpeechLLM
 
 This module provides functionality to calculate Word Error Rate (WER) by
 transcribing audio samples using SpeechLLM and comparing them with ground truth text.
+It supports parallel evaluation across languages and per-language output.
 """
 
+import json
 import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -12,11 +14,13 @@ from typing import Any, Dict, List, Optional
 import jiwer
 import Levenshtein
 import numpy as np
-import yaml
-from pydantic import BaseModel
+import ray
 
+from speechllm.config.config_loader import Config, load_config
+from speechllm.evaluation.jsonl_dataset import JSONLDataset
 from speechllm.logger import get_logger
-from speechllm.speechllm_client import AudioTranscription, SpeechLLMClient
+from speechllm.schema.schemas import EvaluationResult, NEWERResult
+from speechllm.speechllm_client import SpeechLLMClient
 
 logger = get_logger(__name__, "wer_evaluator.log")
 
@@ -30,43 +34,51 @@ WER_TRANSFORM = jiwer.Compose(
 )
 
 
-class NEWERResult(BaseModel):
-    """Named Entity WER result with word and character level metrics."""
+# still processing in seq inside single language
+@ray.remote
+def _evaluate_language_remote(
+    lang: str,
+    samples: List[Dict],
+    max_samples: Optional[int] = None,
+    output_dir: Optional[str] = None,
+) -> tuple:
+    """
+    Ray remote function to evaluate samples for a single language.
 
-    # Word-level
-    word_wer: float = 1.0
-    word_ins: int = 0
-    word_del: int = 0
-    word_sub: int = 0
-    word_hits: int = 0
-    ref_words: int = 0
+    Args:
+        lang: Language code
+        samples: List of sample dictionaries
+        max_samples: Maximum samples to process
+        output_dir: Output directory for results
 
-    # Character-level
-    char_er: float = 1.0
-    char_ins: int = 0
-    char_del: int = 0
-    char_sub: int = 0
-    ref_chars: int = 0
+    Returns:
+        Tuple of (language_code, list of EvaluationResult)
+    """
+    # Create a local evaluator instance
+    evaluator = WEREvaluator()
 
-    # Match info
-    exact_match: bool = False
-    matched_span: str = ""
+    logger.info(f"Evaluating {len(samples)} samples for language: {lang}")
+    lang_results = []
 
+    # Limit samples if specified
+    samples_to_process = samples[:max_samples] if max_samples else samples
 
-class EvaluationResult(BaseModel):
-    """WER evaluation result for a single sample."""
+    for i, sample in enumerate(samples_to_process):
+        result = evaluator.evaluate_sample(sample)
+        lang_results.append(result)
 
-    sample_id: str
-    ground_truth: str
-    predicted: str
-    wer: float
-    wer_measure: dict
-    language_code: str
-    predicted_op: Optional[AudioTranscription] = None
-    audio_path: Optional[str] = None
-    audio_duration_ms: Optional[float] = None
-    named_entity: Optional[str] = None
-    ne_wer: Optional[NEWERResult] = None
+        if (i + 1) % 10 == 0:
+            logger.info(
+                f"  {lang}: {i + 1}/{len(samples_to_process)} - WER: {result.wer:.4f}"
+            )
+
+    # Save results for this language if output_dir provided
+    if output_dir:
+        output_file = os.path.join(output_dir, f"results_{lang}.jsonl")
+        save_results_to_json(lang_results, output_file)
+        logger.info(f"Saved {len(lang_results)} results to {output_file}")
+
+    return lang, lang_results
 
 
 class NEWERAggregator:
@@ -125,12 +137,8 @@ class NEWERAggregator:
         return {
             "total_entities": self.total,
             "exact_matches": self.exact_matches,
-            "exact_match_rate": self.exact_matches / self.total
-            if self.total
-            else 0.0,
-            "agg_word_wer": word_errors / self.ref_words
-            if self.ref_words
-            else 0.0,
+            "exact_match_rate": self.exact_matches / self.total if self.total else 0.0,
+            "agg_word_wer": word_errors / self.ref_words if self.ref_words else 0.0,
             "avg_word_wer": float(np.mean([r.word_wer for r in self.results]))
             if self.results
             else 0.0,
@@ -138,9 +146,7 @@ class NEWERAggregator:
             "word_del": self.word_del,
             "word_sub": self.word_sub,
             "ref_words": self.ref_words,
-            "agg_char_er": char_errors / self.ref_chars
-            if self.ref_chars
-            else 0.0,
+            "agg_char_er": char_errors / self.ref_chars if self.ref_chars else 0.0,
             "avg_char_er": float(np.mean([r.char_er for r in self.results]))
             if self.results
             else 0.0,
@@ -154,32 +160,29 @@ class NEWERAggregator:
 class WEREvaluator:
     """Evaluator for calculating WER on audio datasets."""
 
-    LANG_NAMES = {
-        "en": "English",
-        "es": "Spanish",
-        "fr": "French",
-        "de": "German",
-        "it": "Italian",
-    }
-
     def __init__(
-        self, client: SpeechLLMClient, config_path: str = "config.yaml"
+        self,
+        config_path: str = "config.yaml",
+        use_camel: bool = False,
+        camel_model_config: Optional[Dict] = None,
+        client: Optional[SpeechLLMClient]= None,
     ):
         self.client = client
         self.config = self._load_config(config_path)
         self.ne_aggregator = NEWERAggregator()
+        self.use_camel = use_camel
+        self.camel_model_config = camel_model_config or {}
 
-    def _load_config(self, path: str) -> Dict:
-        """Load configuration from YAML file."""
+    def _load_config(self, config_path: str) -> Config:
+        """Load configuration using Config class."""
         try:
-            with open(path, "r", encoding="utf-8") as f:
-                return yaml.safe_load(f) or {}
-        except FileNotFoundError:
-            logger.warning(f"Config file not found: {path}")
-            return {}
+            config = load_config(config_path)
+            logger.info(f"Loaded config from {config_path}")
+            return config
+
         except Exception as e:
             logger.error(f"Error loading config: {e}")
-            return {}
+            return Config({})
 
     def calculate_wer(self, reference: str, hypothesis: str) -> Dict:
         """Calculate WER using jiwer."""
@@ -187,9 +190,7 @@ class WEREvaluator:
             WER_TRANSFORM(reference), WER_TRANSFORM(hypothesis)
         )
 
-    def calculate_ne_wer(
-        self, entity: str, prediction: str
-    ) -> Optional[NEWERResult]:
+    def calculate_ne_wer(self, entity: str, prediction: str) -> Optional[NEWERResult]:
         """Calculate NE-WER with word and character level metrics."""
         ref = WER_TRANSFORM(entity)
         pred = WER_TRANSFORM(prediction)
@@ -299,20 +300,19 @@ class WEREvaluator:
         try:
             # Build prompt
             prompts_cfg = self.config.get("evaluation", {})
+            language_names = self.config.languages.get("language_names", {})
             if use_context and context_entities:
                 prompt_template = prompts_cfg.get("context_prompts", {}).get(
                     "default", ""
                 )
                 prompt = prompt_template.format(
                     named_entities=context_entities,
-                    language=self.LANG_NAMES.get(lang_code, lang_code),
+                    language=language_names.get(lang_code, lang_code),
                 )
             else:
-                prompt_template = prompts_cfg.get("prompts", {}).get(
-                    "default", ""
-                )
+                prompt_template = prompts_cfg.get("prompts", {}).get("default", "")
                 prompt = prompt_template.format(
-                    language=self.LANG_NAMES.get(lang_code, lang_code)
+                    language=language_names.get(lang_code, lang_code)
                 )
 
             # Transcribe
@@ -379,11 +379,105 @@ class WEREvaluator:
                     context_entities=context_entities,
                 )
                 results.append(result)
-                logger.info(
-                    f"Sample {i + 1}/{n_samples}: WER = {result.wer:.4f}"
-                )
+                logger.info(f"Sample {i + 1}/{n_samples}: WER = {result.wer:.4f}")
 
         return results
+
+    def evaluate_jsonl(
+        self,
+        jsonl_path: str,
+        output_dir: str,
+        use_camel: bool = False,
+        max_samples: Optional[int] = None,
+        max_workers: int = 4,
+    ) -> Dict[str, List[EvaluationResult]]:
+        """
+        Evaluate samples from JSONL file, grouped by language.
+
+        Args:
+            jsonl_path: Path to the JSONL metadata file
+            output_dir: Directory to save results per language
+            use_camel: Whether to use Camel AI for transcription
+            max_samples: Maximum samples per language
+            max_workers: Number of parallel workers
+
+        Returns:
+            Dictionary mapping language code to list of EvaluationResult
+        """
+        # Create output directory
+        Path(output_dir).mkdir(parents=True, exist_ok=True)
+
+        # Load dataset
+        dataset = JSONLDataset(jsonl_path=jsonl_path)
+
+        # Group samples by language
+        samples_by_lang = dataset.get_samples_by_language()
+        logger.info(
+            f"Found {len(samples_by_lang)} languages: {list(samples_by_lang.keys())}"
+        )
+
+        # Process each language in parallel using Ray
+        results_by_lang: Dict[str, List[EvaluationResult]] = {}
+
+        # Initialize Ray if not already initialized
+        if not ray.is_initialized():
+            ray.init(num_cpus=max_workers, ignore_reinit_error=True)
+
+        # Submit Ray tasks for each language using module-level remote function
+        futures = {
+            _evaluate_language_remote.remote(
+                lang, samples, max_samples, output_dir
+            ): lang
+            for lang, samples in samples_by_lang.items()
+        }
+
+        # Collect results
+        for future in futures:
+            lang = futures[future]
+            try:
+                lang_code, lang_results = ray.get(future)
+                results_by_lang[lang_code] = lang_results
+                logger.info(
+                    f"Completed evaluation for {lang_code}: {len(lang_results)} samples"
+                )
+            except Exception as e:
+                logger.error(f"Error evaluating language {lang}: {e}")
+
+        # Save summary statistics
+        summary = get_statistics_by_language(results_by_lang)
+        summary_file = os.path.join(output_dir, "results_summary.json")
+        with open(summary_file, "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=2)
+        logger.info(f"Saved summary to {summary_file}")
+
+        return results_by_lang
+
+
+def get_statistics_by_language(
+    results_by_lang: Dict[str, List[EvaluationResult]],
+) -> Dict[str, Any]:
+    """
+    Calculate aggregate statistics grouped by language.
+
+    Args:
+        results_by_lang: Dictionary mapping language code to list of results
+
+    Returns:
+        Dictionary with per-language and overall statistics
+    """
+    overall_stats = {}
+
+    # Per-language statistics
+    for lang_code, lang_results in results_by_lang.items():
+        if lang_results:
+            overall_stats[lang_code] = get_statistics(lang_results)
+
+    # Overall statistics (all languages combined)
+    all_results = [r for results in results_by_lang.values() for r in results]
+    if all_results:
+        overall_stats["overall"] = get_statistics(all_results)
+
+    return overall_stats
 
 
 def get_statistics(results: List[EvaluationResult]) -> Dict[str, Any]:
@@ -425,9 +519,7 @@ def get_statistics(results: List[EvaluationResult]) -> Dict[str, Any]:
     return stats
 
 
-def save_results_to_json(
-    results: List[EvaluationResult], output_path: str
-) -> None:
+def save_results_to_json(results: List[EvaluationResult], output_path: str) -> None:
     """Save results to JSONL file."""
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
@@ -450,3 +542,52 @@ def load_results_from_json(input_path: str) -> List[EvaluationResult]:
                 logger.warning(f"Failed to parse line {line_num}: {e}")
     logger.info(f"Loaded {len(results)} results from: {input_path}")
     return results
+
+
+def print_evaluation_summary(summary: Dict[str, Any]) -> None:
+    """
+    Print evaluation summary in a formatted way.
+
+    Args:
+        summary: Dictionary containing per-language and overall statistics
+    """
+    logger.info("\n" + "=" * 70)
+    logger.info("EVALUATION SUMMARY")
+    logger.info("=" * 70)
+
+    # Print per-language results
+    for lang_code, stats in summary.items():
+        if lang_code == "overall":
+            continue
+
+        logger.info(f"\n--- {lang_code.upper()} ---")
+        if stats:
+            logger.info(f"  Samples:     {stats.get('sample_count', 0)}")
+            logger.info(f"  Avg WER:     {stats.get('avg_wer', 0):.4f}")
+            logger.info(f"  Median WER:  {stats.get('median_wer', 0):.4f}")
+            logger.info(f"  Min WER:     {stats.get('min_wer', 0):.4f}")
+            logger.info(f"  Max WER:     {stats.get('max_wer', 0):.4f}")
+
+            # NE-WER stats if available
+            if "ne_word_wer" in stats:
+                logger.info(f"  NE-WER:      {stats.get('ne_word_wer', 0):.4f}")
+                logger.info(f"  NE Exact:    {stats.get('ne_exact_matches', 0)}")
+
+    # Print overall results
+    if "overall" in summary:
+        stats = summary["overall"]
+        logger.info(f"\n{'=' * 70}")
+        logger.info("OVERALL")
+        logger.info("=" * 70)
+        logger.info(f"  Total Samples: {stats.get('sample_count', 0)}")
+        logger.info(f"  Avg WER:       {stats.get('avg_wer', 0):.4f}")
+        logger.info(f"  Median WER:    {stats.get('median_wer', 0):.4f}")
+        logger.info(f"  Min WER:       {stats.get('min_wer', 0):.4f}")
+        logger.info(f"  Max WER:       {stats.get('max_wer', 0):.4f}")
+
+        # NE-WER stats if available
+        if "ne_word_wer" in stats:
+            logger.info(f"  NE-WER:        {stats.get('ne_word_wer', 0):.4f}")
+            logger.info(f"  NE Exact:      {stats.get('ne_exact_matches', 0)}")
+
+    logger.info("\n" + "=" * 70)

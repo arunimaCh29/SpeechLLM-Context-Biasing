@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 
+# Old evaluation flow- coupled speechllm client ad evaluation - need to revisit
 
 import argparse
 import json
 import sys
 from pathlib import Path
 
-from speechllm.wer_ne import (
+from speechllm.evaluation.wer_ne import (
     WEREvaluator,
     get_statistics,
+    get_statistics_by_language,
     load_results_from_json,
+    print_evaluation_summary,
     save_results_to_json,
 )
 
@@ -17,8 +20,8 @@ from speechllm.wer_ne import (
 script_dir = Path(__file__).parent
 sys.path.insert(0, str(script_dir))
 
-from speechllm.audio_dataset import AudioDataset
 from speechllm.logger import get_logger
+from speechllm.milestone1.audio_dataset import AudioDataset
 from speechllm.speechllm_client import SpeechLLMClient
 
 # Initialize logger
@@ -77,6 +80,41 @@ def parse_args() -> argparse.Namespace:
         help="Only calculate stats for the inference output generated, need to provide result_file for the calculation",
     )
 
+    # New arguments for JSONL-based evaluation
+    parser.add_argument(
+        "--input_jsonl",
+        type=str,
+        default=None,
+        help="Path to input JSONL metadata file (for new parallel evaluation)",
+    )
+
+    parser.add_argument(
+        "--output_dir",
+        type=str,
+        default=None,
+        help="Output directory for results (for new parallel evaluation)",
+    )
+
+    parser.add_argument(
+        "--use_camel",
+        action="store_true",
+        help="Use Camel AI for structured output",
+    )
+
+    parser.add_argument(
+        "--max_samples",
+        type=int,
+        default=None,
+        help="Maximum samples per language",
+    )
+
+    parser.add_argument(
+        "--max_workers",
+        type=int,
+        default=4,
+        help="Number of parallel workers (default: 4)",
+    )
+
     return parser.parse_args()
 
 
@@ -104,10 +142,7 @@ def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> set:
                     named_entity = result.get("named_entity")
                     named_entity_wer = result.get("ne_wer")
 
-                    if (
-                        named_entity is not None
-                        and named_entity_wer is not None
-                    ):
+                    if named_entity is not None and named_entity_wer is not None:
                         if named_entity_wer.get("char_er") > threshold:
                             high_nwer_entities.add(named_entity)
                 except json.JSONDecodeError as e:
@@ -120,9 +155,7 @@ def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> set:
         logger.error(f"Error reading result file: {e}")
         return set()
 
-    logger.info(
-        f"Found {len(high_nwer_entities)} entities with NE-WER > {threshold}"
-    )
+    logger.info(f"Found {len(high_nwer_entities)} entities with NE-WER > {threshold}")
     return high_nwer_entities
 
 
@@ -132,13 +165,57 @@ def main():
 
     logger.info("Starting WER evaluation")
 
+    # Check if using new JSONL-based parallel evaluation
+    if args.input_jsonl and args.output_dir:
+        logger.info("Using new JSONL-based parallel evaluation")
+
+        # Initialize client
+        client = SpeechLLMClient(
+            model_name=args.model,
+            secret="secret.txt",
+            config_path="../config.yaml",
+            use_camel=args.use_camel,
+        )
+
+        # Initialize evaluator
+        evaluator = WEREvaluator(
+            client=client,
+            config_path=args.config,
+            use_camel=args.use_camel,
+        )
+
+        # Run evaluation
+        results_by_lang = evaluator.evaluate_jsonl(
+            jsonl_path=args.input_jsonl,
+            output_dir=args.output_dir,
+            use_camel=args.use_camel,
+            max_samples=args.max_samples,
+            max_workers=args.max_workers,
+        )
+
+        # Print summary
+        summary = get_statistics_by_language(results_by_lang)
+        print_evaluation_summary(summary)
+
+        logger.info(f"Results saved to: {args.output_dir}")
+        return
+
     if args.stats_eval:
         if args.result_file:
             results = load_results_from_json(args.result_file)
+            stats = get_statistics(results)
+            op = args.stats_output
+            Path(op).parent.mkdir(parents=True, exist_ok=True)
+            with open(op, "w", encoding="utf-8") as f:
+                logger.debug(stats)
+                f.write(json.dumps(stats, ensure_ascii=False) + "\n")
+            logger.info(f"Stat results saved to: {op}")
+            return
         else:
-            logger.debug(
+            logger.error(
                 "Result file not provided, use option --result_file to provide the generated output"
             )
+            sys.exit(1)
 
     else:
         dataset = AudioDataset(config_path=args.config, generate_audio=False)
