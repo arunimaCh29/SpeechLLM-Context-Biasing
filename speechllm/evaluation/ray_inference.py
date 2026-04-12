@@ -148,6 +148,11 @@ class RayInferenceEngine:
         self._actors: ActorPool = None
         self.context_entities = context_entities
 
+        # Load config for timeout and max_tasks settings
+        self.config = load_config(config_path)
+        self.timeout_s = self.config.get("speechllm", {}).get("timeout_s", 60)
+        self.max_tasks_per_actor = self.config.get("speechllm", {}).get("max_tasks_per_actor", 50)
+
         # Initialize Ray if not already initialized
         if not ray.is_initialized():
             ray.init(
@@ -197,7 +202,7 @@ class RayInferenceEngine:
         samples: Optional[List[Dict[str, Any]]] = None,
         language_codes: Optional[List[str]] = None,
         max_samples: Optional[int] = None,
-        batch_size: int = 8,  # kept for compatibility
+        batch_size: int = 8,
         progress_callback: Optional[callable] = None,
     ) -> List[Dict[str, Any]]:
 
@@ -219,8 +224,8 @@ class RayInferenceEngine:
         if not samples:
             return []
 
-        TIMEOUT_S = 60
-        MAX_TASKS_PER_ACTOR = 50
+        TIMEOUT_S = self.timeout_s
+        MAX_TASKS_PER_ACTOR = self.max_tasks_per_actor
 
         actors = [
             TranscriptionActor.remote(

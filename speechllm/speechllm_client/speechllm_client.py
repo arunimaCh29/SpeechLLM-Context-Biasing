@@ -140,7 +140,7 @@ class SpeechLLMClient:
             logger.debug('message built with audio URL')
             
             # Use OpenAI SDK for transcription with guided JSON
-            response = self.client.chat.completions.parse(
+            response = self.client.chat.completions.create(
                 # Some models (like granite-speech) require a different API model name
                 # Define constants at class level for maintainability
                 model=self._get_api_model_name(),
@@ -148,18 +148,24 @@ class SpeechLLMClient:
                 temperature=self.temperature,
                 max_tokens=self.max_tokens,
                 top_p=self.top_p,
-                response_format= AudioTranscription,
+                response_format= {
+                        "type": "json_schema",
+                        "json_schema": {
+                            "name": "AudioTranscription description",
+                            "schema": AudioTranscription.model_json_schema()
+                        },
+                    },
             )
             
             
             if response and response.choices:
-                raw_content = response.choices[0].message.parsed
+                raw_content = response.choices[0].message.content
                 logger.debug(f"Raw response content: {raw_content}")
                 
                 # Parse the JSON response into AudioTranscription
                 if raw_content:
                     try:
-                        return raw_content
+                        return AudioTranscription.model_validate_json(raw_content)
                     except json.JSONDecodeError:
                         # If not JSON, return as text
                         return AudioTranscription(text=response.choices[0].message.content, language="unknown")

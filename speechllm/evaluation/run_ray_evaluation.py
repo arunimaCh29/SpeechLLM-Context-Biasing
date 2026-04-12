@@ -33,6 +33,7 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
@@ -50,6 +51,72 @@ from speechllm.logger import get_logger
 logger = get_logger(__name__, "run_ray_evaluation.log")
 
 
+def get_timestamp() -> str:
+    """Get current timestamp in format YYYYMMDD_HHMMSS."""
+    return datetime.now().strftime("%Y%m%d_%H%M%S")
+
+
+def generate_output_filename(
+    output_dir: str, prefix: str, model_name: str, extension: str = "jsonl"
+) -> str:
+    """
+    Generate output filename with timestamp and model name.
+
+    Args:
+        output_dir: Output directory path
+        prefix: Filename prefix (e.g., 'transcriptions', 'evaluation_results')
+        model_name: Model name (will be sanitized for filesystem)
+        extension: File extension (default: jsonl)
+
+    Returns:
+        Full output file path
+    """
+    # Sanitize model name for filesystem (replace / and : with _)
+    sanitized_model = model_name.replace("/", "_").replace(":", "_")
+    timestamp = get_timestamp()
+    filename = f"{prefix}_{sanitized_model}_{timestamp}.{extension}"
+    return os.path.join(output_dir, filename)
+
+
+def get_input_files(input_path: str) -> list[str]:
+    """
+    Get list of input JSONL files from path (file or directory).
+
+    Args:
+        input_path: Path to input JSONL file or directory
+
+    Returns:
+        List of input file paths
+    """
+    if os.path.isfile(input_path):
+        return [input_path]
+    elif os.path.isdir(input_path):
+        jsonl_files = []
+        for filename in os.listdir(input_path):
+            if filename.endswith(".jsonl"):
+                jsonl_files.append(os.path.join(input_path, filename))
+        return sorted(jsonl_files)
+    else:
+        raise ValueError(f"Input path does not exist: {input_path}")
+
+
+def get_output_name_from_input(input_path: str) -> str:
+    """
+    Extract base name from input file path for generating output filenames.
+
+    Args:
+        input_path: Path to input file (e.g., /path/to/dataset.jsonl)
+
+    Returns:
+        Base name without extension (e.g., dataset)
+    """
+    basename = os.path.basename(input_path)
+    # Remove .jsonl extension
+    if basename.endswith(".jsonl"):
+        return basename[:-6]
+    return basename
+
+
 def parse_args() -> argparse.Namespace:
     """Parse command line arguments."""
     parser = argparse.ArgumentParser(
@@ -61,7 +128,7 @@ def parse_args() -> argparse.Namespace:
         "-i",
         type=str,
         required=True,
-        help="Path to input JSONL metadata file (for inference) or transcriptions (for evaluation)",
+        help="Path to input JSONL file or directory containing JSONL files (for inference) or transcriptions (for evaluation)",
     )
 
     parser.add_argument(
@@ -259,66 +326,107 @@ def main():
     # Create output directory
     os.makedirs(args.output_dir, exist_ok=True)
 
-    # Determine output files
-    transcription_file = args.transcription_file or os.path.join(
-        args.output_dir, "transcriptions.jsonl"
-    )
-    evaluation_file = args.evaluation_file or os.path.join(
-        args.output_dir, "evaluation_results.jsonl"
-    )
+    # Get list of input files (single file or all JSONL files in directory)
+    input_files = get_input_files(args.input)
+
+    if not input_files:
+        logger.error(f"No JSONL files found in: {args.input}")
+        return 1
 
     logger.info("=" * 60)
     logger.info("SpeechLLM Ray-based Evaluation")
     logger.info("=" * 60)
-    logger.info(f"Input: {args.input}")
+    logger.info(f"Input path: {args.input}")
+    logger.info(f"Input files: {len(input_files)} file(s)")
+    for f in input_files:
+        logger.info(f"  - {f}")
     logger.info(f"Output directory: {args.output_dir}")
     logger.info(f"Phase: {args.phase}")
+    logger.info(f"Model: {args.model}")
     logger.info(f"Num workers: {args.num_workers}")
     logger.info(f"Num GPUs: {args.num_gpus}")
     logger.info(f"Max samples: {args.max_samples}")
     logger.info("=" * 60)
 
+    total_inference = 0
+    total_evaluation = 0
+
     try:
-        if args.phase in ["inference", "both"]:
-            # Run inference
-            num_inference = run_inference(
-                input_path=args.input,
-                output_path=transcription_file,
-                config_path=args.config,
-                max_samples=args.max_samples,
-                num_workers=args.num_workers,
-                num_gpus=args.num_gpus,
-                batch_size=args.batch_size,
-            )
+        for input_file in input_files:
+            # Get base name from input file for output naming
+            base_name = get_output_name_from_input(input_file)
 
-            logger.info(f"Inference phase complete: {num_inference} samples")
-
-            # If running both phases, use transcription output as evaluation input
-            if args.phase == "both":
-                eval_input = transcription_file
+            # Generate output filenames with timestamp, model name, and input file name
+            if args.transcription_file:
+                transcription_file = args.transcription_file
             else:
-                logger.info("Inference only - skipping evaluation")
-                return 0
-        else:
-            # Evaluation only
-            eval_input = args.input
+                transcription_file = generate_output_filename(
+                    output_dir=args.output_dir,
+                    prefix=f"transcriptions_{base_name}",
+                    model_name=args.model,
+                    extension="jsonl"
+                )
 
-        if args.phase in ["evaluation", "both"]:
-            # Run evaluation
-            logger.debug('Evaluation started')
-            num_evaluation = run_evaluation(
-                input_path=eval_input,
-                output_path=evaluation_file,
-                max_samples=args.max_samples,
-                num_workers=args.num_workers,
-                batch_size=args.batch_size,
-            )
+            if args.evaluation_file:
+                evaluation_file = args.evaluation_file
+            else:
+                evaluation_file = generate_output_filename(
+                    output_dir=args.output_dir,
+                    prefix=f"evaluation_results_{base_name}",
+                    model_name=args.model,
+                    extension="jsonl"
+                )
 
-            logger.info(f"Evaluation phase complete: {num_evaluation} samples")
-            logger.info(f"Results saved to: {evaluation_file}")
+            logger.info("-" * 40)
+            logger.info(f"Processing: {input_file}")
+            logger.info(f"Transcription file: {transcription_file}")
+            logger.info(f"Evaluation file: {evaluation_file}")
+            logger.info("-" * 40)
+
+            if args.phase in ["inference", "both"]:
+                # Run inference
+                num_inference = run_inference(
+                    input_path=input_file,
+                    output_path=transcription_file,
+                    config_path=args.config,
+                    max_samples=args.max_samples,
+                    num_workers=args.num_workers,
+                    num_gpus=args.num_gpus,
+                    batch_size=args.batch_size,
+                )
+
+                total_inference += num_inference
+                logger.info(f"Inference complete: {num_inference} samples")
+
+                # If running both phases, use transcription output as evaluation input
+                if args.phase == "both":
+                    eval_input = transcription_file
+                else:
+                    logger.info("Inference only - skipping evaluation")
+                    continue
+            else:
+                # Evaluation only
+                eval_input = input_file
+
+            if args.phase in ["evaluation", "both"]:
+                # Run evaluation
+                logger.debug('Evaluation started')
+                num_evaluation = run_evaluation(
+                    input_path=eval_input,
+                    output_path=evaluation_file,
+                    max_samples=args.max_samples,
+                    num_workers=args.num_workers,
+                    batch_size=args.batch_size,
+                )
+
+                total_evaluation += num_evaluation
+                logger.info(f"Evaluation complete: {num_evaluation} samples")
+                logger.info(f"Results saved to: {evaluation_file}")
 
         logger.info("=" * 60)
-        logger.info("All phases complete!")
+        logger.info(f"All phases complete!")
+        logger.info(f"Total inference: {total_inference} samples")
+        logger.info(f"Total evaluation: {total_evaluation} samples")
         logger.info("=" * 60)
 
         return 0

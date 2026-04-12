@@ -16,7 +16,7 @@ models:
     top_p: 0.95
   judge:
     name: "MiniMaxAI/MiniMax-M2.5"
-    temperature: 0.5
+    temperature: 0.8
     max_tokens: 128000
     top_p: 0.9
 
@@ -31,15 +31,17 @@ tts_server:
   reference_audio: null
   ref_text: null
   x_vector_only: false
-  instructions: null
+  instructions: "Generate the audio of the text provided with named entity {entity} pronounced as {phoneme}"
 
 speechllm:
   api_key: EMPTY
   base_url: http://10.116.25.40:32110/v1
-  model: ibm-granite/granite-speech-3.3-8b
+  model:  mistralai/Voxtral-Mini-3B-2507 #nvidia/audio-flamingo-3-hf #ibm-granite/granite-speech-3.3-8b
   temperature: 1.0
   max_tokens: 4168
   top_p: 0.8
+  timeout_s: 60
+  max_tasks_per_actor: 50
 
 
 audio:
@@ -93,12 +95,14 @@ entity_types:
     PERSONS: "PERSON"
 
 
+
+
 personas:
   # Map entity types to seed roles for persona selection
   entity_type_mapping:
     PERSON: "travel vlogger"
-    LOCATION: "journalist"
-    ORGANIZATION: "journalist"
+    LOC: "journalist"
+    ORG: "journalist"
     DISEASE: "doctor"
     GENE: "gene researcher"
     CHEMICAL: "chemist"
@@ -211,7 +215,7 @@ prompts:
     **{persona_name}** — {persona_description}
 
     Your task:
-    - Write exactly ONE sentence in **{target_language}** that naturally
+    - Write few sentences in **{target_language}** that naturally
 
       contains the English named entity **"{entity}"** (type: {entity_type}).
     - The entity must appear EXACTLY as given — do NOT translate it.
@@ -219,32 +223,32 @@ prompts:
     - The sentence must be contextually relevant to the entity type and
 
       your persona.
-    - The sentence should be between 15 and 40 words.
+    - The sentence should be between 30 and 200 words.
 
     You MUST respond with a JSON object matching the required schema:
     **{schema}**
     Think step by step in the generation_reasoning field.
 
   generator_user: >
-    Write one sentence in {target_language} containing the entity
+    Write few sentences in {target_language} containing the entity
     "{entity}" (type: {entity_type}). The entity must appear verbatim
     in the {target_language} text.
 
   critic_system: >
     You are a meticulous multilingual quality-assurance judge.
 
-    You will receive a named entity (English), its type, and a sentence
+    You will receive a named entity (English), its type, and few sentences
     that should contain that entity in {target_language}.
 
-    Evaluate the sentence thoroughly. Think step by step in the
+    Evaluate the sentences thoroughly. Think step by step in the
     chain_of_thought field. Be strict and fair.
 
     Check the following:
     1. Is the entity genuinely English?
     2. Does the entity appear in the text exactly as given?
-    3. Is the sentence grammatically correct in {target_language}?
-    4. Is the sentence contextually relevant to the entity type?
-    5. How fluent and natural does the sentence sound?
+    3. Are the sentences grammatically correct in {target_language}?
+    4. Are the sentences contextually relevant to the entity type?
+    5. How fluent and natural do the sentences sound?
     6. What specific improvements could be made?
 
     You MUST respond with a JSON object matching the required schema:
@@ -253,7 +257,7 @@ prompts:
   critic_user: >
     Entity: "{entity}" (type: {entity_type})
     Target language: {target_language}
-    Sentence to evaluate: "{sentence}"
+    Sentences to evaluate: "{sentence}"
 
   refiner_system: >
     You are a multilingual text editor. You refine sentences based on
@@ -287,10 +291,10 @@ prompts:
 
 pipeline:
   max_agent_iterations: 3
-  min_acceptable_score: 6
+  min_acceptable_score: 8
   retry_on_low_score: true
   max_retries: 2
-  batch_size: 10
+  batch_size: 16
   enable_caching: true
   skip_existing_audio: true
 
@@ -348,9 +352,9 @@ entity_types:
 
 ray:
   enabled: true
-  num_cpus: 8
-  num_workers: 4
-  max_concurrent_tasks: 20
+  num_cpus: 32
+  num_workers: 16
+  max_concurrent_tasks: 48
 
 
 logging:
