@@ -13,7 +13,6 @@ from .jsonl_dataset import (
 )
 from .ray_evaluation import (
     RayEvaluationEngine,
-    calculate_and_save_statistics,
     evaluate_sample_remote,
 )
 
@@ -29,7 +28,6 @@ from .wer_ne import (
     NEWERResult,
     WEREvaluator,
     get_statistics,
-    get_statistics_by_language,
     load_results_from_json,
     print_evaluation_summary,
     save_results_to_json,
@@ -42,7 +40,6 @@ __all__ = [
     "NEWERResult",
     "NEWERAggregator",
     "get_statistics",
-    "get_statistics_by_language",
     "save_results_to_json",
     "load_results_from_json",
     "print_evaluation_summary",
@@ -61,5 +58,4 @@ __all__ = [
     "write_evaluation_results_to_jsonl",
     "load_transcriptions_from_jsonl",
     "aggregate_results",
-    "calculate_and_save_statistics",
 ]

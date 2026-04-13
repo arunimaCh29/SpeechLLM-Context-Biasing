@@ -16,12 +16,12 @@ import yaml
 from pydantic import BaseModel
 
 from speechllm.logger import get_logger
-from speechllm.speechllm_client.speechllm_client import (
+from speechllm.milestone1.speechllm_client import (
     AudioTranscription,
     SpeechLLMClient,
 )
 
-logger = get_logger(__name__, "wer_evaluator.log")
+logger = get_logger(__name__, "wer_evaluator_m.log")
 
 WER_TRANSFORM = jiwer.Compose(
     [

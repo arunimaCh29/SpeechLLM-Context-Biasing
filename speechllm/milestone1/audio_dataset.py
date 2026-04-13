@@ -15,13 +15,13 @@ from typing import Dict, List, Optional
 import yaml
 from datasets import Dataset, Features, Value
 
-from speechllm.data_gen.audio_generator import AudioGenerator
-from speechllm.data_gen.language_pair import LanguagePair
-from speechllm.data_gen.text_sample import TextSample
+from speechllm.milestone1.audio_generator import AudioGenerator
+from speechllm.milestone1.language_pair import LanguagePair
+from speechllm.milestone1.text_sample import TextSample
 from speechllm.logger import get_logger
 
 # Initialize logger
-logger = get_logger(__name__, "audio_dataset.log")
+logger = get_logger(__name__, "audio_dataset_m.log")
 
 
 @dataclass
@@ -56,6 +56,7 @@ class AudioDataset:
         config_path: str = "config.yaml",
         generate_audio: bool = False,
         language_code: Optional[str] = None,
+        generated_data_path: Optional[str] = None,
     ):
         self.config = self._load_config(config_path)
         self.generate_audio_flag = generate_audio
@@ -66,6 +67,9 @@ class AudioDataset:
         self.text_data_path = os.path.join(data_folder_path, "text")
         self.audio_data_path = os.path.join(data_folder_path, "audio")
         self.metadata_data_path = os.path.join(data_folder_path, "metadata")
+
+        # Support custom generated data path (e.g., data_persona/generated)
+        self.generated_data_path = generated_data_path
 
         # Initialize audio generator with audio output directory
         self.audio_generator = AudioGenerator(
@@ -78,6 +82,9 @@ class AudioDataset:
         # Generate audio if requested
         if generate_audio:
             self._process_all_files()
+        elif self.generated_data_path:
+            # Load from generated JSONL files
+            self.load_from_generated()
         else:
             # Load metadata from files
             self.load_metadata_from_files()
@@ -450,6 +457,90 @@ class AudioDataset:
                 continue
 
         logger.info(f"Loaded metadata for {len(self.samples)} total samples")
+
+    def load_from_generated(self) -> None:
+        """Load samples from generated JSONL files (e.g., data_persona/generated).
+        
+        This method reads from the generated_data_path directory which contains
+        JSONL files with the SampleMetadata structure.
+        """
+        if not self.generated_data_path:
+            logger.warning("No generated_data_path specified")
+            return
+
+        generated_dir = Path(self.generated_data_path)
+
+        if not generated_dir.exists():
+            logger.warning(f"Generated data path not found: {self.generated_data_path}")
+            return
+
+        # Get all JSONL files in the generated folder
+        jsonl_files = list(generated_dir.glob("*.jsonl"))
+
+        if not jsonl_files:
+            logger.warning(f"No JSONL files found in {self.generated_data_path}")
+            return
+
+        logger.info(f"Found {len(jsonl_files)} JSONL file(s) to load from {self.generated_data_path}")
+
+        for jsonl_file in jsonl_files:
+            try:
+                # Extract language pair code from filename
+                # Format: de_en_dataset_run_20260410_195523.jsonl
+                language_pair_code = self._extract_language_pair_code(jsonl_file)
+
+                # Skip if language_code is specified and doesn't match
+                if self.language_code and language_pair_code != self.language_code:
+                    logger.info(
+                        f"Skipping file {jsonl_file.name} - language pair {language_pair_code} does not match {self.language_code}"
+                    )
+                    continue
+
+                logger.info(f"Loading samples from {jsonl_file.name}")
+
+                with open(jsonl_file, "r", encoding="utf-8") as f:
+                    for line_num, line in enumerate(f, 1):
+                        line = line.strip()
+                        if not line:
+                            continue
+
+                        try:
+                            data = json.loads(line)
+
+                            # Create AudioSample from generated data
+                            # The generated JSONL has SampleMetadata structure
+                            audio_sample = AudioSample(
+                                text=data.get("text", ""),
+                                named_entity=data.get("named_entity", ""),
+                                entity_category=data.get("entity_category", ""),
+                                language_1=data.get("language_1", ""),
+                                language_2=data.get("language_2", "en"),
+                                full_text_audio_path=data.get("full_text_audio_path", ""),
+                                named_entity_audio_path=data.get("named_entity_audio_path", ""),
+                                sample_id=data.get("sample_id"),
+                            )
+
+                            # Add to flat samples list
+                            self.samples.append(audio_sample)
+
+                        except json.JSONDecodeError as e:
+                            logger.warning(
+                                f"Line {line_num} in {jsonl_file.name} is not valid JSON: {e}"
+                            )
+                            continue
+                        except Exception as e:
+                            logger.error(
+                                f"Error loading line {line_num} in {jsonl_file.name}: {e}"
+                            )
+                            continue
+
+                logger.info(f"Loaded samples from {jsonl_file.name}")
+
+            except Exception as e:
+                logger.error(f"Error loading generated file {jsonl_file.name}: {e}")
+                continue
+
+        logger.info(f"Loaded {len(self.samples)} total samples from generated data")
 
     def _extract_language_pair_code(self, jsonl_file: Path) -> str:
         """Extract language pair code from filename.

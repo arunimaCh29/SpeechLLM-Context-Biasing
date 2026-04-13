@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from speechllm.evaluation.wer_ne import (
+from speechllm.milestone1.wer_ne import (
     WEREvaluator,
     get_statistics,
     load_results_from_json,
@@ -17,13 +17,13 @@ from speechllm.evaluation.wer_ne import (
 script_dir = Path(__file__).parent
 sys.path.insert(0, str(script_dir))
 
-from speechllm.audio_dataset import AudioDataset
+from speechllm.milestone1.audio_dataset import AudioDataset
 
 from speechllm.logger import get_logger
-from speechllm.speechllm_client.speechllm_client import SpeechLLMClient
+from speechllm.milestone1.speechllm_client import SpeechLLMClient
 
 # Initialize logger
-logger = get_logger(__name__, "evaluation.log")
+logger = get_logger(__name__, "evaluation_m.log")
 
 
 def parse_args() -> argparse.Namespace:
@@ -76,6 +76,12 @@ def parse_args() -> argparse.Namespace:
         "--stats_eval",
         action="store_true",
         help="Only calculate stats for the inference output generated, need to provide result_file for the calculation",
+    )
+    parser.add_argument(
+        "--generated_data",
+        type=str,
+        default=None,
+        help="Path to generated JSONL files folder (e.g., data_persona/generated)",
     )
 
     return parser.parse_args()
@@ -137,11 +143,15 @@ def main():
             )
 
     else:
-        dataset = AudioDataset(config_path=args.config, generate_audio=False)
+        dataset = AudioDataset(
+            config_path=args.config,
+            generate_audio=False,
+            generated_data_path=args.generated_data,
+        )
         client = SpeechLLMClient(
             model_name=args.model,
-            secret="secret.txt",
-            config_path="../config.yaml",
+            secret="secrets/hf_token.txt",
+            config_path="../../config.yaml",
         )
         evaluator = WEREvaluator(client=client, config_path=args.config)
 
@@ -172,7 +182,7 @@ def main():
                 )
                 sys.exit(1)
         else:
-            results = evaluator.evaluate_dataset(dataset, max_samples=2)
+            results = evaluator.evaluate_dataset(dataset)#, max_samples=2)
 
         # Save results
         save_results_to_json(results=results, output_path=args.output)

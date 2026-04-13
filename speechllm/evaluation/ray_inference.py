@@ -53,9 +53,10 @@ class TranscriptionActor:
             "context_prompts", {}
         )
         self.use_context = self.config.get("evaluation", {}).get("use_context", False)
+        self.phoneme_prompt = self.config.get("evaluation", {}).get("phoneme_prompt", False)
         self.context_entities = context_entities
         logger.info(
-            f"TranscriptionActor initialized"
+            f"TranscriptionActor initialized (use_context={self.use_context}, phoneme_prompt={self.phoneme_prompt})"
         )
 
     def transcribe(self, sample: Dict[str, Any]) -> Dict[str, Any]:
@@ -70,7 +71,7 @@ class TranscriptionActor:
         """
         sample_id = sample.get("sample_id", "unknown")
         audio_path = sample.get("full_text_audio_path", "")
-        language_code = sample.get("language_code", "en")
+        language_code = sample.get("language_1", "en")
 
         sample.setdefault("predicted", "")
         sample.setdefault("predicted_language", "unknown")
@@ -84,15 +85,24 @@ class TranscriptionActor:
 
         try:
             if self.use_context and self.context_entities:
-                prompt_template = self.context_prompts.get(
-                    "default", self.default_prompt
-                )
+                if self.phoneme_prompt:
+                    # Use the with_phoneme template that expects named_entities_phoneme
+                    prompt_template = self.context_prompts.get(
+                        "with_phoneme", self.context_prompts.get("default", self.default_prompt)
+                    )
+      
+                else:
+                    # Use the default context prompt
+                    prompt_template = self.context_prompts.get(
+                        "default", self.default_prompt
+                    )
                 prompt = prompt_template.format(
                     named_entities=self.context_entities,
                     language=language_code,
+                    schema=AudioTranscription.model_json_schema()
                 )
             else:
-                prompt = self.default_prompt.format(language=language_code, schema= AudioTranscription.model_json_schema())
+                prompt = self.default_prompt.format(language=language_code, schema=AudioTranscription.model_json_schema())
             logger.debug(f"Prompt: {prompt}")
             transcription = self.client.transcribe_with_chat_template(
                 audio_path=audio_path,

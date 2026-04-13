@@ -36,7 +36,7 @@ tts_server:
 speechllm:
   api_key: EMPTY
   base_url: http://10.116.25.40:32110/v1
-  model:  mistralai/Voxtral-Mini-3B-2507 #nvidia/audio-flamingo-3-hf #ibm-granite/granite-speech-3.3-8b
+  model: mistralai/Voxtral-Mini-3B-2507 #nvidia/audio-flamingo-3-hf  # #ibm-granite/granite-speech-3.3-8b
   temperature: 1.0
   max_tokens: 4168
   top_p: 0.8
@@ -311,7 +311,10 @@ paths:
 
 
 evaluation:
-  use_context: False
+  use_context: True
+  nwer_threshold: 0.1  # Threshold for collecting high NE-WER entities
+  evaluation_folder: "data_persona/eval_results_vox"  # Folder to look for evaluation results
+  phoneme_prompt: True  # Enable phoneme prompts for named entities
   prompts:
     default: |
       You are a speech-to-text transcription assistant. Do not correct, translate, or modify entity names. Transcribe the audio in {language}. 
@@ -325,21 +328,44 @@ evaluation:
 
   context_prompts: # prompt inspired from paper: Improving Named Entity Transcription with Contextual LLM-based Revision
     default: |
-      {{ "task": "You are performing speech-to-text transcription. The audio may contain the following named entities: {named_entities}. Output only the verbatim transcription in {language} and provide detected language.",
-      
-       "requirements": [ 
-       "Do not correct, translate, or modify entity names.",
-       "For the entities in the audio prefer the exact spelling provided above, even if the pronunciation is ambiguous or similar to other words",
-       "Provide a transcription in the {language},
-       "Return ONLY the JSON object",
-       "No trailing commas",
-       ],
- 
-        "example_object": {{
-        "text": "In der Workshopserie zum Projektmanagement teilte Dickson sein umfangreiches Wissen über agile Methodiken und zeigte dabei eindrucksvoll, wie man iterativ vorgeht.",
-         "language": "de"}}
+      You are a speech-to-text transcription assistant. The audio may contain following named entities : {named_entities}.
+      Preserve the spellings of named entities regardless of the accent in the audio. Do not correct, translate, or modify entity names. Transcribe the audio in {language}.
+      Provide the transcription in this exact JSON schema: {schema}
 
-      }}
+      Rules:
+      - Return ONLY the JSON object
+      - Generate only valid JSON, no Markdown, HTML, or extra formatting.
+      - No trailing commas
+      - language should be ISO 639-1 code (en, de, fr, etc.)
+
+    with_phoneme: |
+      You are a speech-to-text transcription assistant.
+      The audio may contain specific named entities. These are provided in the format:
+      `named_entity: ipa`, where:
+      - Each phoneme is separated by a space
+      - Each syllable is separated by a dot (.)
+      - Each word is separated by " | "
+
+      Named entities:
+      {named_entities}
+
+      Instructions:
+      - Use the provided IPA pronunciations to accurately identify named entities in the audio.
+      - When a named entity is detected, output its correct canonical spelling as given, regardless of pronunciation or accent in the audio.
+      - Do not translate, normalize, or modify named entity spellings.
+      - Transcribe all other speech faithfully in {language}.
+
+      Output Requirements:
+      - Return the transcription strictly in the following JSON schema:
+        {schema}
+      - The `language` field must use an ISO 639-1 code (e.g., "en", "de", "fr").
+
+      Rules:
+      - Output only the JSON object.
+      - Ensure the JSON is valid:
+        - No trailing commas
+        - No comments
+        - No Markdown, HTML, or additional text
 
 entity_types:
   allowed:

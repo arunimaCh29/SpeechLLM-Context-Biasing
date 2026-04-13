@@ -33,7 +33,6 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
@@ -43,17 +42,20 @@ import ray
 script_dir = Path(__file__).parent
 sys.path.insert(0, str(script_dir.parent.parent))
 
+from speechllm.config.config_loader import load_config
 from speechllm.evaluation.ray_evaluation import RayEvaluationEngine
 from speechllm.evaluation.ray_inference import RayInferenceEngine
+from speechllm.evaluation.entity_utils import (
+    get_high_nwer_entities,
+    format_context_entities,
+    get_entity_phoneme_dict_from_results,
+    format_context_entities_with_phoneme,
+)
 from speechllm.logger import get_logger
 
 # Initialize logger
 logger = get_logger(__name__, "run_ray_evaluation.log")
 
-
-def get_timestamp() -> str:
-    """Get current timestamp in format YYYYMMDD_HHMMSS."""
-    return datetime.now().strftime("%Y%m%d_%H%M%S")
 
 
 def generate_output_filename(
@@ -73,8 +75,7 @@ def generate_output_filename(
     """
     # Sanitize model name for filesystem (replace / and : with _)
     sanitized_model = model_name.replace("/", "_").replace(":", "_")
-    timestamp = get_timestamp()
-    filename = f"{prefix}_{sanitized_model}_{timestamp}.{extension}"
+    filename = f"{prefix}_{sanitized_model}.{extension}"
     return os.path.join(output_dir, filename)
 
 
@@ -211,6 +212,7 @@ def run_inference(
     num_workers: int,
     num_gpus: int,
     batch_size: int,
+    context_entities: Optional[str] = None,
 ) -> int:
     """
     Run inference phase: transcribe audio files.
@@ -224,12 +226,15 @@ def run_inference(
         num_workers: Number of Ray workers
         num_gpus: Number of GPUs
         batch_size: Batch size
+        context_entities: Comma-separated named entities for context prompts
 
     Returns:
         Number of samples processed
     """
     logger.info("=" * 60)
     logger.info("Starting INFERENCE phase")
+    if context_entities:
+        logger.info(f"Using context entities: {context_entities[:100]}...")
     logger.info("=" * 60)
 
     # Initialize Ray inference engine
@@ -237,6 +242,7 @@ def run_inference(
         config_path=config_path,
         num_workers=num_workers,
         num_gpus=num_gpus,
+        context_entities=context_entities,
     )
 
     # Progress callback
@@ -256,8 +262,8 @@ def run_inference(
     # Shutdown Ray
     inference_engine.shutdown()
 
-    logger.info(f"Inference complete: {num_processed} samples processed")
-    return num_processed
+    logger.info(f"Inference complete: {len(num_processed)} samples processed")
+    return len(num_processed)
 
 
 def run_evaluation(
@@ -315,13 +321,35 @@ def run_evaluation(
     # Shutdown Ray
     evaluation_engine.shutdown()
 
-    logger.info(f"Evaluation complete: {num_evaluated} samples evaluated")
-    return num_evaluated
+    logger.info(f"Evaluation complete: {len(num_evaluated)} samples evaluated")
+    return len(num_evaluated)
 
 
 def main():
     """Main entry point for Ray-based evaluation."""
     args = parse_args()
+
+    # Load config to get model_name
+    config = load_config(args.config)
+    # Get model_name from config, fallback to CLI arg, then to default
+    config_model = config.get("speechllm", {}).get("model")
+    model_name = config_model or args.model
+    
+    logger.info(f"Using model: {model_name} (config: {config_model}, CLI: {args.model})")
+
+    # Check if use_context is enabled
+    use_context = config.get("evaluation", {}).get("use_context", False)
+    nwer_threshold = config.get("evaluation", {}).get("nwer_threshold", 0.1)
+    eval_folder = config.get("evaluation", {}).get("evaluation_folder", "data_persona/eval_results")
+    
+    # Check if phoneme_prompt is enabled
+    phoneme_prompt = config.get("evaluation", {}).get("phoneme_prompt", False)
+    
+    if use_context:
+        logger.info(f"use_context is enabled with threshold: {nwer_threshold}")
+        logger.info(f"Evaluation folder: {eval_folder}")
+    if phoneme_prompt:
+        logger.info(f"phoneme_prompt is enabled")
 
     # Create output directory
     os.makedirs(args.output_dir, exist_ok=True)
@@ -342,7 +370,7 @@ def main():
         logger.info(f"  - {f}")
     logger.info(f"Output directory: {args.output_dir}")
     logger.info(f"Phase: {args.phase}")
-    logger.info(f"Model: {args.model}")
+    logger.info(f"Model: {model_name}")
     logger.info(f"Num workers: {args.num_workers}")
     logger.info(f"Num GPUs: {args.num_gpus}")
     logger.info(f"Max samples: {args.max_samples}")
@@ -363,7 +391,7 @@ def main():
                 transcription_file = generate_output_filename(
                     output_dir=args.output_dir,
                     prefix=f"transcriptions_{base_name}",
-                    model_name=args.model,
+                    model_name=model_name,
                     extension="jsonl"
                 )
 
@@ -373,14 +401,46 @@ def main():
                 evaluation_file = generate_output_filename(
                     output_dir=args.output_dir,
                     prefix=f"evaluation_results_{base_name}",
-                    model_name=args.model,
+                    model_name=model_name,
                     extension="jsonl"
                 )
+
+            file_context_entities = None
+            if use_context and os.path.isdir(eval_folder):
+                # Evaluation files are named: evaluation_results_{base_name}_{model_name}.jsonl
+                sanitized_model = model_name.replace("/", "_").replace(":", "_")
+                expected_eval_filename = f"evaluation_results_{base_name}_{sanitized_model}.jsonl"
+                matching_eval_file = os.path.join(eval_folder, expected_eval_filename)
+                
+                if os.path.exists(matching_eval_file):
+                    logger.info(f"Found evaluation file: {matching_eval_file}")
+                    
+                    if phoneme_prompt:
+                        # Get entity:phoneme dictionary for high NE-WER entities
+                        entity_phoneme_dict = get_entity_phoneme_dict_from_results(matching_eval_file, threshold=nwer_threshold)
+                        if entity_phoneme_dict:
+                            file_context_entities = format_context_entities_with_phoneme(entity_phoneme_dict)
+                            logger.debug(file_context_entities)
+                            logger.info(f"Collected {len(entity_phoneme_dict)} high NWER entities with phonemes for context from {base_name}")
+                        else:
+                            logger.info(f"No high NWER entities with phonemes found in {matching_eval_file}")
+                    else:
+                        # Original behavior: get entity names only
+                        high_nwer_entities = get_high_nwer_entities(matching_eval_file, threshold=nwer_threshold)
+                        if high_nwer_entities:
+                            file_context_entities = format_context_entities(high_nwer_entities)
+                            logger.info(f"Collected {len(high_nwer_entities)} high NWER entities for context from {base_name}")
+                        else:
+                            logger.info(f"No high NWER entities found in {matching_eval_file}")
+                else:
+                    logger.warning(f"Evaluation file not found: {expected_eval_filename} in {eval_folder}")
 
             logger.info("-" * 40)
             logger.info(f"Processing: {input_file}")
             logger.info(f"Transcription file: {transcription_file}")
             logger.info(f"Evaluation file: {evaluation_file}")
+            if file_context_entities:
+                logger.info(f"Using context entities: {file_context_entities[:100]}...")
             logger.info("-" * 40)
 
             if args.phase in ["inference", "both"]:
@@ -393,6 +453,7 @@ def main():
                     num_workers=args.num_workers,
                     num_gpus=args.num_gpus,
                     batch_size=args.batch_size,
+                    context_entities=file_context_entities,
                 )
 
                 total_inference += num_inference

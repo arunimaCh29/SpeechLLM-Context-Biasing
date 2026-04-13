@@ -16,7 +16,6 @@ from speechllm.evaluation.jsonl_dataset import load_samples_from_jsonl
 from speechllm.evaluation.wer_ne import (
     WEREvaluator,
 )
-from speechllm.evaluation.wer_ne import get_statistics_by_language as calc_stats
 from speechllm.logger import get_logger
 from speechllm.schema.schemas import EvaluationResult, PersonaInfo, PhonemeData
 
@@ -262,62 +261,3 @@ class RayEvaluationEngine:
             ray.shutdown()
             logger.info("Ray cluster shutdown")
 
-
-def calculate_and_save_statistics(
-    results_path: str,
-    output_stats_path: Optional[str] = None,
-) -> Dict[str, Any]:
-    """
-    Calculate statistics from evaluation results and save to file.
-
-    This function reads evaluation results from a JSONL file, groups them
-    by language, calculates statistics using the existing get_statistics_by_language
-    function, and saves the results to a stats file.
-
-    Args:
-        results_path: Path to the evaluation results JSONL file
-        output_stats_path: Path for the output stats JSON file.
-                          If None, uses results_path.replace(".jsonl", "_stats.json")
-
-    Returns:
-        Dictionary with per-language and overall statistics
-    """
-    if not os.path.exists(results_path):
-        raise FileNotFoundError(f"Results file not found: {results_path}")
-
-    # Load results from file
-    results = load_samples_from_jsonl(results_path)
-
-    if not results:
-        logger.warning("No results found in file")
-        return {}
-
-    # Group results by language
-    results_by_lang: Dict[str, List[Dict[str, Any]]] = {}
-    for r in results:
-        lang = r.get("language_code", "unknown")
-        if lang not in results_by_lang:
-            results_by_lang[lang] = []
-        results_by_lang[lang].append(r)
-
-    stats = calc_stats(results_by_lang)
-
-    # Determine output path
-    if output_stats_path is None:
-        output_stats_path = results_path.replace(".jsonl", "_stats.json")
-
-    # Save stats to file
-    with open(output_stats_path, "w", encoding="utf-8") as f:
-        json.dump(stats, f, indent=2)
-
-    logger.info(f"Saved statistics to {output_stats_path}")
-
-    # Print summary
-    if "overall" in stats:
-        overall = stats["overall"]
-        logger.info(
-            f"Statistics: Overall WER = {overall.get('avg_wer', 'N/A'):.4f}, "
-            f"Samples = {overall.get('sample_count', 'N/A')}"
-        )
-
-    return stats

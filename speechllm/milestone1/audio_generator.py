@@ -14,8 +14,8 @@ from typing import Dict, List, Optional
 import yaml
 from pydantic import BaseModel, Field
 
-from speechllm.data_gen.language_pair import LanguagePair
-from speechllm.data_gen.text_sample import TextSample
+from speechllm.milestone1.language_pair import LanguagePair
+from speechllm.milestone1.text_sample import TextSample
 from speechllm.logger import get_logger
 
 # Initialize logger
