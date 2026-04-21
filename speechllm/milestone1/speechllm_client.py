@@ -287,7 +287,6 @@ class SpeechLLMClient:
             text = text[start : end + 1]
 
         # Step 5: Try to parse JSON
-        logger.debug(text)
         try:
             data = json.loads(text)
             return AudioTranscription(

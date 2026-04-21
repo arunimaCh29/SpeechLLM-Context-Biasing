@@ -7,6 +7,7 @@ via OpenAI SDK with VLLM for distributed processing.
 
 import json
 import os
+import re
 from typing import Dict, Optional
 
 import librosa
@@ -138,6 +139,22 @@ class SpeechLLMClient:
             ]
             
             logger.debug('message built with audio URL')
+
+            if "qwen3-asr" in self.model_name.lower():
+                  messages = [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "context", "context": prompt},
+                        {
+                            "type": "audio_url",
+                            "audio_url": {
+                                "url":path
+                            } 
+                        },
+                    ],
+                }
+            ]
             
             # Use OpenAI SDK for transcription with guided JSON
             response = self.client.chat.completions.create(
@@ -155,22 +172,50 @@ class SpeechLLMClient:
                             "schema": AudioTranscription.model_json_schema()
                         },
                     },
+                
             )
+            
             
             
             if response and response.choices:
                 raw_content = response.choices[0].message.content
                 logger.debug(f"Raw response content: {raw_content}")
                 
-                # Parse the JSON response into AudioTranscription
-                if raw_content:
-                    try:
+                # Ultravox model returns content with special tags that need to be cleaned
+                '''if raw_content and "ultravox" in self.model.lower():
+                    # Remove text between <think> and </think> tags
+                    
+                    cleaned_content = re.sub(r'<think>.*?</think>', '', raw_content, flags=re.DOTALL)
+                    # Remove \n from the remaining text
+                    cleaned_content = cleaned_content.replace('\\n', '').replace('\n', '')
+                    logger.debug(f"Cleaned ultravox content: {cleaned_content}")
+                    return AudioTranscription(text=cleaned_content, language="NA")'''
+                
+                if raw_content and "qwen3-asr" in  self.model.lower():
+                    cleaned_content = re.sub(r'language.*?<asr_text>', '', raw_content, flags=re.DOTALL)
+                    # Remove \n from the remaining text
+                    cleaned_content = cleaned_content.replace('\\n', '').replace('\n', '')
+                    logger.debug(f"Cleaned qwen3-asr content: {cleaned_content}")
+                    return AudioTranscription(text=cleaned_content, language="NA")
+                
+                try:
                         return AudioTranscription.model_validate_json(raw_content)
-                    except json.JSONDecodeError:
+                except json.JSONDecodeError:
                         # If not JSON, return as text
                         return AudioTranscription(text=response.choices[0].message.content, language="unknown")
 
             return AudioTranscription(text="", language="unknown")
+                # Parse the JSON response into AudioTranscription
+            """ if raw_content:
+   
+                    return AudioTranscription(text=response.choices[0].message.content, language="NA")
+                else:
+                    return AudioTranscription(text="", language="NA")
+                    except json.JSONDecodeError:
+                        # If not JSON, return as text
+                        return AudioTranscription(text=response.choices[0].message.content, language="unknown")
+
+            return AudioTranscription(text="", language="NA") """
 
         except Exception as e:
             logger.error(f"Error in transcription: {e}")

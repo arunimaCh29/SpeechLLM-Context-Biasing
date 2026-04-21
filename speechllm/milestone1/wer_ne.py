@@ -151,18 +151,19 @@ class NEWERAggregator:
 class WEREvaluator:
     """Evaluator for calculating WER on audio datasets."""
 
-    LANG_NAMES = {
+    
+
+    def __init__(self, client: SpeechLLMClient, config_path: str = "config.yaml"):
+        self.client = client
+        self.config = self._load_config(config_path)
+        self.ne_aggregator = NEWERAggregator()
+        self.LANG_NAMES = {
         "en": "English",
         "es": "Spanish",
         "fr": "French",
         "de": "German",
         "it": "Italian",
     }
-
-    def __init__(self, client: SpeechLLMClient, config_path: str = "config.yaml"):
-        self.client = client
-        self.config = self._load_config(config_path)
-        self.ne_aggregator = NEWERAggregator()
 
     def _load_config(self, path: str) -> Dict:
         """Load configuration from YAML file."""

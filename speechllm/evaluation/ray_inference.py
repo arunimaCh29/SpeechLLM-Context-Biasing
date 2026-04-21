@@ -22,7 +22,7 @@ from speechllm.speechllm_client import SpeechLLMClient
 logger = get_logger(__name__, "ray_inference.log")
 
 
-@ray.remote(num_gpus=1)
+@ray.remote(num_gpus=0)
 class TranscriptionActor:
     """
     Ray Actor that maintains a persistent SpeechLLMClient.
@@ -110,14 +110,16 @@ class TranscriptionActor:
             )
 
             duration_ms = self.client.get_audio_duration(audio_path)
+            
 
             sample["predicted"] = transcription.text
             sample["predicted_language"] = transcription.language
             sample["audio_duration_ms"] = duration_ms
 
-            logger.debug(
-                f"Sample {sample_id}: transcribed to '{transcription.text[:50]}...'"
-            )
+            if transcription.text == "":
+                sample["error"] = "SpeechLLM client did not return a response"
+                logger.error(f"Sample {sample_id}: SpeechLLM client did not return a response")
+
 
         except Exception as e:
             sample["error"] = str(e)
@@ -184,7 +186,7 @@ class RayInferenceEngine:
                         config_path=self.config_path,
                         context_entities=self.context_entities,
                     )
-                    for _ in range(self.num_workers)
+                    for _ in range(0,self.num_workers)
                 ]
             )
             logger.info(f"Created {self.num_workers} TranscriptionActors")

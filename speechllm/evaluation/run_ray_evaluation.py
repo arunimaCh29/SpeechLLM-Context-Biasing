@@ -176,7 +176,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--num-gpus",
         type=int,
-        default=1,
+        default=0,
         help="Number of GPUs to use for inference (default: 1)",
     )
 
