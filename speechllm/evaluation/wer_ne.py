@@ -6,8 +6,7 @@ transcribing audio samples using SpeechLLM and comparing them with ground truth 
 It supports parallel evaluation across languages and per-language output.
 """
 
-import json
-import os
+
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -17,7 +16,6 @@ import numpy as np
 import ray
 
 from speechllm.config.config_loader import Config, load_config
-from speechllm.evaluation.jsonl_dataset import JSONLDataset
 from speechllm.logger import get_logger
 from speechllm.schema.schemas import EvaluationResult, NEWERResult
 from speechllm.speechllm_client import SpeechLLMClient

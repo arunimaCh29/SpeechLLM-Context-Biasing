@@ -9,6 +9,14 @@ This project provides a comprehensive framework for evaluating speech recognitio
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Data Folder Structure](#data-folder-structure)
+- [Data Generation Pipeline (data_gen)](#data-generation-pipeline-data_gen)
+  - [Multi-Agent Loop](#multi-agent-loop)
+  - [Intermediate Audio Generation](#intermediate-audio-generation)
+  - [File Usage](#file-usage)
+- [Evaluation Pipeline](#evaluation-pipeline)
+  - [Inference Transcription Generation](#inference-transcription-generation)
+  - [Evaluation Generation](#evaluation-generation)
+  - [File Usage](#file-usage-1)
 - [Usage Guide](#usage-guide)
   - [Step 1: Generate Text Samples](#step-1-generate-text-samples)
   - [Step 2: Generate Audio Files](#step-2-generate-audio-files)
@@ -23,45 +31,35 @@ This project provides a comprehensive framework for evaluating speech recognitio
 ```
 speech-model-evaluation/
 ├── speechllm/                      # Main Python package
-│   ├── __init__.py
-│   ├── audio_dataset.py           # Audio dataset generation and management
-│   ├── audio_generator.py         # Audio generation using Qwen3-TTS
-│   ├── evaluate_wer.py            # Main evaluation script
-│   ├── huggingface_login.py       # HuggingFace authentication
-│   ├── language_pair.py           # Language pair configuration
-│   ├── logger.py                  # Centralized logging
-│   ├── speechllm_client.py        # AudioFlamingo-3 client
-│   ├── text_generator.py          # Text generation using Camel AI
-│   ├── text_sample.py             # Text sample data model
-│   └── wer_evaluator.py           # WER calculation and evaluation
+│   ├── config/                     # Configuration files
+│   ├── data_gen/                   # Data generation pipeline
+│   ├── evaluation/                 # Evaluation pipeline
+│   ├── speechllm_client/           # Speech LLM client
+│   ├── schema/                     # Data schemas
+│   ├── scripts/                    # Utility scripts
+│   ├── huggingface_login.py
+│   └── logger.py
+├── tests/                          # Test suite
 ├── data/                          # Generated data (created at runtime)
-│   ├── text/                      # Input text JSONL files
-│   ├── audio/                     # Generated audio files
-│   ├── metadata/                  # Audio metadata files
-│   └── eval_result/               # Evaluation results
+├── data_persona/                  # Persona-based data generation
 ├── voice_clone_samples/           # Reference audio for voice cloning
-│   ├── de/                        # German reference audio
-│   ├── es/                        # Spanish reference audio
-│   ├── fr/                        # French reference audio
-│   └── it/                        # Italian reference audio
 ├── collected_entities/            # Entity collections for text generation
-│   └── hotword_en.json
-├── config.yaml                    # Main configuration file
-├── ref_text.yaml                  # Reference text for voice cloning
-├── secret.txt                     # HuggingFace API token
 ├── pyproject.toml                 # Poetry dependencies
-└── README.md                      # This file
+├── pytest.ini                     # Pytest configuration
+├── ref_text.yaml                  # Reference text for voice cloning
+└── README.md
 ```
 
 ## Prerequisites
 
 - Python 3.12.x
 - Poetry (Python package manager)
-- CUDA-enabled GPU (recommended for AudioFlamingo-3)
+
 - Access to the following services:
-  - Qwen3-TTS server (for audio generation) - We have used vllm for deploying the model and accessing it via API.(check vllm_script repo for the deployment files) 
-  - AudioFlamingo-3 model (for transcription)
-  - Camel AI / OpenAI-compatible API (for text generation)
+  - Qwen3-TTS server (for audio generation) - Deployed using vLLM
+- SpeechLLM hosted via OpenAI compatible api.
+- local openai/gpt-oss-20b
+- Fhgenie API access for MiniMax-M2.5
 
 ## Installation
 
@@ -76,116 +74,298 @@ poetry shell
 poetry install
 ```
 
-3. **Configure HuggingFace authentication**:
-   - Add your HuggingFace token to `secret.txt`
-   - The token is required for accessing the AudioFlamingo-3 model
+3. **Configure authentication**:
+   - Add your HuggingFace token to `secret.txt` (required for AudioFlamingo-3/Voxtral models)
+   - Export JUDGE_API_KEY environment variable for MiniMax access:
+     ```bash
+     export JUDGE_API_KEY=your_minimax_api_key
+     ```
+   - Configure API keys in `speechllm/config/config.yaml`
 
-4. **Update configuration** in `config.yaml`:
+4. **Update configuration** in `speechllm/config/config.yaml`:
    - Update server URLs to match your local services
-   - Configure API keys if required
+   - Update Context setting for biasing with phoneme or without it
+   - Configure model names and API keys
 
 ## Configuration
 
-The main configuration file is [`config.yaml`](config.yaml). Key settings include:
+The main configuration file is [`speechllm/config/config.yaml`](speechllm/config/config.yaml). Key settings include:
 
 ```yaml
 # Server Configuration
-text_server:
-  base_url: "http://0.0.0.0:8000/v1"      # Text generation server
-  api_key: 'EMPTY'
-  data_dir: 'data_samples'
+secrets:
+  generator_api_key: "EMPTY"
+  generator_api_base: "http://localhost:8000/v1"
+  judge_api_key: ${JUDGE_API_KEY:-}
+  judge_api_base: "https://fhgenie.fraunhofer.de/v1"
 
+# Model Configuration
+models:
+  generator:
+    name: "openai/gpt-oss-20b"
+    temperature: 0.8
+    max_tokens: 16384
+  judge:
+    name: "MiniMaxAI/MiniMax-M2.5"
+    temperature: 0.8
+    max_tokens: 128000
+
+# TTS Server Configuration
 tts_server:
-  base_url: "http://10.116.25.40:30610"   # Qwen3-TTS server
-  model: 'Qwen/Qwen3-TTS-12Hz-1.7B-Base'
+  base_url: "http://10.116.25.40:30610"
+  model: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+  speech_samples_dir: "data_persona/audio"
 
-# Dataset Configuration
-dataset:
-  output_dir: "data"
-  voice_clone_samples: "voice_clone_samples"
-  ref_text_samples: "ref_text.yaml"
-  task_type: "Base"
-  use_voice_cloning: True
+# SpeechLLM Configuration
+speechllm:
+  base_url: "http://10.116.25.40:32110/v1"
+  model: "fixie-ai/ultravox-v0_6-qwen-3-32b"  # or other models
+  temperature: 0.0
+  max_tokens: 4168
 
 # Language Configuration
 languages:
+  source: "en"
+  targets: ["de", "it", "fr", "es"]
   language_pairs:
-    - ["es", "en"]  # Spanish-English
-    - ["fr", "en"]  # French-English
-    - ["de", "en"]  # German-English
-    - ["it", "en"]  # Italian-English
+    - ["de", "en"]
+    - ["it", "en"]
+    - ["fr", "en"]
+    - ["es", "en"]
 ```
+
 
 ## Data Folder Structure
 
-The project uses a structured data organization:
+The project uses a structured data organization with the main `data_persona/` directory:
 
 ```
-data/
-├── text/                          # Input text files (JSONL format)
-│   ├── de_en_english_entities_300.jsonl    # German-English samples
-│   ├── es_en_english_entities_300.jsonl  # Spanish-English samples, similary for other languages
-├── audio/                         # Generated audio files
-│   ├── 20240303_120000_de_hello_world.wav # text audio
-│   ├── 20240303_120001_es_maria.wav        # named entity audio
-│   └── ...
-├── metadata/                      # Audio metadata (JSONL format)
-│   ├── metadata_de_en.jsonl       # Metadata for de-en samples contains audio file path, ground truth, named entity
-│   ├── metadata_es_en.jsonl       # Metadata for es-en samples
-│   └── ...
-└── eval_result/                   # Evaluation results
-    └── results.jsonl              # WER evaluation results
+data_persona/
+├── generated/                     # Generated datasets
+│   ├── de_*.jsonl/it_*jsonl....       # Final dataset with audio paths
+│   └── intermediate/              # Intermediate processing files 
+├── cache/personas.jsonl                       # Cleaned entity data
+├── entities/                      # Raw entity collections
+├── eval_results/                  # Latest evaluation results
+│   ├── evaluation_results.jsonl       # Transcription results
+│   └── transcription.jsonl   # WER evaluation results
+├── eval_result_*/                 # Model-specific evaluation results
+│   ├── eval_result_vox_24/        # Voxtral-24B results
+│   ├── eval_result_ultra/         # Ultravox results
+│   ├── eval_result_afml_*/        # AudioFlamingo results
+│   └── eval_result_qwen3_*/       # Qwen3 results
+└── stats/                         # Statistical 
 ```
 
-### Text Folder (`data/text/`)
+### Generated Dataset (`data_persona/generated/`)
 
-Contains JSONL files with text samples for audio generation. Each line is a JSON object with:
+Contains the main dataset files with text samples and associated metadata:
 
 ```json
 {
-  "text": "My friend María works as a doctor in Barcelona.",
-  "named_entity": "María",
+  "sample_id": "de_en_PERSON_0001",
+  "text": "Mein Kollege John Smith arbeitet in Berlin.",
+  "named_entity": "John Smith",
   "entity_category": "PERSON",
-  "language_1": "es",
-  "language_2": "en"
+  "language_1": "de",
+  "language_2": "en",
+  "audio_path": "data_persona/audio/de/sample_001.wav",
+  "full_text_audio_path": "data_persona/audio/de/entity_001.wav"
 }
 ```
 
-### Audio Folder (`data/audio/`)
+### Audio Folder (`data_persona/audio/`)
+Audio files are named with language, timestamps, starting 10 chars of the text.
 
-Contains generated audio files in WAV format. Filenames include:
-- Timestamp
-- Language code
-- First 30 characters of text (sanitized)
+### Evaluation Results (`data_persona/eval_results/`)
 
-### Metadata Folder (`data/metadata/`)
+Contains the latest evaluation results:
+- `transcriptions.jsonl` - Raw transcription results from SpeechLLM models
+- `evaluation_results.jsonl` - WER and NE-WER calculations
 
-Contains metadata JSONL files with information about each audio sample:
-- Sample ID
-- Text content
-- Named entity
-- Audio file paths
-- Source file
+### Model-Specific Results (`data_persona/eval_result_*/`)
+
+Each model has its own results directory:
+- `eval_result_vox_24/` - Voxtral-24B model results
+- `eval_result_ultra/` - Ultravox model results
+- `eval_result_afml_*/` - AudioFlamingo model variants
+- `eval_result_qwen3_*/` - Qwen3 model results
+
+Each contains subdirectories for different evaluation configurations:
+- `*_cb/` - Context biasing enabled
+- `*_ph/` - Phoneme-based processing
+- `*_wojs/` - Without json output
+
+## Data Generation Pipeline (data_gen)
+
+The data generation pipeline creates synthetic multilingual NER (Named Entity Recognition) datasets with audio. It uses a multi-agent system with Ray for distributed processing.
+
+### Pipeline Overview
+
+```
+1. Load Config → Clean Entities → Generate/Load Personas
+2. Distributed Generation (Multi-Agent Loop + Phoneme + TTS)
+3. Write Final JSONL Dataset with Pydantic-validated Records
+```
+
+### Multi-Agent Loop
+
+The multi-agent loop is implemented in [`speechllm/data_gen/multi_agents.py`](speechllm/data_gen/multi_agents.py) and performs iterative text generation with quality control:
+
+1. **Generator Agent**: Creates initial sentences containing named entities in the target language
+2. **Critic Agent**: Evaluates the generated text for quality, fluency, and entity placement
+3. **Refiner Agent**: Improves the text based on critic feedback
+
+The loop runs for a configurable number of iterations (default: 3) and continues until a minimum acceptable score is reached. This ensures high-quality, natural-sounding sentences that properly incorporate named entities.
+
+**Key Components:**
+- [`speechllm/data_gen/agents.py`](speechllm/data_gen/agents.py): Agent execution with structured output
+- [`speechllm/data_gen/persona_hub_loader.py`](speechllm/data_gen/persona_hub_loader.py): Persona generation using CAMEL AI PersonaHub
+- [`speechllm/data_gen/entity_cleaner.py`](speechllm/data_gen/entity_cleaner.py): Entity cleaning and filtering
+
+### Intermediate Audio Generation
+
+After the multi-agent loop generates text samples, the pipeline processes intermediate audio files using [`speechllm/data_gen/process_intermediate_audio.py`](speechllm/data_gen/process_intermediate_audio.py):
+
+1. **Voice Cloning**: Uses reference audio from `voice_clone_samples/` to maintain consistent voice characteristics
+2. **TTS Generation**: Converts text to speech using Qwen3-TTS
+3. **Sidecar Updates**: Uses crash-safe sidecar files (`.updates.jsonl`) for resumable processing
+4. **Merge**: Merges completed audio paths back into the original dataset
+
+**Key Components:**
+- [`speechllm/data_gen/audio_generator.py`](speechllm/data_gen/audio_generator.py): TTS audio generation
+- [`speechllm/data_gen/phoneme_generator.py`](speechllm/data_gen/phoneme_generator.py): Phoneme-level processing
+- [`speechllm/data_gen/worker.py`](speechllm/data_gen/worker.py): Worker for audio generation with voice cloning
+
+### File Usage
+
+| File | Purpose |
+|------|---------|
+| [`speechllm/data_gen/main.py`](speechllm/data_gen/main.py) | Main entry point for data generation pipeline |
+| [`speechllm/data_gen/multi_agents.py`](speechllm/data_gen/multi_agents.py) | Multi-agent loop (Generator → Critic → Refiner) |
+| [`speechllm/data_gen/agents.py`](speechllm/data_gen/agents.py) | Agent execution with structured output |
+| [`speechllm/data_gen/distributed.py`](speechllm/data_gen/distributed.py) | Ray-based distributed processing |
+| [`speechllm/data_gen/process_intermediate_audio.py`](speechllm/data_gen/process_intermediate_audio.py) | Intermediate audio generation |
+| [`speechllm/data_gen/audio_generator.py`](speechllm/data_gen/audio_generator.py) | TTS audio generation |
+| [`speechllm/data_gen/phoneme_generator.py`](speechllm/data_gen/phoneme_generator.py) | Phoneme processing |
+| [`speechllm/data_gen/worker.py`](speechllm/data_gen/worker.py) | Worker for audio generation |
+| [`speechllm/data_gen/entity_cleaner.py`](speechllm/data_gen/entity_cleaner.py) | Entity cleaning |
+| [`speechllm/data_gen/persona_hub_loader.py`](speechllm/data_gen/persona_hub_loader.py) | Persona generation |
+| [`speechllm/data_gen/language_pair.py`](speechllm/data_gen/language_pair.py) | Language pair configuration |
+| [`speechllm/data_gen/text_sample.py`](speechllm/data_gen/text_sample.py) | Text sample data model |
+
+### Running Data Generation
+
+```bash
+# Full pipeline with Ray distributed processing
+python -m speechllm.data_gen.main --config speechllm/config/config.yaml
+
+# Sequential processing (no Ray)
+python -m speechllm.data_gen.main --config speechllm/config/config.yaml --sequential
+
+# Skip entity cleaning (use existing cleaned entities)
+python -m speechllm.data_gen.main --config speechllm/config/config.yaml --skip-cleaning
+
+# Process intermediate audio (generate full text audio for existing samples)
+python -m speechllm.data_gen.process_intermediate_audio \
+    --intermediate-dir generated/intermediate \
+    --config-path speechllm/config/config.yaml
+```
+
+## Evaluation Pipeline
+
+The evaluation pipeline transcribes audio using SpeechLLM (AudioFlamingo-3) and calculates WER (Word Error Rate) and NE-WER (Named Entity WER) metrics using Ray for parallel processing.
+
+### Pipeline Overview
+
+```
+1. Load Audio Samples from JSONL Dataset
+2. Ray-based Parallel Transcription (Inference)
+3. WER/NE-WER Evaluation
+4. Save Results to JSONL
+```
+
+### Inference Transcription Generation
+
+The inference phase uses Ray actors for parallel audio transcription:
+
+1. **TranscriptionActor**: Maintains persistent SpeechLLM client for efficient GPU utilization
+2. **RayInferenceEngine**: Manages actor pool and distributes work across GPUs
+3. **Context Prompts**: Optional context-based prompting for improved NER
+
+**Key Components:**
+- [`speechllm/evaluation/ray_inference.py`](speechllm/evaluation/ray_inference.py): Ray-based parallel transcription
+- [`speechllm/speechllm_client/speechllm_client.py`](speechllm/speechllm_client/speechllm_client.py): AudioFlamingo-3 client
+- [`speechllm/evaluation/jsonl_dataset.py`](speechllm/evaluation/jsonl_dataset.py): JSONL dataset loading
+
+### Evaluation Generation
+
+The evaluation phase calculates WER and NE-WER metrics:
+
+1. **WEREvaluator**: Calculates standard WER using Levenshtein distance
+2. **NE-WER Evaluator**: Calculates Named Entity-specific WER
+3. **RayEvaluationEngine**: Parallel evaluation across samples
+
+**Key Components:**
+- [`speechllm/evaluation/ray_evaluation.py`](speechllm/evaluation/ray_evaluation.py): Ray-based WER evaluation
+- [`speechllm/evaluation/wer_ne.py`](speechllm/evaluation/wer_ne.py): Named Entity WER calculation
+- [`speechllm/evaluation/evaluate_wer.py`](speechllm/evaluation/evaluate_wer.py): Legacy WER evaluation
+
+### File Usage
+
+| File | Purpose |
+|------|---------|
+| [`speechllm/evaluation/run_ray_evaluation.py`](speechllm/evaluation/run_ray_evaluation.py) | Main entry point for evaluation pipeline |
+| [`speechllm/evaluation/ray_inference.py`](speechllm/evaluation/ray_inference.py) | Ray-based parallel transcription |
+| [`speechllm/evaluation/ray_evaluation.py`](speechllm/evaluation/ray_evaluation.py) | Ray-based WER evaluation |
+| [`speechllm/evaluation/wer_ne.py`](speechllm/evaluation/wer_ne.py) | Named Entity WER calculation |
+| [`speechllm/evaluation/jsonl_dataset.py`](speechllm/evaluation/jsonl_dataset.py) | JSONL dataset loading |
+| [`speechllm/speechllm_client/speechllm_client.py`](speechllm/speechllm_client/speechllm_client.py) | AudioFlamingo-3 client |
+
+### Running Evaluation
+
+```bash
+# Run both inference and evaluation phases
+python -m speechllm.evaluation.run_ray_evaluation \
+    --input data_persona/generated/final_dataset.jsonl \
+    --output-dir data_persona/eval_results \
+    --phase both \
+    --num-workers 4
+
+# Run inference only (transcription)
+python -m speechllm.evaluation.run_ray_evaluation \
+    --input data_persona/generated/final_dataset.jsonl \
+    --output-dir data_persona/eval_results \
+    --phase inference \
+    --num-workers 4
+
+# Run evaluation only (WER calculation)
+python -m speechllm.evaluation.run_ray_evaluation \
+    --input data_persona/eval_results/transcriptions.jsonl \
+    --output-dir data_persona/eval_results \
+    --phase evaluation \
+    --num-workers 4
+```
+ |
 
 ## Usage Guide
 
 ### Step 1: Generate Text Samples
 
-Generate text samples with named entities using Camel AI:
+Generate text samples with named entities using the data generation pipeline:
 
 ```bash
 cd speech-model-evaluation
+#Run vLLM oss server
+ vllm serve openai/gpt-oss-20b --port 8000 --gpu-memory-utilization 0.7 --host 0.0.0.0 --max-num-seqs 64             --max-num-batched-tokens 8192 \
 
-# Generate text samples for all language pairs and entity categories
-poetry run python speechllm/text_generator
+# Generate text samples using the new data generation pipeline
+poetry run python speechllm/data_gen/main.py --config speechllm/config/config.yaml --max-entities 1000 --max-personas 12
 
-# Or with custom parameters
-python -m speechllm.text_generator --json_path collected_entities/hotword_en.json \
-    --sample_file_dir data/text \
-    --samples_per_combination 100
+
 ```
 
-The text samples are saved to `data/text/` in JSONL format.
+The text samples are saved to `data_persona/generated/` in JSONL format.
 
 ### Step 2: Generate Audio Files
 
@@ -194,33 +374,39 @@ Generate audio files from text samples using Qwen3-TTS:
 ```bash
 cd speech-model-evaluation
 
-# Generate audio for all text files in data/text/
-poetry run python speechllm/audio_dataset
+# Generate audio using the new data generation pipeline (includes audio generation)
+python -m speechllm.data_gen.main --config speechllm/config/config.yaml
+
+# Process intermediate audio separately if needed
+python -m speechllm.data_gen.process_intermediate_audio \
+    --intermediate-dir generated/intermediate \
+    --config-path speechllm/config/config.yaml
 ```
 
 This will:
-1. Read JSONL files from `data/text/`
+1. Read JSONL files from `data_persona/generated/`
 2. Generate audio for each text sample using Qwen3-TTS
-3. Save audio files to `data/audio/`
-4. Create metadata files in `data/metadata/`
+3. Save audio files to `data_persona/audio/`
+4. Create metadata files with audio paths
 
-**Voice Cloning**: The system supports voice cloning using reference audio files from `voice_clone_samples/`. Reference texts are configured in `ref_text.yaml`.
+**Voice Cloning**: The system supports voice cloning using reference audio files from `voice_clone_samples/`.
 
 ### Step 3: Evaluate WER
 
-Run the WER evaluation script to transcribe audio and calculate error rates:
+Run the evaluation pipeline to transcribe audio and calculate error rates:
 
 ```bash
 cd speech-model-evaluation
 
-# Basic evaluation
-poetry run python speechllm/evaluate_wer
+# Run full evaluation pipeline (inference + WER calculation)
+python -m speechllm.evaluation.run_ray_evaluation \
+    --input data_persona/generated/final_dataset.jsonl \
+    --output-dir data_persona/eval_results \
+    --phase both \
+    --num-workers 4
 
-# With custom output path
-poetry run python speechllm/evaluate_wer --output data/eval_result/results.jsonl
-
-# Context biasing evaluation with high NE-WER entities
-poetry run python speechllm/evaluate_wer --result_file data/eval_result/results.jsonl --context_eval --output data/eval_result/results.jsonl
+# Legacy evaluation method (if needed)
+python -m speechllm.evaluate_wer --config speechllm/config/config.yaml
 ```
 
 ## Running evaluate_wer.py
@@ -239,24 +425,35 @@ The [`evaluate_wer.py`](speechllm/evaluate_wer.py) script is the main evaluation
 
 | Argument | Default | Description |
 |----------|---------|-------------|
-| `--config` | `config.yaml` | Path to configuration file |
-| `--output` | `data/eval_result/results.jsonl` | Output file for results |
-| `--model` | `nvidia/audio-flamingo-3-hf` | Model name to use |
-| `--result_file` | `None` | Path to result file for filtering high NE-WER entities |
-| `--context_eval` | `False` | Enable context evaluation with named entities |
-| `--verbose` | `False` | Enable verbose logging |
+| `--config` | `speechllm/config/config.yaml` | Path to configuration file |
+| `--input` | Required | Input JSONL dataset file |
+| `--output-dir` | Required | Output directory for results |
+| `--phase` | `both` | Phase to run: `inference`, `evaluation`, or `both` |
+| `--num-workers` | `4` | Number of Ray workers |
+| `--model` | From config | Model name to use |
 
 ### Example Usage
 
 ```bash
-# Basic evaluation
-python -m speechllm.evaluate_wer
+# Full evaluation pipeline
+python -m speechllm.evaluation.poetry run python speechllm/evaluation/run_ray_evaluation.py --config speechllm/config/config.yaml --num-workers 8 --phase both --output-dir data_persona/eval_result_afml_ph --input data_persona/generated
 
-# Context-aware evaluation (improves named entity recognition)
-python -m speechllm.evaluate_wer --result_file data/eval_result/results.jsonl --context_eval
+# Inference only
+python -m speechllm.evaluation.run_ray_evaluation \
+    --input data_persona/generated/final_dataset.jsonl \
+    --output-dir data_persona/eval_results \
+    --phase inference \
+    --num-workers 4
 
-# Custom configuration
-python -m speechllm.evaluate_wer --config my_config.yaml --output my_results.jsonl
+# Evaluation only (WER calculation)
+python -m speechllm.evaluation.run_ray_evaluation \
+    --input data_persona/eval_results/transcriptions.jsonl \
+    --output-dir data_persona/eval_results \
+    --phase evaluation \
+    --num-workers 4
+
+    # calculate stats
+     poetry run python speechllm/evaluation/calculate_folder_stats.py --folder_path data_persona/eval_result_afml_ph  --output data_persona/stats 
 ```
 
 ## Audio Dataset Generation
@@ -323,55 +520,37 @@ Each line in the JSONL file contains:
 }
 ```
 
-## Output Results
-
-Evaluation results are saved to `data/eval_result/results.jsonl` in JSONL format:
-
-```json
-{
-  "sample_id": "de_en_PERSON_0001",
-  "ground_truth": "Mein Kolleg John Smith ist Arzt in Berlin.",
-  "predicted": "Mein Kollege John Smith ist ein Arzt in Berlin.",
-  "wer": 0.0833,
-  "language_code": "de",
-  "reference_audio_path": "data/audio/20240303_120000_de_mein_kolleg.wav",
-  "audio_duration_ms": 3456.0,
-  "named_entity": "John Smith",
-  "named_entity_wer": 0.0
-}
-```
-
-### Result Fields
-
-| Field | Description |
-|-------|-------------|
-| `sample_id` | Unique identifier for the sample |
-| `ground_truth` | Original text from JSONL |
-| `predicted` | Transcribed text from AudioFlamingo-3 |
-| `wer` | Word Error Rate (0.0 to 1.0) |
-| `language_code` | Language of the audio |
-| `reference_audio_path` | Path to the audio file |
-| `audio_duration_ms` | Duration in milliseconds |
-| `named_entity` | The named entity from the sample |
-| `named_entity_wer` | Named Entity WER (0.0 exact match, 1.0 not found) |
-
-
 ## Troubleshooting
 
 ### Common Issues
 
-1. **Audio file not found**: Ensure `data/text/` contains JSONL files before running audio generation
+1. **Audio file not found**: Ensure `data_persona/generated/` contains JSONL files before running audio generation
 2. **HuggingFace authentication error**: Verify `secret.txt` contains a valid token
-3. **TTS API connection failed**: Check `tts_server.base_url` in `config.yaml`
-4. **No language pair found**: Verify language codes in `config.yaml` match your data
+3. **TTS API connection failed**: Check `tts_server.base_url` in `speechllm/config/config.yaml`
+4. **No language pair found**: Verify language codes in configuration match your data
+5. **Ray cluster issues**: Ensure Ray is properly initialized for distributed processing
 
 ### Logs
 
 All components write logs to the `logs/` directory:
 - `evaluation.log` - WER evaluation logs
-- `audio_dataset.log` - Audio dataset generation logs
+- `data_generation.log` - Data generation logs
 - `audio_generator.log` - Audio generation logs
-- `text_generator.log` - Text generation logs
-- `wer_evaluator.log` - WER evaluator logs
+- `ray_inference.log` - Ray inference logs
+- `ray_evaluation.log` - Ray evaluation logs
 
-Have to install espeak using apt command
+### System Dependencies
+
+Install espeak for phoneme processing:
+```bash
+sudo apt-get install espeak
+```
+
+## Key Features
+
+- **Multi-agent text generation** with quality control loops
+- **Ray-based distributed processing** for scalable audio generation and evaluation
+- **Named Entity Recognition (NER)** focused evaluation with NE-WER metrics
+- **Voice cloning support** for consistent audio generation
+- **Multi-language support** (German, Italian, French, Spanish, English)
+- **Flexible configuration** system supporting multiple model providers

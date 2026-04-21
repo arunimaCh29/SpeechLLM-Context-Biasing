@@ -6,14 +6,12 @@ and language model integration.
 """
 
 # Audio dataset and generation
-from .milestone1.audio_dataset import AudioDataset, AudioSample
 from .data_gen.audio_generator import AudioGenerationRequest, AudioGenerator
 
 # Language and text models
 from .data_gen.language_pair import LanguagePair
 from .speechllm_client import AudioTranscription, SpeechLLMClient
 from .data_gen.text_sample import TextSample
-from .milestone1.text_generator import TextGenerator, TextSamples
 
 # WER evaluation
 from .evaluation.wer_ne import (
@@ -58,14 +56,10 @@ from .data_gen.utils import (
 
 __all__ = [
     # Audio dataset and generation
-    "AudioDataset",
-    "AudioSample",
     "AudioGenerator",
     "AudioGenerationRequest",
     # Language and text models
     "TextSample",
-    "TextGenerator",
-    "TextSamples",
     "LanguagePair",
     "SpeechLLMClient",
     "AudioTranscription",

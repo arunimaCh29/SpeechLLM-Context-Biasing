@@ -176,31 +176,12 @@ def load_jsonl_samples(
     return samples
 
 
-def group_samples_by_language(samples: List[Dict]) -> Dict[str, List[Dict]]:
-    """
-    Group samples by language_1 field.
-
-    Args:
-        samples: List of sample dictionaries
-
-    Returns:
-        Dictionary mapping language code to list of samples
-    """
-    samples_by_lang: Dict[str, List[Dict]] = {}
-
-    for sample in samples:
-        lang = sample.get("language_1", "unknown")
-        if lang not in samples_by_lang:
-            samples_by_lang[lang] = []
-        samples_by_lang[lang].append(sample)
-
-
 # =============================================================================
 # Generic JSONL Utility Functions
 # =============================================================================
 
 
-def load_samples_from_jsonl(
+def got(
     jsonl_path: str,
     language_codes: Optional[List[str]] = None,
     max_samples: Optional[int] = None,

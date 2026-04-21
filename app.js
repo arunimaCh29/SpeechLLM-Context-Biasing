@@ -100,6 +100,12 @@ class JSONLComparisonTool {
     normalizeStats(stats) {
         if (!stats) return null;
         
+        // Check if this is the new format with files array and overall stats
+        if (stats.files && Array.isArray(stats.files) && stats.overall) {
+            return this.normalizeNewFormat(stats);
+        }
+        
+        // Legacy format - single stats object
         return {
             // Sample info
             sampleCount: stats.sample_count ?? stats.sampleCount ?? null,
@@ -137,6 +143,99 @@ class JSONLComparisonTool {
             neCharDel: stats.ne_char_del ?? stats.neCharDel ?? null,
             neCharSub: stats.ne_char_sub ?? stats.neCharSub ?? null,
             neRefChars: stats.ne_ref_chars ?? stats.neRefChars ?? null
+        };
+    }
+    
+    // Handle the new stats format with files array and overall stats
+    normalizeNewFormat(stats) {
+        const overall = stats.overall?.statistics || {};
+        
+        // Normalize per-file stats
+        const fileStats = stats.files?.map(file => {
+            const fileStat = file.statistics || {};
+            return {
+                fileName: file.file || '',
+                baseName: file.base_name || '',
+                modelName: file.model_name || '',
+                sampleCount: file.sample_count || 0,
+                // WER metrics
+                avgWer: fileStat.avg_wer ?? null,
+                aggWer: fileStat.agg_wer ?? null,
+                medianWer: fileStat.median_wer ?? null,
+                minWer: fileStat.min_wer ?? null,
+                maxWer: fileStat.max_wer ?? null,
+                // Word-level errors
+                totalSub: fileStat.total_sub ?? null,
+                totalIns: fileStat.total_ins ?? null,
+                totalDel: fileStat.total_del ?? null,
+                totalRefWords: fileStat.total_ref_words ?? null,
+                // Named Entity stats
+                neTotalEntities: fileStat.ne_total_entities ?? null,
+                neExactMatches: fileStat.ne_exact_matches ?? null,
+                neExactMatchRate: fileStat.ne_exact_match_rate ?? null,
+                // NE Word WER
+                neAggWordWer: fileStat.ne_agg_word_wer ?? null,
+                neAvgWordWer: fileStat.ne_avg_word_wer ?? null,
+                neWordIns: fileStat.ne_word_ins ?? null,
+                neWordDel: fileStat.ne_word_del ?? null,
+                neWordSub: fileStat.ne_word_sub ?? null,
+                neRefWords: fileStat.ne_ref_words ?? null,
+                // NE Character Error
+                neAggCharEr: fileStat.ne_agg_char_er ?? null,
+                neAvgCharEr: fileStat.ne_avg_char_er ?? null,
+                neCharIns: fileStat.ne_char_ins ?? null,
+                neCharDel: fileStat.ne_char_del ?? null,
+                neCharSub: fileStat.ne_char_sub ?? null,
+                neRefChars: fileStat.ne_ref_chars ?? null
+            };
+        }) || [];
+        
+        return {
+            // Folder info
+            folder: stats.folder || '',
+            totalFiles: stats.total_files || 0,
+            totalSamples: stats.total_samples || 0,
+            
+            // Overall stats (from the overall object)
+            sampleCount: stats.overall?.sample_count || overall.sample_count || null,
+            
+            // WER metrics
+            avgWer: overall.avg_wer ?? null,
+            aggWer: overall.agg_wer ?? null,
+            medianWer: overall.median_wer ?? null,
+            minWer: overall.min_wer ?? null,
+            maxWer: overall.max_wer ?? null,
+            
+            // Word-level errors
+            totalSub: overall.total_sub ?? null,
+            totalIns: overall.total_ins ?? null,
+            totalDel: overall.total_del ?? null,
+            totalRefWords: overall.total_ref_words ?? null,
+            
+            // Named Entity stats
+            neTotalEntities: overall.ne_total_entities ?? null,
+            neExactMatches: overall.ne_exact_matches ?? null,
+            neExactMatchRate: overall.ne_exact_match_rate ?? null,
+            
+            // NE Word WER
+            neAggWordWer: overall.ne_agg_word_wer ?? null,
+            neAvgWordWer: overall.ne_avg_word_wer ?? null,
+            neWordIns: overall.ne_word_ins ?? null,
+            neWordDel: overall.ne_word_del ?? null,
+            neWordSub: overall.ne_word_sub ?? null,
+            neRefWords: overall.ne_ref_words ?? null,
+            
+            // NE Character Error
+            neAggCharEr: overall.ne_agg_char_er ?? null,
+            neAvgCharEr: overall.ne_avg_char_er ?? null,
+            neCharIns: overall.ne_char_ins ?? null,
+            neCharDel: overall.ne_char_del ?? null,
+            neCharSub: overall.ne_char_sub ?? null,
+            neRefChars: overall.ne_ref_chars ?? null,
+            
+            // Per-file stats for language breakdown (hidden by default)
+            fileStats: fileStats,
+            hasFileStats: fileStats.length > 0
         };
     }
     
@@ -239,10 +338,29 @@ class JSONLComparisonTool {
             `;
         }
         
+        // Check if this is the new format with file stats
+        const hasFileStats = stats.hasFileStats && stats.fileStats && stats.fileStats.length > 0;
+        
+        // Build folder info if available
+        const folderInfo = stats.folder ? `
+            <p class="folder-info">📂 ${stats.folder}</p>
+            <p class="sample-count">Total: ${stats.totalSamples ?? stats.sampleCount ?? 'N/A'} samples across ${stats.totalFiles ?? 'N/A'} files</p>
+        ` : `<p class="sample-count">Samples: ${stats.sampleCount ?? 'N/A'}</p>`;
+        
+        // Build per-language stats toggle if available
+        const fileStatsToggle = hasFileStats ? `
+            <button class="toggle-file-stats-btn" onclick="this.nextElementSibling.classList.toggle('hidden'); this.textContent = this.textContent.includes('Show') ? '🔽 Hide Per-Language Stats' : '📊 Show Per-Language Stats';">
+                📊 Show Per-Language Stats
+            </button>
+            <div class="file-stats-container hidden">
+                ${this.buildFileStatsTable(stats.fileStats)}
+            </div>
+        ` : '';
+        
         return `
             <div class="stats-card ${cardClass}">
                 <h4>📁 ${title}</h4>
-                <p class="sample-count">Samples: ${stats.sampleCount ?? 'N/A'}</p>
+                ${folderInfo}
                 
                 <div class="stats-section">
                     <h5>WER Metrics</h5>
@@ -311,10 +429,45 @@ class JSONLComparisonTool {
                     </table>
                 </div>
                 
-
-                
+                ${fileStatsToggle}
                 
             </div>
+        `;
+    }
+    
+    // Build per-language stats table
+    buildFileStatsTable(fileStats) {
+        if (!fileStats || fileStats.length === 0) return '';
+        
+        const rows = fileStats.map(file => `
+            <tr>
+                <td>${file.baseName || 'N/A'}</td>
+                <td>${file.sampleCount}</td>
+                <td class="avg-value">${file.avgWer?.toFixed(4) ?? 'N/A'}</td>
+                <td>${file.aggWer?.toFixed(4) ?? 'N/A'}</td>
+                <td class="avg-value">${this.formatPercent(file.neExactMatchRate)}</td>
+                <td class="avg-value">${file.neAvgWordWer?.toFixed(4) ?? 'N/A'}</td>
+                <td class="avg-value">${file.neAvgCharEr?.toFixed(4) ?? 'N/A'}</td>
+            </tr>
+        `).join('');
+        
+        return `
+            <table class="stats-table file-stats-table">
+                <thead>
+                    <tr>
+                        <th>Language</th>
+                        <th>Samples</th>
+                        <th>Avg WER</th>
+                        <th>Agg WER</th>
+                        <th>Exact Match</th>
+                        <th>NE Avg WER</th>
+                        <th>NE Avg CER</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows}
+                </tbody>
+            </table>
         `;
     }
     
@@ -447,6 +600,10 @@ class JSONLComparisonTool {
     buildTableHTML(allSampleIds) {
         const sortedSampleIds = Array.from(allSampleIds).sort();
         
+        // Pagination settings - default page size
+        const defaultPageSize = 100;
+        const totalPages = Math.ceil(sortedSampleIds.length / defaultPageSize);
+        
         let html = `
             <h3>📋 Sample Details</h3>
             <div class="table-controls">
@@ -461,6 +618,21 @@ class JSONLComparisonTool {
                 <button id="downloadBtn" class="download-btn" onclick="downloadFilteredData()">💾 Download JSONL</button>
                 <span class="results-count" id="resultsCount">${sortedSampleIds.length} samples</span>
             </div>
+            
+            <!-- Pagination Controls -->
+            <div class="pagination-controls" id="paginationControls">
+                <button class="pagination-btn" id="prevPageBtn" onclick="changePage(-1)">← Previous</button>
+                <span class="page-info" id="pageInfo">Page <span id="currentPage">1</span> of ${totalPages}</span>
+                <button class="pagination-btn" id="nextPageBtn" onclick="changePage(1)">Next →</button>
+                <select id="pageSizeSelect" class="page-size-select" onchange="changePageSize()">
+                    <option value="50">50 per page</option>
+                    <option value="100" selected>100 per page</option>
+                    <option value="200">200 per page</option>
+                    <option value="500">500 per page</option>
+                </select>
+            </div>
+            <input type="hidden" id="totalPages" value="${totalPages}">
+            <input type="hidden" id="currentPageNum" value="1">
             
             <!-- Download Filter Panel -->
             <div id="downloadFilter" class="download-filter hidden">
@@ -567,6 +739,14 @@ class JSONLComparisonTool {
                         <span>Matched Span</span>
                     </label>
                     <label class="column-option">
+                        <input type="checkbox" value="audio_path" checked onchange="updateColumnSelection('audio_path', this.checked)">
+                        <span>Audio Path</span>
+                    </label>
+                    <label class="column-option">
+                        <input type="checkbox" value="audio_duration" checked onchange="updateColumnSelection('audio_duration', this.checked)">
+                        <span>Audio Duration</span>
+                    </label>
+                    <label class="column-option">
                         <input type="checkbox" value="details" checked onchange="updateColumnSelection('details', this.checked)">
                         <span>Details</span>
                     </label>
@@ -592,13 +772,22 @@ class JSONLComparisonTool {
                         ${this.selectedColumns.has('ne_char_er') ? '<th>NE Char Err</th>' : ''}
                         ${this.selectedColumns.has('exact_match') ? '<th>Exact Match</th>' : ''}
                         ${this.selectedColumns.has('matched_span') ? '<th>Matched Span</th>' : ''}
+                        ${this.selectedColumns.has('audio_path') ? '<th>Audio Path</th>' : ''}
+                        ${this.selectedColumns.has('audio_duration') ? '<th>Duration (ms)</th>' : ''}
                         ${this.selectedColumns.has('details') ? '<th>Details</th>' : ''}
                     </tr>
                 </thead>
                 <tbody>
         `;
         
-        sortedSampleIds.forEach(sampleId => {
+        // Get current page info
+        const currentPage = parseInt(document.getElementById('currentPageNum')?.value || '1');
+        const pageSize = parseInt(document.getElementById('pageSizeSelect')?.value || '100');
+        const startIndex = (currentPage - 1) * pageSize;
+        const endIndex = startIndex + pageSize;
+        const pageSampleIds = sortedSampleIds.slice(startIndex, endIndex);
+        
+        pageSampleIds.forEach((sampleId, index) => {
             const data1 = this.file1Data.get(sampleId);
             const data2 = this.file2Data.get(sampleId);
             
@@ -630,6 +819,7 @@ class JSONLComparisonTool {
             const matchedSpan2 = m2 ? this.escapeHtml(m2.matchedSpan || '') : '';
             
             const audioPath = m1?.audioPath || m2?.audioPath || '';
+            const audioDuration = m1?.audioDuration || m2?.audioDuration || '';
             
             const hasExactMatch = exactMatch1 === true || exactMatch2 === true;
             const hasMismatch = exactMatch1 === false || exactMatch2 === false;
@@ -665,6 +855,10 @@ class JSONLComparisonTool {
                     <td class="metric-cell">${this.createExactMatchDisplay(exactMatch1, exactMatch2)}</td>` : ''}
                     ${this.selectedColumns.has('matched_span') ? `
                     <td class="metric-cell">${this.combineValues(matchedSpan1, matchedSpan2)}</td>` : ''}
+                    ${this.selectedColumns.has('audio_path') ? `
+                    <td class="audio-path-cell">${audioPath ? `<a href="#" class="audio-link" data-audio-path="${audioPath}" title="${audioPath}">🎵 Play</a>` : 'N/A'}</td>` : ''}
+                    ${this.selectedColumns.has('audio_duration') ? `
+                    <td class="metric-cell">${audioDuration ? audioDuration + ' ms' : 'N/A'}</td>` : ''}
                     ${this.selectedColumns.has('details') ? `
                     <td class="details-cell">${this.createDetailsButton(data1, data2, sampleId)}</td>` : ''}
                 </tr>
@@ -1123,6 +1317,62 @@ function toggleDetails(id) {
     }
 }
 
+// Global functions for pagination
+function changePage(delta) {
+    const currentPageEl = document.getElementById('currentPageNum');
+    const totalPagesEl = document.getElementById('totalPages');
+    const pageSizeSelect = document.getElementById('pageSizeSelect');
+    
+    if (!currentPageEl || !totalPagesEl) return;
+    
+    let currentPage = parseInt(currentPageEl.value);
+    const totalPages = parseInt(totalPagesEl.value);
+    const pageSize = parseInt(pageSizeSelect?.value || '100');
+    
+    const app = window.jsonlComparisonApp;
+    if (!app) return;
+    
+    // Get total sample count
+    const totalSamples = app.file1Data.size + app.file2Data.size;
+    const newTotalPages = Math.ceil(totalSamples / pageSize);
+    
+    currentPage += delta;
+    
+    if (currentPage < 1) currentPage = 1;
+    if (currentPage > newTotalPages) currentPage = newTotalPages;
+    
+    currentPageEl.value = currentPage;
+    document.getElementById('totalPages').value = newTotalPages;
+    document.getElementById('currentPage').textContent = currentPage;
+    document.getElementById('pageInfo').innerHTML = `Page <span id="currentPage">${currentPage}</span> of ${newTotalPages}`;
+    
+    // Re-render the table
+    app.displayComparison();
+}
+
+function changePageSize() {
+    const pageSizeSelect = document.getElementById('pageSizeSelect');
+    const currentPageEl = document.getElementById('currentPageNum');
+    
+    if (!pageSizeSelect || !currentPageEl) return;
+    
+    const pageSize = parseInt(pageSizeSelect.value);
+    const app = window.jsonlComparisonApp;
+    if (!app) return;
+    
+    const totalSamples = app.file1Data.size + app.file2Data.size;
+    const totalPages = Math.ceil(totalSamples / pageSize);
+    
+    // Reset to page 1 when changing page size
+    currentPageEl.value = 1;
+    document.getElementById('totalPages').value = totalPages;
+    document.getElementById('currentPage').textContent = '1';
+    document.getElementById('pageInfo').innerHTML = `Page <span id="currentPage">1</span> of ${totalPages}`;
+    
+    // Re-render the table
+    app.displayComparison();
+}
+
 // Global functions for column selection and download
 function toggleColumnSelector() {
     const selector = document.getElementById('columnSelector');
@@ -1415,6 +1665,9 @@ document.addEventListener('DOMContentLoaded', () => {
     
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('.play-audio-btn');
+        const audioLink = e.target.closest('.audio-link');
+        
+        // Handle play-audio-btn button
         if (btn) {
             e.preventDefault();
             e.stopPropagation();
@@ -1433,6 +1686,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.classList.add('playing');
                 audio.onended = () => btn.classList.remove('playing');
                 audio.onerror = () => btn.classList.remove('playing');
+            }
+        }
+        
+        // Handle audio-link click
+        if (audioLink) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            app.stopAudio();
+            
+            const audioPath = audioLink.getAttribute('data-audio-path');
+            if (audioPath) {
+                const audio = new Audio(audioPath);
+                app.currentAudio = audio;
+                
+                audio.play().catch(error => {
+                    console.error('Error playing audio:', error);
+                });
+                
+                audioLink.classList.add('playing');
+                audio.onended = () => audioLink.classList.remove('playing');
+                audio.onerror = () => audioLink.classList.remove('playing');
             }
         }
     });

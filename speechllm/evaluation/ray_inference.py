@@ -44,19 +44,31 @@ class TranscriptionActor:
 
         # Load config for context prompts
         self.config = load_config(config_path)
-        self.default_prompt = (
-            self.config.get("evaluation", {})
-            .get("prompts", {})
-            .get("default", "")
-        )
-        self.context_prompts = self.config.get("evaluation", {}).get(
-            "context_prompts", {}
-        )
+        
+        # Get no_json_output option (default: True for backward compatibility)
+        self.no_json_output = self.config.get("evaluation", {}).get("no_json_output", False)
+        
+        # Get prompts based on no_json_output setting
+        prompts_config = self.config.get("evaluation", {}).get("prompts", {})
+        if self.no_json_output:
+            self.default_prompt = prompts_config.get("default_no_json", prompts_config.get("default", ""))
+        else:
+            self.default_prompt = prompts_config.get("default", "")
+        
+        # Get context prompts based on no_json_output setting
+        self.context_prompts = self.config.get("evaluation", {}).get("context_prompts", {})
+        if self.no_json_output:
+            # Create a merged dict with no_json variants
+            self.context_prompts = {
+                "default": self.context_prompts.get("default_no_json", self.context_prompts.get("default", "")),
+                "with_phoneme": self.context_prompts.get("with_phoneme_no_json", self.context_prompts.get("with_phoneme", "")),
+            }
+        
         self.use_context = self.config.get("evaluation", {}).get("use_context", False)
         self.phoneme_prompt = self.config.get("evaluation", {}).get("phoneme_prompt", False)
         self.context_entities = context_entities
         logger.info(
-            f"TranscriptionActor initialized (use_context={self.use_context}, phoneme_prompt={self.phoneme_prompt})"
+            f"TranscriptionActor initialized (use_context={self.use_context}, phoneme_prompt={self.phoneme_prompt}, no_json_output={self.no_json_output})"
         )
 
     def transcribe(self, sample: Dict[str, Any]) -> Dict[str, Any]:
@@ -86,32 +98,41 @@ class TranscriptionActor:
         try:
             if self.use_context and self.context_entities:
                 if self.phoneme_prompt:
-                    # Use the with_phoneme template that expects named_entities_phoneme
                     prompt_template = self.context_prompts.get(
                         "with_phoneme", self.context_prompts.get("default", self.default_prompt)
                     )
-      
                 else:
-                    # Use the default context prompt
                     prompt_template = self.context_prompts.get(
                         "default", self.default_prompt
                     )
-                prompt = prompt_template.format(
-                    named_entities=self.context_entities,
-                    language=language_code,
-                    schema=AudioTranscription.model_json_schema()
-                )
+                
+                if self.no_json_output:
+                    prompt = prompt_template.format(
+                        named_entities=self.context_entities,
+                        language=language_code
+                    )
+                else:
+                    prompt = prompt_template.format(
+                        named_entities=self.context_entities,
+                        language=language_code,
+                        schema=AudioTranscription.model_json_schema()
+                    )
             else:
-                prompt = self.default_prompt.format(language=language_code, schema=AudioTranscription.model_json_schema())
+                if self.no_json_output:
+                    prompt = self.default_prompt.format(language=language_code)
+                else:
+                    prompt = self.default_prompt.format(
+                        language=language_code,
+                        schema=AudioTranscription.model_json_schema()
+                    )
+            
             logger.debug(f"Prompt: {prompt}")
             transcription = self.client.transcribe_with_chat_template(
                 audio_path=audio_path,
                 prompt=prompt,
             )
-
             duration_ms = self.client.get_audio_duration(audio_path)
             
-
             sample["predicted"] = transcription.text
             sample["predicted_language"] = transcription.language
             sample["audio_duration_ms"] = duration_ms
@@ -119,7 +140,6 @@ class TranscriptionActor:
             if transcription.text == "":
                 sample["error"] = "SpeechLLM client did not return a response"
                 logger.error(f"Sample {sample_id}: SpeechLLM client did not return a response")
-
 
         except Exception as e:
             sample["error"] = str(e)
@@ -363,3 +383,4 @@ class RayInferenceEngine:
         if ray.is_initialized():
             ray.shutdown()
             logger.info("Ray cluster shutdown")
+
