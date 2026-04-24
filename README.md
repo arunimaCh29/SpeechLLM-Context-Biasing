@@ -165,12 +165,111 @@ Contains the main dataset files with text samples and associated metadata:
 {
   "sample_id": "de_en_PERSON_0001",
   "text": "Mein Kollege John Smith arbeitet in Berlin.",
-  "named_entity": "John Smith",
+  "named_entity": "john smith",
   "entity_category": "PERSON",
   "language_1": "de",
   "language_2": "en",
-  "audio_path": "data_persona/audio/de/sample_001.wav",
-  "full_text_audio_path": "data_persona/audio/de/entity_001.wav"
+  "full_text_audio_path": "data_persona/audio/de/sample_001.wav",
+  "named_entity_audio_path": "data_persona/audio/de/entity_001.wav",
+  "source_file": "entities/persons.jsonl",
+  "phoneme": {
+    "ipa": "dʒɒn smɪθ",
+    "backend": "espeak",
+    "language": "en-us",
+    "original": "John Smith"
+  },
+  "persona": {
+    "name": "Professional Colleague",
+    "description": "A formal business professional who discusses work-related topics",
+    "role": "Business Professional",
+    "seed_role": "colleague"
+  },
+  "judge_evaluation": {
+    "chain_of_thought": "The sentence correctly uses the English entity 'John Smith' in a German context. Grammar is correct with proper article 'Mein Kollege'. The entity is preserved exactly and appears naturally in the sentence.",
+    "grammar_analysis": {
+      "is_correct": true,
+      "errors_found": [],
+      "corrections": []
+    },
+    "entity_analysis": {
+      "entity_is_english": true,
+      "entity_present_in_text": true,
+      "entity_preserved_exactly": true,
+      "entity_context_appropriate": true
+    },
+    "sentence_analysis": {
+      "fluency_score": 9,
+      "naturalness_score": 8,
+      "complexity_score": 5,
+      "word_count": 6
+    },
+    "relevance_score": 9,
+    "relevance_notes": "The sentence appropriately uses the PERSON entity in a professional work context",
+    "improvement_suggestions": "Consider adding more context about the workplace for richer detail",
+    "overall_score": 9
+  },
+  "generation_output": {
+    "sentence": "Mein Kollege John Smith arbeitet in Berlin.",
+    "entity_used": "John Smith",
+    "target_language": "de",
+    "persona_voice": "Professional colleague discussing work",
+    "generation_reasoning": "Created a simple professional sentence that naturally incorporates the English name as a colleague reference in German"
+  },
+  "refinement_output": {
+    "original_sentence": "John Smith arbeitet in Berlin.",
+    "refined_sentence": "Mein Kollege John Smith arbeitet in Berlin.",
+    "changes_made": ["Added possessive determiner 'Mein Kollege' for natural German phrasing"],
+    "refinement_reasoning": "Added 'Mein Kollege' to make the sentence more natural in German while keeping the entity exactly as provided"
+  },
+  "intermediate": {
+    "total_attempts": 2,
+    "final_score": 9,
+    "conversation_history": [
+      {
+        "iteration": 1,
+        "step": "generation",
+        "prompt": "Generate a German sentence containing the entity 'John Smith'...",
+        "CoT": "Creating a sentence that naturally incorporates the English entity...",
+        "raw_response": {"content": "John Smith arbeitet in Berlin."},
+        "parsed_response": {
+          "sentence": "John Smith arbeitet in Berlin.",
+          "entity_used": "John Smith",
+          "target_language": "de",
+          "persona_voice": "Professional colleague",
+          "generation_reasoning": "Simple sentence structure"
+        }
+      },
+      {
+        "iteration": 1,
+        "step": "critique",
+        "prompt": "Evaluate the sentence 'John Smith arbeitet in Berlin.'...",
+        "CoT": "Analyzing grammar and naturalness...",
+        "raw_response": {"content": "The sentence is grammatically correct but could be more natural..."},
+        "parsed_response": {
+          "grammar_analysis": {"is_correct": true, "errors_found": [], "corrections": []},
+          "entity_analysis": {"entity_is_english": true, "entity_present_in_text": true, "entity_preserved_exactly": true, "entity_context_appropriate": true},
+          "sentence_analysis": {"fluency_score": 7, "naturalness_score": 6, "complexity_score": 3, "word_count": 4},
+          "relevance_score": 8,
+          "relevance_notes": "Could be more natural",
+          "improvement_suggestions": "Add 'Mein Kollege' for better German phrasing",
+          "overall_score": 7
+        }
+      },
+      {
+        "iteration": 1,
+        "step": "refinement",
+        "prompt": "Refine the sentence based on feedback...",
+        "CoT": "Applying improvements suggested by critic...",
+        "raw_response": {"content": "Mein Kollege John Smith arbeitet in Berlin."},
+        "parsed_response": {
+          "original_sentence": "John Smith arbeitet in Berlin.",
+          "refined_sentence": "Mein Kollege John Smith arbeitet in Berlin.",
+          "changes_made": ["Added possessive determiner"],
+          "refinement_reasoning": "Improved naturalness"
+        }
+      }
+    ]
+  }
 }
 ```
 
@@ -182,6 +281,86 @@ Audio files are named with language, timestamps, starting 10 chars of the text.
 Contains the latest evaluation results:
 - `transcriptions.jsonl` - Raw transcription results from SpeechLLM models
 - `evaluation_results.jsonl` - WER and NE-WER calculations
+
+Each line in the evaluation results JSONL file contains:
+
+```json
+{
+  "sample_id": "de_en_PERSON_0001",
+  "ground_truth": "Mein Kollege John Smith arbeitet in Berlin.",
+  "predicted": "Mein Kollege John Smith arbeitet in Bonn.",
+  "entity_category": "PERSON",
+  "entity_lang_code": "en",
+  "wer": 0.16666666666666666,
+  "wer_measure": {
+    "insertions": 0,
+    "deletions": 0,
+    "substitutions": 1,
+    "hits": 5,
+    "total": 6
+  },
+  "language_code": "de",
+  "predicted_op": {
+    "text": "Mein Kollege John Smith arbeitet in Bonn.",
+    "language": "de"
+  },
+  "audio_path": "data_persona/audio/de/sample_001.wav",
+  "audio_duration_ms": 2500.5,
+  "phoneme": {
+    "ipa": "dʒɒn smɪθ",
+    "backend": "espeak",
+    "language": "en-us",
+    "original": "John Smith"
+  },
+  "persona": {
+    "name": "Professional Colleague",
+    "description": "A formal business professional who discusses work-related topics",
+    "role": "Business Professional",
+    "seed_role": "colleague"
+  },
+  "source_file": "generated/de_en_PERSON_0001.jsonl",
+  "named_entity": "john smith",
+  "ne_wer": {
+    "word_wer": 0.0,
+    "word_ins": 0,
+    "word_del": 0,
+    "word_sub": 0,
+    "word_hits": 2,
+    "ref_words": 2,
+    "char_er": 0.0,
+    "char_ins": 0,
+    "char_del": 0,
+    "char_sub": 0,
+    "ref_chars": 9,
+    "exact_match": true,
+    "matched_span": "John Smith"
+  },
+  "error": null
+}
+```
+
+**Field Descriptions:**
+- `sample_id`: Unique identifier for the sample
+- `ground_truth`: The original text that was generated
+- `predicted`: The transcription result from the SpeechLLM model
+- `entity_category`: Type of named entity (GENE, DISEASE, LOC, ORG, PERSON)
+- `entity_lang_code`: Language code of the entity (always "en")
+- `wer`: Word Error Rate (0.0 = perfect, 1.0 = completely wrong)
+- `wer_measure`: Detailed breakdown of WER calculation
+- `language_code`: Target language code of the audio
+- `predicted_op`: Structured transcription output with detected language
+- `audio_path`: Path to the audio file that was transcribed
+- `audio_duration_ms`: Duration of the audio in milliseconds
+- `phoneme`: IPA transcription and phonemizer details for the entity
+- `persona`: Persona information used during generation
+- `source_file`: Source file containing the original sample
+- `named_entity`: The English entity (lowercased)
+- `ne_wer`: Named Entity WER metrics:
+  - `word_wer`: WER calculated only on the named entity words
+  - `char_er`: Character-level error rate for the entity
+  - `exact_match`: Whether the entity was transcribed exactly correctly
+  - `matched_span`: The transcribed entity span
+- `error`: Error message if transcription failed, null otherwise
 
 ### Model-Specific Results (`data_persona/eval_result_*/`)
 
