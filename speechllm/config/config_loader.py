@@ -91,6 +91,10 @@ class Config:
         return self._data["tts_server"]
 
     @property
+    def retrieval(self) -> Dict[str, Any]:
+        return self._data.get("retrieval", {})
+
+    @property
     def raw(self) -> Dict[str, Any]:
         return self._data
 

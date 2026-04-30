@@ -5,10 +5,11 @@ This module provides a client for interacting with speech models
 via OpenAI SDK with VLLM for distributed processing.
 """
 
+import base64
 import json
 import os
 import re
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 import librosa
 from openai import OpenAI
@@ -44,7 +45,6 @@ class SpeechLLMClient:
         """
         self.model_name = model_name
         self.config = load_config(config_path)
-
 
         self._init_openai_client()
 
@@ -99,6 +99,9 @@ class SpeechLLMClient:
         self,
         audio_path: str,
         prompt: str = "Transcribe the input speech.",
+        enable_tool_calling: bool = False,
+        tools: Optional[List[Dict]] = None,
+        tool_choice: Optional[str] = None,
     ) -> AudioTranscription:
         """
         Transcribe audio using OpenAI SDK.
@@ -108,6 +111,9 @@ class SpeechLLMClient:
         Args:
             audio_path: Path to the audio file
             prompt: Prompt for transcription (default: "Transcribe the input speech.")
+            enable_tool_calling: Whether to enable tool calling (default: False)
+            tools: List of tool definitions for function calling
+            tool_choice: Name of the tool to call
 
         Returns:
             AudioTranscription object with transcribed text and language
@@ -132,7 +138,7 @@ class SpeechLLMClient:
                             "type": "audio_url",
                             "audio_url": {
                                 "url":path
-                            } 
+                            }
                         },
                     ],
                 }
@@ -150,35 +156,63 @@ class SpeechLLMClient:
                             "type": "audio_url",
                             "audio_url": {
                                 "url":path
-                            } 
+                            }
                         },
                     ],
                 }
             ]
             
-            # Use OpenAI SDK for transcription with guided JSON
-            response = self.client.chat.completions.create(
-                # Some models (like granite-speech) require a different API model name
-                # Define constants at class level for maintainability
-                model=self._get_api_model_name(),
-                messages=messages,
-                temperature=self.temperature,
-                max_tokens=self.max_tokens,
-                top_p=self.top_p,
-                response_format= {
-                        "type": "json_schema",
-                        "json_schema": {
-                            "name": "AudioTranscription description",
-                            "schema": AudioTranscription.model_json_schema()
-                        },
+            # Determine if we should use tool calling
+            use_tool_calling = enable_tool_calling and tools and tool_choice
+            
+            # Build API call parameters
+            api_params = {
+                "model": self._get_api_model_name(),
+                "messages": messages,
+                "temperature": self.temperature,
+                "max_tokens": self.max_tokens,
+                "top_p": self.top_p,
+            }
+            
+            # Add tool calling parameters if enabled
+            if use_tool_calling:
+                api_params["tools"] = tools
+                api_params["tool_choice"] = {
+                    "type": "function",
+                    "function": {"name": tool_choice}
+                }
+                # Remove response_format when using tool calling
+                logger.info(f"Using tool calling with tool: {tool_choice}")
+            else:
+                # Use guided JSON response format
+                api_params["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "AudioTranscription description",
+                        "schema": AudioTranscription.model_json_schema()
                     },
-                
-            )
+                }
+            
+            # Use OpenAI SDK for transcription
+            response = self.client.chat.completions.create(**api_params)
             
             
             
             if response and response.choices:
-                raw_content = response.choices[0].message.content
+                msg = response.choices[0].message
+                
+                # Check if tool calling was used and handle tool call response
+                if use_tool_calling and msg.tool_calls:
+                    logger.info("Tool calling enabled - processing tool call response")
+                    for call in msg.tool_calls:
+                        logger.debug(f"Tool call: {call.function.name}")
+                        args = json.loads(call.function.arguments)
+                        transcription_text = args.get("transcription", "")
+                        language = args.get("language", "unknown")
+                        logger.debug(f"Transcription from tool: {transcription_text}, language: {language}")
+                        return AudioTranscription(text=transcription_text, language=language)
+                
+                raw_content = msg.content
                 logger.debug(f"Raw response content: {raw_content}")
                 
                 # Ultravox model returns content with special tags that need to be cleaned
@@ -202,7 +236,7 @@ class SpeechLLMClient:
                         return AudioTranscription.model_validate_json(raw_content)
                 except json.JSONDecodeError:
                         # If not JSON, return as text
-                        return AudioTranscription(text=response.choices[0].message.content, language="unknown")
+                        return AudioTranscription(text=msg.content, language="unknown")
 
             return AudioTranscription(text="", language="unknown")
                 # Parse the JSON response into AudioTranscription

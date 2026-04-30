@@ -4,7 +4,9 @@ from unittest.mock import patch
 
 import pytest
 from speechllm.inference_models import InferenceBatch, InferenceResult
-from speechllm.wer_evaluator import (
+
+from speechllm.speechllm_client.speechllm_client import AudioTranscription
+from speechllm.evaluation.wer_evaluator import (
     EvaluationResult,
     NEWERAggregator,
     NEWERResult,
@@ -14,8 +16,6 @@ from speechllm.wer_evaluator import (
     save_inference_batch_to_json,
     save_results_to_json,
 )
-
-from speechllm.speechllm_client import AudioTranscription
 
 
 class TestWEREvaluator:
@@ -171,7 +171,9 @@ class TestWEREvaluator:
                 audio_path=f"/path/to/audio{i}.wav",
                 ground_truth=f"sample {i}",
                 language_code="en",
-                transcription=AudioTranscription(text=f"sample {i}", language="en"),
+                transcription=AudioTranscription(
+                    text=f"sample {i}", language="en"
+                ),
                 prompt_used="Transcribe",
                 model_name="test-model",
             )

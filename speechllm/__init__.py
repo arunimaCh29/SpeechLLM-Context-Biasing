@@ -44,6 +44,9 @@ from .schema.schemas import (
     PersonaInfo,
     ConversationStep,
     IntermediateResults,
+    RetrievedEntity,
+    RetrievalMethod,
+    RetrievalResult,
 )
 from .data_gen.persona_hub_loader import Persona, load_personas_cache
 from .data_gen.worker import VoiceCloneContext
@@ -53,6 +56,11 @@ from .data_gen.utils import (
     split_results_by_language,
     write_jsonl,
 )
+
+# Entity retrieval modules
+from .retrieval.phonetic_embedding_retriever import PhoneticEmbeddingRetriever
+from .retrieval.hybrid_retriever import HybridEntityRetriever
+from .retrieval.combined_retriever import CombinedEntityRetriever
 
 __all__ = [
     # Audio dataset and generation
@@ -93,6 +101,9 @@ __all__ = [
     "ConversationStep",
     "IntermediateResults",
     "SampleMetadata",
+    "RetrievedEntity",
+    "RetrievalMethod",
+    "RetrievalResult",
     # Src modules - persona and worker
     "Persona",
     "load_personas_cache",
@@ -102,6 +113,10 @@ __all__ = [
     "read_jsonl",
     "generate_run_id",
     "split_results_by_language",
+    # Entity retrieval
+    "PhoneticEmbeddingRetriever",
+    "HybridEntityRetriever",
+    "CombinedEntityRetriever",
 ]
 
 __version__ = "0.1.0"

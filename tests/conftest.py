@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from speechllm.speechllm_client import AudioTranscription
-from speechllm.wer_ne import EvaluationResult, NEWERResult
+from speechllm.evaluation.wer_ne import EvaluationResult, NEWERResult
 
 
 @pytest.fixture

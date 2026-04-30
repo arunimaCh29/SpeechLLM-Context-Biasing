@@ -10,6 +10,68 @@ from typing import Any, List, Optional
 from pydantic import BaseModel, Field
 
 
+# ============================================================
+# Entity Retrieval Schemas (for SpeechLLM Biasing)
+# ============================================================
+
+
+class RetrievalMethod(str, Enum):
+    """Available retrieval methods for entity biasing."""
+
+    EMBEDDING = "embedding"  # Approach A: Phonetic Embedding Similarity
+    PHONEME = "phoneme"  # Approach D: Hybrid Phoneme Sequence Matching
+    COMBINED = "combined"  # Combined Approach A + D
+
+
+class RetrievedEntity(BaseModel):
+    """A single retrieved entity with similarity score for SpeechLLM biasing."""
+
+    name: str = Field(..., description="Entity name text")
+    phonemes: str = Field(..., description="Phoneme representation of the entity")
+    entity_type: str = Field(..., description="Entity type (PERSON, ORG, LOC, etc.)")
+    similarity_score: float = Field(
+        ..., description="Similarity score from retrieval method"
+    )
+    # Optional detailed scores for combined approach
+    embedding_score: Optional[float] = Field(
+        default=None, description="Score from embedding approach"
+    )
+    phoneme_score: Optional[float] = Field(
+        default=None, description="Score from phoneme matching approach"
+    )
+
+
+class RetrievalResult(BaseModel):
+    """Complete result from entity retrieval."""
+
+    audio_path: str = Field(..., description="Path to input audio file")
+    retrieved_entities: List[RetrievedEntity] = Field(
+        default_factory=list,
+        description="List of retrieved entities with scores",
+    )
+    num_entities_retrieved: int = Field(
+        default=0,
+        description="Number of entities retrieved",
+    )
+    method_used: RetrievalMethod = Field(
+        ...,
+        description="Retrieval method that was used",
+    )
+    processing_time_ms: Optional[float] = Field(
+        default=None,
+        description="Total processing time in milliseconds",
+    )
+    error: Optional[str] = Field(
+        default=None,
+        description="Error message if retrieval failed",
+    )
+
+
+# ============================================================
+# Original Entity and Dataset Schemas
+# ============================================================
+
+
 class EntityType(str, Enum):
     GENE = "GENE"
     DISEASE = "DISEASE"

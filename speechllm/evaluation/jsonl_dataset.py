@@ -176,12 +176,8 @@ def load_jsonl_samples(
     return samples
 
 
-# =============================================================================
-# Generic JSONL Utility Functions
-# =============================================================================
 
-
-def got(
+def load_samples_from_jsonl(
     jsonl_path: str,
     language_codes: Optional[List[str]] = None,
     max_samples: Optional[int] = None,
@@ -248,4 +244,3 @@ def write_to_jsonl(
     logger.info(f"Wrote {len(results)} records to {output_path}")
     return len(results)
 
-    return samples_by_lang

@@ -8,7 +8,6 @@ and per-language output support.
 
 from .jsonl_dataset import (
     JSONLDataset,
-    group_samples_by_language,
     load_jsonl_samples,
 )
 from .ray_evaluation import (
@@ -20,7 +19,6 @@ from .ray_evaluation import (
 from .ray_inference import (
     RayInferenceEngine,
     TranscriptionActor,
-    load_samples_from_jsonl,
 )
 from .wer_ne import (
     EvaluationResult,

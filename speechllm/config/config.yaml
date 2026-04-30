@@ -36,12 +36,56 @@ tts_server:
 speechllm:
   api_key: EMPTY
   base_url: http://10.116.25.40:32110/v1
-  model: fixie-ai/ultravox-v0_6-qwen-3-32b #mistralai/Voxtral-Mini-3B-2507 #mistralai/Voxtral-Small-24B-2507 # #nvidia/audio-flamingo-3-hf  # #ibm-granite/granite-speech-3.3-8b
+  model: mistralai/Voxtral-Mini-3B-2507 #fixie-ai/ultravox-v0_6-qwen-3-32b #mistralai/Voxtral-Mini-3B-2507 #mistralai/Voxtral-Small-24B-2507 # #nvidia/audio-flamingo-3-hf  # #ibm-granite/granite-speech-3.3-8b
   temperature: 0.0
   max_tokens: 4168
   top_p: 0.95
   timeout_s: 60
   max_tasks_per_actor: 50
+
+  # Tool Calling Configuration
+  enable_tool_calling: false  # Set to true to enable tool calling for transcription
+  tool_choice: "transcribe_with_bias"  # Tool to call (must match a tool defined below)
+  
+  # Tool definitions for function calling
+  tools:
+    - type: function
+      function:
+        name: transcribe_with_bias
+        description: "Select relevant bias entities and generate transcription"
+        parameters:
+          type: object
+          properties:
+            relevant_entities:
+              type: array
+              items:
+                type: string
+            transcription:
+              type: string
+            language:
+              type: string
+          required:
+            - relevant_entities
+            - transcription
+            - language
+
+  # Tool calling prompt template
+  tool_prompt: |
+    You are an automatic speech recognition system with contextual biasing.
+
+    # Instructions:
+    - You are given an audio input and a bias list (array of phrases).
+    - Select ONLY the relevant entries from the bias list.
+    - Use them to improve the transcription.
+    - Return results ONLY via the tool `transcribe_with_bias`.
+
+    # Bias list (JSON array):
+    {bias_list}
+
+    # Output:
+    - relevant_entities must be a subset of the bias list.
+    - transcription must reflect the audio.
+    - transcription must be in the language {language}
 
 
 audio:
@@ -313,8 +357,8 @@ paths:
 evaluation:
   use_context: True
   nwer_threshold: 0.1  # Threshold for collecting high NE-WER entities
-  evaluation_folder: "data_persona/eval_result_ultra"  # Folder to look for evaluation results
-  phoneme_prompt: True  # Enable phoneme prompts for named entities
+  evaluation_folder: "data_persona/eval_results_vox"  # Folder to look for evaluation results
+  phoneme_prompt: False  # Enable phoneme prompts for named entities
   no_json_output: False  # When True, output plain text instead of JSON structure
   prompts:
     # Prompts for JSON output (default)
@@ -368,7 +412,7 @@ evaluation:
       - Transcribe all other speech faithfully in {language}.
 
       Output Requirements:
-      - Return the transcription only.
+      - Provide the transcription in this exact JSON schema: {schema}
 
       Rules:
       - Output only the transcription text only.
@@ -435,4 +479,41 @@ voice_cloning:
 
 dataset:
   voice_clone_samples: "voice_clone_samples"    # Directory with per-language subdirs
-  ref_text_samples: "ref_text.yaml" 
+  ref_text_samples: "ref_text.yaml"
+
+
+# Entity Retrieval Configuration for SpeechLLM Biasing
+# Used for retrieving relevant named entities from a bias list to improve ASR accuracy
+retrieval:
+  # Retrieval method: "embedding", "phoneme", or "combined"
+  method: "combined"
+
+  # Entity bias list - path to JSON file containing entities with phonemes
+  entity_file: "data_persons/generated/entities.json"
+
+  # Reference audio directory for embedding approach (entities synthesized to audio)
+  reference_audio_dir: "data_persons/generated/audio"
+
+  # Pre-built FAISS index path (optional - will be built on init if not provided)
+  faiss_index_path: null
+
+  # Retrieval parameters
+  top_k: 30
+  min_score: 0.3
+
+  # Audio encoder settings (for embedding approach)
+  audio_encoder_model: "facebook/wav2vec2-base"
+
+  # Phoneme recognition settings (for phoneme approach)
+  phoneme_model: "facebook/wav2vec2-lv-60-espeak-cv-ft"
+
+  # Segment settings for long audio
+  use_segments: true
+  segment_duration: 5.0
+
+  # Score fusion weights for combined approach
+  embedding_weight: 0.6
+  phoneme_weight: 0.4
+
+  # Device for inference
+  device: "cuda"
