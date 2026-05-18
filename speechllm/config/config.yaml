@@ -43,50 +43,6 @@ speechllm:
   timeout_s: 60
   max_tasks_per_actor: 50
 
-  # Tool Calling Configuration
-  enable_tool_calling: false  # Set to true to enable tool calling for transcription
-  tool_choice: "transcribe_with_bias"  # Tool to call (must match a tool defined below)
-  
-  # Tool definitions for function calling
-  tools:
-    - type: function
-      function:
-        name: transcribe_with_bias
-        description: "Select relevant bias entities and generate transcription"
-        parameters:
-          type: object
-          properties:
-            relevant_entities:
-              type: array
-              items:
-                type: string
-            transcription:
-              type: string
-            language:
-              type: string
-          required:
-            - relevant_entities
-            - transcription
-            - language
-
-  # Tool calling prompt template
-  tool_prompt: |
-    You are an automatic speech recognition system with contextual biasing.
-
-    # Instructions:
-    - You are given an audio input and a bias list (array of phrases).
-    - Select ONLY the relevant entries from the bias list.
-    - Use them to improve the transcription.
-    - Return results ONLY via the tool `transcribe_with_bias`.
-
-    # Bias list (JSON array):
-    {bias_list}
-
-    # Output:
-    - relevant_entities must be a subset of the bias list.
-    - transcription must reflect the audio.
-    - transcription must be in the language {language}
-
 
 audio:
   format: "wav"
@@ -355,9 +311,9 @@ paths:
 
 
 evaluation:
-  use_context: True
+  use_context: False
   nwer_threshold: 0.1  # Threshold for collecting high NE-WER entities
-  evaluation_folder: "data_persona/eval_results_vox"  # Folder to look for evaluation results
+  evaluation_folder: "data_persona/eval_result_300_vox3"  # Folder to look for evaluation results
   phoneme_prompt: False  # Enable phoneme prompts for named entities
   no_json_output: False  # When True, output plain text instead of JSON structure
   prompts:
@@ -486,34 +442,25 @@ dataset:
 # Used for retrieving relevant named entities from a bias list to improve ASR accuracy
 retrieval:
   # Retrieval method: "embedding", "phoneme", or "combined"
-  method: "combined"
+  use_retrieval: True
+  retrieval_log_path: "data_persona/retrieval/eval_vox3_10seg.jsonl"
 
   # Entity bias list - path to JSON file containing entities with phonemes
-  entity_file: "data_persons/generated/entities.json"
+  entity_file: "data_persona/generated/sonar_faiss_index_entities.json"
 
-  # Reference audio directory for embedding approach (entities synthesized to audio)
-  reference_audio_dir: "data_persons/generated/audio"
-
-  # Pre-built FAISS index path (optional - will be built on init if not provided)
-  faiss_index_path: null
+  faiss_index_path: "data_persona/generated/sonar_faiss_index.bin"
 
   # Retrieval parameters
-  top_k: 30
+  top_k: 20
   min_score: 0.3
-
-  # Audio encoder settings (for embedding approach)
-  audio_encoder_model: "facebook/wav2vec2-base"
-
-  # Phoneme recognition settings (for phoneme approach)
-  phoneme_model: "facebook/wav2vec2-lv-60-espeak-cv-ft"
 
   # Segment settings for long audio
   use_segments: true
-  segment_duration: 5.0
+  segment_duration: 10.0
+  auto_segment_threshold: 10.0
 
-  # Score fusion weights for combined approach
-  embedding_weight: 0.6
-  phoneme_weight: 0.4
-
-  # Device for inference
-  device: "cuda"
+  # SONAR-specific retrieval settings (for phonetic_embedding_sonar.py)
+  sonar:
+    text_encoder_model: "text_sonar_basic_encoder"
+    index_output_path: "data_persona/generated/sonar_faiss_index.bin"
+    num_entities: 30

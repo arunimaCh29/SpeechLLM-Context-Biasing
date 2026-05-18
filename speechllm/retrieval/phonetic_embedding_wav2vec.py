@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
+import faiss
 import numpy as np
 import torch
 import torchaudio
@@ -109,7 +110,7 @@ class PhoneticEmbeddingRetriever:
         # Try to load pre-built index
         if self.faiss_index_path and Path(self.faiss_index_path).exists():
             logger.info(f"Loading FAISS index from {self.faiss_index_path}")
-            import faiss
+            
             self.faiss_index = faiss.read_index(self.faiss_index_path)
             return
         
@@ -121,12 +122,12 @@ class PhoneticEmbeddingRetriever:
         
         if len(embeddings) == 0:
             logger.warning("No embeddings generated, creating empty index")
-            import faiss
+            
             self.faiss_index = faiss.IndexFlatIP(768)
             return
             
         # Normalize for cosine similarity
-        import faiss
+        
         faiss.normalize_L2(embeddings)
         
         dim = embeddings.shape[1]
@@ -232,7 +233,7 @@ class PhoneticEmbeddingRetriever:
             audio_embedding = audio_embedding.reshape(1, -1).astype(np.float32)
             
             # Normalize for cosine similarity
-            import faiss
+
             faiss.normalize_L2(audio_embedding)
             
             # Search index
@@ -332,7 +333,6 @@ class PhoneticEmbeddingRetriever:
                 emb = outputs.last_hidden_state.mean(dim=1).squeeze().cpu().numpy()
                 emb = emb.reshape(1, -1).astype(np.float32)
                 
-                import faiss
                 faiss.normalize_L2(emb)
                 
                 scores, indices = self.faiss_index.search(emb, top_k)
@@ -384,6 +384,5 @@ class PhoneticEmbeddingRetriever:
         if self.faiss_index is None:
             self._init_faiss_index()
         
-        import faiss
         faiss.write_index(self.faiss_index, index_path)
         logger.info(f"FAISS index saved to {index_path}")
