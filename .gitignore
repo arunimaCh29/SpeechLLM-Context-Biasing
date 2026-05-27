@@ -1,0 +1,14 @@
+secrets.txt
+__pycache__/*
+flash_attn*
+.python-version
+speech_samples/*
+*.pyc
+data/audio/*
+*logs/*
+data_700/*
+data_persona/*
+data/*
+graphify-out/*
+data_sample_en/*
+evaluation_results/*
