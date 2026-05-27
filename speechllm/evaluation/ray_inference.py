@@ -24,15 +24,14 @@ logger = get_logger(__name__, "ray_inference.log")
 
 
 # Lazy import for retrieval to avoid circular imports
-def _get_retriever(retrieval_config: dict, device: str):
+def _get_retriever(retrieval_config: dict, device: str, config_path: Optional[str] = None):
     """Get the appropriate retriever based on config."""
     from speechllm.retrieval.phonetic_embedding_sonar import PhoneticEmbeddingRetriever
-    
+
     faiss_index_path = retrieval_config.get("faiss_index_path")
-    config_path = retrieval_config.get("config_path")
     top_k = retrieval_config.get("top_k", 30)
     min_score = retrieval_config.get("min_score", 0.3)
-    
+
     return PhoneticEmbeddingRetriever(
         faiss_index_path=faiss_index_path,
         config_path=config_path,
@@ -94,7 +93,7 @@ class TranscriptionActor:
         if self.use_retrieval:
             # Determine device based on GPU availability
             device = "cuda" if torch.cuda.is_available() else "cpu"
-            self.retriever = _get_retriever(retrieval_config, device)
+            self.retriever = _get_retriever(retrieval_config, device, config_path=config_path)
             logger.info(f"Initialized retriever with method: {retrieval_config.get('method')}")
             
             # Set up retrieval log file

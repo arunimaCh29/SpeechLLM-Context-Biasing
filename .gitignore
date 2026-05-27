@@ -9,3 +9,6 @@ data/audio/*
 data_700/*
 data_persona/*
 data/*
+graphify-out/*
+data_sample_en/*
+evaluation_results/*

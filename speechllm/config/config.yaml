@@ -311,7 +311,7 @@ paths:
 
 
 evaluation:
-  use_context: False
+  use_context: True
   nwer_threshold: 0.1  # Threshold for collecting high NE-WER entities
   evaluation_folder: "data_persona/eval_result_300_vox3"  # Folder to look for evaluation results
   phoneme_prompt: False  # Enable phoneme prompts for named entities
@@ -441,9 +441,8 @@ dataset:
 # Entity Retrieval Configuration for SpeechLLM Biasing
 # Used for retrieving relevant named entities from a bias list to improve ASR accuracy
 retrieval:
-  # Retrieval method: "embedding", "phoneme", or "combined"
   use_retrieval: True
-  retrieval_log_path: "data_persona/retrieval/eval_vox3_10seg.jsonl"
+  retrieval_log_path: "data_persona/retrieval/eval_vox3_melseg_5.jsonl"
 
   # Entity bias list - path to JSON file containing entities with phonemes
   entity_file: "data_persona/generated/sonar_faiss_index_entities.json"
@@ -452,12 +451,34 @@ retrieval:
 
   # Retrieval parameters
   top_k: 20
-  min_score: 0.3
+  min_score: 0.005
 
   # Segment settings for long audio
   use_segments: true
-  segment_duration: 10.0
-  auto_segment_threshold: 10.0
+  segment_duration: 5.0
+  auto_segment_threshold: 5.0
+
+  # Mel Pause Segmentation (signal processing based)
+  # Uses mel spectrogram energy to detect pauses for better segmentation
+  use_mel_pause_segmentation: true  # Set to true to enable mel pause detection
+  mel_pause_segmenter:
+    sr: 16000
+    n_fft: 2048
+    hop_length: 512
+    n_mels: 128
+    # Pause detection parameters
+    energy_threshold_percentile: 20
+    min_pause_duration: 0.3
+    energy_smoothing_sigma: 5
+    # Segmentation constraints
+    min_segment_duration: 3.0
+    max_segment_duration: 5.0
+    # Overlapping window fallback
+    overlap_window_size: 5.0
+    overlap_duration: 2.0
+    # Frequency band for pause detection
+    pause_freq_low: 0
+    pause_freq_high: 40
 
   # SONAR-specific retrieval settings (for phonetic_embedding_sonar.py)
   sonar:

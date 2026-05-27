@@ -58,9 +58,7 @@ from .data_gen.utils import (
 )
 
 # Entity retrieval modules
-from .retrieval.phonetic_embedding_retriever import PhoneticEmbeddingRetriever
-from .retrieval.hybrid_retriever import HybridEntityRetriever
-from .retrieval.combined_retriever import CombinedEntityRetriever
+from .retrieval.phonetic_embedding_sonar import PhoneticEmbeddingRetriever
 
 __all__ = [
     # Audio dataset and generation

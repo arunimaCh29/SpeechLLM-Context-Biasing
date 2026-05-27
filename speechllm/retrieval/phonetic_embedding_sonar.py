@@ -1,10 +1,11 @@
 """
 Approach A: Phonetic Embedding Similarity Retriever using SONAR
 
-This approach creates a shared embedding space where both audio segments 
+This approach creates a shared embedding space where both audio segments
 and entity names are represented as vectors using META SONAR models.
 - Speech embeddings: SONAR speech encoder for audio input
 - Uses FAISS for fast similarity search
+- Supports mel spectrogram pause detection for better audio segmentation
 """
 
 import json
@@ -19,9 +20,10 @@ import torchaudio
 
 from speechllm.config.config_loader import load_config
 from speechllm.logger import get_logger
+from speechllm.retrieval.mel_pause_segmenter import MelPauseSegmenter, create_segmenter_from_config
 from speechllm.schema.schemas import RetrievedEntity, RetrievalMethod, RetrievalResult
 
-logger = get_logger(__name__, "retrieval.log")
+logger = get_logger(__name__, "phonetic_sonar.log")
 
 # SONAR imports
 from sonar.inference_pipelines.speech import SpeechToEmbeddingModelPipeline
@@ -108,8 +110,19 @@ class PhoneticEmbeddingRetriever:
         # Get auto-segment threshold
         self.auto_segment_threshold = retrieval_cfg.get("auto_segment_threshold", 10.0)
         self.segment_duration = retrieval_cfg.get("segment_duration", 10.0)
+        
+        # Get mel pause segmentation settings
+        self.use_mel_pause_segmentation = retrieval_cfg.get("use_mel_pause_segmentation", False)
+        logger.info(f"Config check: use_mel_pause_segmentation={self.use_mel_pause_segmentation}")
+        # Initialize mel pause segmenter if enabled
+        self.mel_pause_segmenter: Optional[MelPauseSegmenter] = None
+        if self.use_mel_pause_segmentation:
+            logger.info("Initializing Mel Pause Segmenter for audio segmentation")
+            self.mel_pause_segmenter = create_segmenter_from_config(
+                self.config.raw if self.config else {}
+            )
+        
         # Initialize SONAR encoders (lazy loading)
-
         self.speech_encoder = None
         self.faiss_index = None
         self.embedding_dim = None
@@ -230,62 +243,104 @@ class PhoneticEmbeddingRetriever:
             RetrievalResult with aggregated entities
         """
         start_time = time.time()
-        top_k = top_k or self.top_k
-        min_score = min_score or self.min_score
-        
+        # top_k = top_k or self.top_k      # moved to ray_inference
+        # min_score = min_score or self.min_score  # moved to ray_inference
+        min_score = 0.005  # floor threshold; coarse filtering before ray_inference applies final top_k / min_score
+
         try:
             self._ensure_speech_encoder(language_code)
             self._ensure_faiss_index()
-            
-            # Load and segment audio
+
+            # Load audio
             waveform, sr = torchaudio.load(audio_path)
             if sr != 16000:
                 resampler = torchaudio.transforms.Resample(sr, 16000)
                 waveform = resampler(waveform)
-            
-            segment_samples = int(segment_duration * 16000)
+
             total_samples = waveform.shape[1]
-            
+            total_duration = total_samples / 16000.0
+
             all_scores = {}
-            
-            for start in range(0, total_samples, segment_samples):
-                end = min(start + segment_samples, total_samples)
-                segment = waveform[:, start:end]
-                
-                # Save segment to temp file for SONAR
-                import tempfile
-                with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-                    tmp_path = tmp.name
-                    torchaudio.save(tmp_path, segment, 16000)
-                
-                try:
-                    emb = self._encode_audio(tmp_path, language_code).reshape(1, -1).astype(np.float32)
-                    faiss.normalize_L2(emb)
-                    
-                    scores, indices = self.faiss_index.search(emb, top_k)
-                    
-                    for score, idx in zip(scores[0], indices[0]):
-                        if idx >= 0:
+
+            # Determine segmentation approach
+            if self.use_mel_pause_segmentation and self.mel_pause_segmenter is not None:
+                # Use mel pause detection for intelligent segmentation
+                logger.info(f"Using mel pause segmentation for {audio_path}")
+
+                # Reuse the already-loaded waveform (both use 16000 Hz — no resampling needed)
+                y_mono = waveform.mean(dim=0).numpy()  # mono float32 at 16000 Hz
+                segments, _ = self.mel_pause_segmenter.process(audio_path, y=y_mono)
+                logger.info(f"Mel pause segmentation created {len(segments)} segments")
+
+                # Process each segment
+                for seg in segments:
+                    start_sample = int(seg.start_time * 16000)
+                    end_sample = int(seg.end_time * 16000)
+                    segment = waveform[:, start_sample:end_sample]
+
+                    # Skip very short segments
+                    if segment.shape[1] < 1600:  # Less than 0.1 seconds
+                        continue
+
+                    # Save segment to temp file for SONAR
+                    import tempfile
+                    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+                        tmp_path = tmp.name
+                        torchaudio.save(tmp_path, segment, 16000)
+
+                    try:
+                        emb = self._encode_audio(tmp_path, language_code).reshape(1, -1).astype(np.float32)
+                        faiss.normalize_L2(emb)
+
+                        # range_search returns all entities with similarity >= min_score
+                        _, seg_scores, seg_indices = self.faiss_index.range_search(emb, min_score)
+
+                        for score, idx in zip(seg_scores, seg_indices):
+                            name = self.entities[idx].get("name", "")
+                            # Max-pool scores across segments
+                            all_scores[name] = max(all_scores.get(name, 0), float(score))
+                    finally:
+                        Path(tmp_path).unlink(missing_ok=True)
+            else:
+                # Use fixed-duration segmentation (original approach)
+                logger.debug('Using fixed duration segmentation')
+                segment_samples = int(segment_duration * 16000)
+
+                for start in range(0, total_samples, segment_samples):
+                    end = min(start + segment_samples, total_samples)
+                    segment = waveform[:, start:end]
+
+                    # Save segment to temp file for SONAR
+                    import tempfile
+                    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+                        tmp_path = tmp.name
+                        torchaudio.save(tmp_path, segment, 16000)
+
+                    try:
+                        emb = self._encode_audio(tmp_path, language_code).reshape(1, -1).astype(np.float32)
+                        faiss.normalize_L2(emb)
+
+                        # range_search returns all entities with similarity >= min_score
+                        _, seg_scores, seg_indices = self.faiss_index.range_search(emb, min_score)
+
+                        for score, idx in zip(seg_scores, seg_indices):
                             name = self.entities[idx].get("name", "")
                             all_scores[name] = max(all_scores.get(name, 0), float(score))
-                finally:
-                    Path(tmp_path).unlink(missing_ok=True)
-            
-            # Get top entities
-            ranked = sorted(all_scores.items(), key=lambda x: x[1], reverse=True)[:top_k]
-            
-            retrieved_entities = []
-            for name, score in ranked:
-                if score >= min_score:
-                    entity = next((e for e in self.entities if e.get("name") == name), {})
-                    retrieved_entities.append(
-                        RetrievedEntity(
-                            name=name,
-                            phonemes=entity.get("phonemes", ""),
-                            entity_type=entity.get("type", "UNKNOWN"),
-                            similarity_score=score,
-                        )
-                    )
+                    finally:
+                        Path(tmp_path).unlink(missing_ok=True)
+
+            # Sort descending; ray_inference applies final top_k / min_score filtering
+            all_ranked = sorted(all_scores.items(), key=lambda x: x[1], reverse=True)
+            # ranked = all_ranked[:top_k]   # moved to ray_inference
+            retrieved_entities = [
+                RetrievedEntity(
+                    name=name,
+                    phonemes=next((e for e in self.entities if e.get("name") == name), {}).get("phonemes", ""),
+                    entity_type=next((e for e in self.entities if e.get("name") == name), {}).get("type", "UNKNOWN"),
+                    similarity_score=score,
+                )
+                for name, score in all_ranked
+            ]
             
             return RetrievalResult(
                 audio_path=audio_path,
@@ -323,50 +378,45 @@ class PhoneticEmbeddingRetriever:
             RetrievalResult with retrieved entities
         """
         start_time = time.time()
-        top_k = top_k or self.top_k
-        min_score = min_score or self.min_score
-        
+        # top_k = top_k or self.top_k      # moved to ray_inference
+        # min_score = min_score or self.min_score  # moved to ray_inference
+        min_score = 0.005  # floor threshold; coarse filtering before ray_inference applies final top_k / min_score
+
         try:
             # Get duration if not provided
             if duration is None:
                 waveform, sr = torchaudio.load(audio_path)
                 duration = waveform.shape[1] / sr
-            
+
             # Use segmented retrieval for long audio
             if duration > self.auto_segment_threshold:
                 logger.info(f"Audio duration {duration:.1f}s > {self.auto_segment_threshold}s, using segmented retrieval")
                 return self._retrieve_with_segments(
                     audio_path,
                     segment_duration=self.segment_duration,
-                    top_k=top_k,
-                    min_score=min_score,
                     language_code=language_code,
                 )
-            
+
             # Single encoding for short audio
             self._ensure_speech_encoder(language_code)
             self._ensure_faiss_index()
-            
+
             # Encode input audio
             audio_embedding = self._encode_audio(audio_path, language_code).reshape(1, -1).astype(np.float32)
             faiss.normalize_L2(audio_embedding)
-            
-            # Search index
-            scores, indices = self.faiss_index.search(audio_embedding, top_k)
-            
-            # Build results
-            retrieved_entities = []
-            for score, idx in zip(scores[0], indices[0]):
-                if idx >= 0 and score >= min_score:
-                    entity = self.entities[idx]
-                    retrieved_entities.append(
-                        RetrievedEntity(
-                            name=entity.get("name", ""),
-                            phonemes=entity.get("phonemes", ""),
-                            entity_type=entity.get("type", "UNKNOWN"),
-                            similarity_score=float(score),
-                        )
-                    )
+
+            # range_search returns all entities with similarity >= min_score
+            _, scores, indices = self.faiss_index.range_search(audio_embedding, min_score)
+
+            retrieved_entities = [
+                RetrievedEntity(
+                    name=self.entities[idx].get("name", ""),
+                    phonemes=self.entities[idx].get("phonemes", ""),
+                    entity_type=self.entities[idx].get("type", "UNKNOWN"),
+                    similarity_score=float(score),
+                )
+                for score, idx in sorted(zip(scores, indices), key=lambda x: x[0], reverse=True)
+            ]
             
             return RetrievalResult(
                 audio_path=audio_path,
