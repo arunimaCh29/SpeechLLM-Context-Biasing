@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import re
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -141,8 +142,10 @@ class AudioGenerator:
             Generated filename in format: {timestamp}_{language}_{starting_text}.{audio_format}
         """
         try:
-            # Get timestamp for uniqueness
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            # Timestamp (to microseconds) plus a short uuid so concurrent
+            # workers can never collide on the same output filename.
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+            unique = uuid.uuid4().hex[:8]
 
             # Extract first few words/characters from text
             text_start = request.text[:30] if request.text else "untitled"
@@ -150,8 +153,8 @@ class AudioGenerator:
             safe_text = re.sub(r"[^\w\s]", "", text_start).strip()
             safe_text = re.sub(r"\s+", "_", safe_text)
 
-            # Create simple filename: timestamp_language_startingtext
-            filename = f"{timestamp}_{request.language.lower()}_{safe_text}"
+            # Create filename: timestamp_language_startingtext_uuid
+            filename = f"{timestamp}_{request.language.lower()}_{safe_text}_{unique}"
             return f"{filename}.{self.audio_format}"
 
         except Exception as e:
@@ -207,7 +210,7 @@ class AudioGenerator:
 
             # Ensure output directory exists and create full path
             output_path = self._ensure_output_path(request.output_filename)
-            logger.debug(request)
+            #logger.debug(request)
             # Call TTS generation with proper function parameters
             self._call_tts_generation(
                 text=request.text,
@@ -270,7 +273,7 @@ class AudioGenerator:
         payload = {
             "model": self.model,
             "input": text,
-            "voice": voice,
+            #"voice": voice,
             "response_format": response_format,
         }
         logger.debug(f"Task type:{task_type}")
@@ -400,10 +403,11 @@ class AudioGenerator:
 
             results["full_text_audio"] = self.generate_audio(full_text_request)
 
-            # Generate audio for named entity
-            """             entity_request = AudioGenerationRequest(
+            # Generate audio for named entity (synthesized in language_1 of the
+            # sample; the filename inherits this language tag)
+            entity_request = AudioGenerationRequest(
                 text=sample.named_entity,
-                language=sample.language_2,
+                language=sample.language_1,
                 instructions=instructions,
                 reference_audio=reference_audio,
                 ref_text=ref_text,
@@ -411,9 +415,9 @@ class AudioGenerator:
                 task_type=task_type,
                 max_new_tokens=max_new_tokens,
                 # output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_{sample.named_entity}.{self.audio_format}"
-            ) """
+            )
 
-            results["named_entity_audio"] = "EMPTY" #self.generate_audio(entity_request)
+            results["named_entity_audio"] = self.generate_audio(entity_request)
 
             logger.info(
                 f"Generated audio for sample in {language_pair.main_lang}-{language_pair.entity_lang} with {category}"

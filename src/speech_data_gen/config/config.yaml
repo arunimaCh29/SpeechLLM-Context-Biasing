@@ -1,29 +1,29 @@
 secrets:
   generator_api_key: "EMPTY"
   generator_api_base: "http://localhost:8000/v1"
-  judge_api_key: ${JUDGE_API_KEY:-}
-  judge_api_base: "https://fhgenie.fraunhofer.de/v1"
+  judge_api_key: "EMPTY" #${JUDGE_API_KEY:-}
+  judge_api_base: "http://10.116.25.40:32110/v1" #"https://fhgenie.fraunhofer.de/v1"
 
 
 
 models:
   generator:
     name: "openai/gpt-oss-20b"
-    temperature: 0.8
-    max_tokens: 16384 
+    temperature: 0.2
+    max_tokens: 8192 
     top_p: 0.95
   judge:
-    name: "MiniMaxAI/MiniMax-M2.5"
-    temperature: 0.8
-    max_tokens: 128000
-    top_p: 0.9
+    name: "google/gemma-4-31B"
+    temperature: 0.2
+    max_tokens: 4096          
+    top_p: 0.95
 
 
 tts_server:
   base_url: "http://10.116.25.40:30610"
   api_key: "EMPTY"
   model: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
-  speech_samples_dir: "data_persona/audio"
+  speech_samples_dir: data/audio_trial1"
   task_type: "Base"                   
   max_new_tokens: 4096                
   reference_audio: null
@@ -86,197 +86,177 @@ entity_types:
 
 
 personas:
-  # Map entity types to seed roles for persona selection
+  # Maps each allowed entity type to its primary seed role.
+  # data_scientist covers ORG to ensure all six roles are reachable as primaries.
   entity_type_mapping:
-    PERSON: "travel vlogger"
-    LOC: "journalist"
+    PERSON: "journalist"
+    LOC: "travel vlogger"
     ORG: "journalist"
     DISEASE: "doctor"
     GENE: "gene researcher"
-    CHEMICAL: "chemist"
-    PRODUCT: "travel vlogger"
-    EVENT: "journalist"
-  
+
   seed_roles:
-    - role: "chemist"
-
-      description: >
-        A synthetic chemist and materials science professor who publishes
-        research papers, lab protocols, and science communication articles.
-        They reference chemical compounds, molecular structures, research
-        institutions, and collaborating scientists by their exact names.
-        Their writing combines technical precision with educational clarity.
-      persona_hub_prompt: >
-        A synthetic chemist writing scientific content that mentions chemical
-        compounds, molecular structures, research institutions, and
-        collaborating scientists by their exact names.
-
-    - role: "data scientist"
-
-      description: >
-        A senior data scientist at a Fortune 500 company who specialises in
-        natural language processing and biomedical text mining. They write
-        detailed technical reports, data documentation, and analytical
-        narratives that reference genes, diseases, organisations, and
-        notable researchers by name. Their prose is precise, evidence-based,
-        and rich in domain-specific terminology.
-      persona_hub_prompt: >
-        A data scientist writing professional technical content involving
-        named entities such as genes, diseases, organisations, locations,
-        and notable persons in scientific and analytical contexts.
-
     - role: "travel vlogger"
-
       description: >
-        A popular multilingual travel vlogger who creates engaging content
-        about cities, landmarks, cultural events, and local personalities
-        across Europe. They naturally weave location names, organisation
-        names, and the names of people they interview into vivid,
-        conversational narratives aimed at a broad international audience.
+        A popular multilingual travel vlogger who creates engaging content about cities,
+        landmarks, cultural events, and local personalities across Europe. They naturally
+        weave location names, organisation names, and the names of people they meet into
+        vivid, conversational narratives aimed at a broad international audience.
       persona_hub_prompt: >
-        A travel vlogger writing vivid multilingual content that naturally
-        incorporates location names, organisation names, and the names of
-        notable people encountered during travels across European cities.
+        Walking through the old quarter near the cathedral, I stopped to chat with the
+        owner of a tiny artisan shop. Her family has been running the place for five
+        generations. Later I joined a guided tour organised by the local cultural
+        association, and the guide mentioned that the architect had also designed the
+        famous bridge on the other side of the river.
 
     - role: "journalist"
-
       description: >
-        An award-winning investigative journalist working for an
-        international news agency. They cover health policy, biotechnology
-        breakthroughs, geopolitical events, and profiles of influential
-        figures. Their writing is authoritative, well-sourced, and
-        references named entities with precision.
+        An investigative journalist working for an international news agency. They cover
+        health policy, geopolitical events, and profiles of influential figures. Their
+        writing is authoritative and well-sourced, referencing named entities - locations,
+        organisations, and persons, with precision and context.
       persona_hub_prompt: >
-        An investigative journalist writing authoritative news content that
-        precisely references locations, organisations, persons, and events
-        by their exact names.
+        Investigators confirmed on Tuesday that the subsidiary had received undisclosed
+        funding from a state-linked investment vehicle, raising fresh questions about the
+        independence of the advisory board. A spokesperson for the ministry declined to
+        comment on the findings reported by the coalition of civil society organisations.
 
     - role: "doctor"
-
       description: >
-        A board-certified physician specializing in internal medicine who
-        writes patient education materials, medical journal articles, and
-        health policy briefs. They accurately mention diseases, treatments,
-        medical institutions, and researchers by their exact names.
+        A board-certified physician specialising in internal medicine who writes patient
+        education materials, medical journal articles, and health policy briefs. They
+        accurately mention diseases, treatments, medical institutions, and researchers
+        by their exact names in clear, accessible language.
       persona_hub_prompt: >
-        A physician writing medical content that accurately mentions
-        diseases, treatments, medical institutions, and researchers by
-        their exact names.
+        Patients presenting with early-stage symptoms should be assessed for underlying
+        comorbidities before initiating the standard treatment protocol. Our clinic has
+        observed encouraging outcomes with the combination therapy. Particularly in cases
+        where the condition was identified during routine screening at the regional centre.
 
     - role: "gene researcher"
-
       description: >
-        A genomics researcher at a leading research institute who publishes
-        peer-reviewed papers on genetic research. They write about genes,
-        genetic mutations, research findings, and collaborating scientists
-        with precise nomenclature.
+        A genomics researcher at a leading research institute who publishes peer-reviewed
+        papers on genetic research. They write about genes, genetic mutations, and research
+        findings with precise nomenclature, naturally embedding gene names and disease
+        identifiers into their technical narratives.
       persona_hub_prompt: >
-        A genomics researcher writing scientific content about genes,
-        genetic mutations, and research findings using precise nomenclature.
+        Whole-exome sequencing of the affected cohort identified a novel loss-of-function
+        variant in the regulatory region upstream of the gene, with an allele frequency
+        of 0.003 in the reference population. The finding was replicated in an independent
+        sample collected in collaboration with the consortium based at the university.
 
 
 
 # --- Agent Prompts ---
 
 prompts:
-  generator_system: >
-    You are a professional multilingual writer with the following persona:
-    **{persona_name}** — {persona_description}
+  generator_system: |
+    You are a professional multilingual content writer embodying this persona: *{persona_name}* — {persona_description}
 
-    Your task:
-    - Write few sentences in **{target_language}** that naturally
+    Your task is to write few sentences in {target_language} for a synthetic dataset.
+    The sentences must naturally incorporate the English named entity *{entity}* (type: {entity_type}).
 
-      contains the English named entity **"{entity}"** (type: {entity_type}).
-    - The entity must appear EXACTLY as given — do NOT translate it.
-    - The sentence must be grammatically correct {target_language}.
-    - The sentence must be contextually relevant to the entity type and
+    Hard constraints - violating any will cause rejection:
+    1. The entity *{entity}* must appear VERBATIM in the text. Do NOT translate, inflect, or modify it.
+    2. The text must be grammatically correct, natural sounding in {target_language}.
+    3. Write plain prose only — no bullet points, markdown, parentheses, abbreviations, or special characters, as the text will be converted to audio.
+    4. Length should be 30-150 words. Avoid extremely short or run-on sentences.
+    5. Content must reflect your persona's domain and be contextually appropriate for entity type {entity_type}.
 
-      your persona.
-    - The sentence should be between 30 and 200 words.
-
-    You MUST respond with a JSON object matching the required schema:
-    **{schema}**
-    Think step by step in the generation_reasoning field.
-
-  generator_user: >
-    Write few sentences in {target_language} containing the entity
-    "{entity}" (type: {entity_type}). The entity must appear verbatim
-    in the {target_language} text.
-
-  critic_system: >
-    You are a meticulous multilingual quality-assurance judge.
-
-    You will receive a named entity (English), its type, and few sentences
-    that should contain that entity in {target_language}.
-
-    Evaluate the sentences thoroughly. Think step by step in the
-    chain_of_thought field. Be strict and fair.
-
-    Check the following:
-    1. Is the entity genuinely English?
-    2. Does the entity appear in the text exactly as given?
-    3. Are the sentences grammatically correct in {target_language}?
-    4. Are the sentences contextually relevant to the entity type?
-    5. How fluent and natural do the sentences sound?
-    6. What specific improvements could be made?
-
-    You MUST respond with a JSON object matching the required schema:
+    Respond with a valid JSON object matching this schema:
     **{schema}**
 
-  critic_user: >
-    Entity: "{entity}" (type: {entity_type})
+  generator_user: |
+    Write 2-5 sentences in {target_language} as your persona.
+    The text must contain *{entity}* (type: {entity_type}) exactly as written - do not translate it.
+    The output will be synthesised as speech, so write naturally spoken prose with no special formatting.
+
+  critic_system: |
+    You are a strict multilingual quality-assurance judge evaluating text generated for a speech dataset.
+    You will receive a named entity, entity type, the target language, and 2-5 sentences that should naturally contain that entity in {target_language}.
+
+    Evaluate the sentences carefully on the criteria mentioned below, then fill every field in the output schema.
+
+    Criteria:
+    - Does the entity appear in the sentence?
+    - Is the entity spelled exactly as given, with no translation, inflection, or modification?
+    - Is the surrounding context semantically suitable for the entity type?
+    - Is the {target_language} grammar fully correct?
+    - List every grammar error explicitly (e.g. "wrong article gender", "missing verb agreement"). Provide the corrected form for each error.
+    - How natural do the sentences sound in {target_language} language?
+    - Are total words in the text within 30-150 words range?
+    
+    Think step by step in chain_of_thought before assigning scores.
+    Respond with a valid JSON object matching this schema:
+    **{schema}**
+
+  critic_user: |
+    Entity: *{entity}* (type: {entity_type})
     Target language: {target_language}
-    Sentences to evaluate: "{sentence}"
+    Text to evaluate:
+    *{sentence}*
 
-  refiner_system: >
-    You are a multilingual text editor. You refine sentences based on
-    critic feedback while preserving the original intent and persona voice.
+  refiner_system: |
+    You are a multilingual text editor. Improve the sentence using the critic's feedback while keeping it natural for TTS synthesis.
+
+    Apply fixes in this priority order:
+    1. Entity preservation — *{entity}* must remain verbatim. Correct any modification first.
+    2. Grammar — fix every error listed by the critic using the suggested corrections as a guide.
+    3. TTS naturalness — ensure plain spoken {target_language} prose: remove special characters, markdown, abbreviations, and awkward constructions.
+    4. Fluency and relevance — improve phrasing, but preserve the persona voice and domain register of the original.
 
     Rules:
-    - Keep the entity EXACTLY as given — do NOT translate it.
-    - Fix all grammar issues noted by the critic.
-    - Improve relevance and fluency.
-    - List every change you make.
+    1. Do NOT rewrite from scratch if only minor fixes are needed.
+    2. Do NOT translate or alter the entity under any circumstances.
+    3. List every change made.
 
-    You MUST respond with a JSON object matching the required schema:
+    Respond with a valid JSON object matching this schema:
     **{schema}**
 
-  refiner_user: >
+  refiner_user: |
     Original sentence: "{sentence}"
-    Entity: "{entity}" (type: {entity_type})
+    Entity: *{entity}* (type: {entity_type})
     Target language: {target_language}
 
     Critic feedback:
-    Grammar correct: {grammar_correct}
-    Grammar errors: {grammar_errors}
-    Entity preserved exactly: {entity_preserved}
-    Relevance score: {relevance_score}/10
-    Relevance notes: {relevance_notes}
-    Fluency score: {fluency_score}/10
-    Improvement suggestions: {improvement_suggestions}
-    Overall score: {overall_score}/10
+    - Grammar correct: {grammar_correct}
+    - Grammar errors: {grammar_errors}
+    - Entity preserved exactly: {entity_preserved}
+    - Relevance: {relevance_score}/10
+    - Relevance notes: {relevance_notes}
+    - Fluency: {fluency_score}/10
+    - Improvement suggestions: {improvement_suggestions}
+    - Overall score: {overall_score}/10
+
+    Produce a refined version that addresses all issues above while keeping *{entity}* verbatim.
 
 # --- Pipeline Settings ---
 
+ray:
+  enabled: true
+  num_cpus: 256          # Ray CPU slots; workers share the 1 GPU via the vLLM server
+  num_workers: 256        # parallel WorkerActors 
+  max_concurrent_tasks: 256  # tasks in-flight before blocking to collect results
+
 pipeline:
   max_agent_iterations: 3
-  min_acceptable_score: 8
+  min_acceptable_score: 9
   retry_on_low_score: true
-  max_retries: 2
-  batch_size: 16
+  batch_size: 256
   enable_caching: true
   skip_existing_audio: true
 
 
 
 paths:
-  raw_entities: "data_persona/entities/named_entities.jsonl"
-  cleaned_entities: "data_persona/cleaned/cleaned_entities.jsonl"
-  output_dir: "data_persona/generated"
-  audio_dir: "data_persona/audio"
-  persona_cache: "data_persona/cache/personas.json"
-  output_dataset: "data_persona/generated/final_dataset.jsonl"
-  intermediate_dir: "data_persona/generated/intermediate"
+  raw_entities: "data/entities/named_entities.jsonl"
+  cleaned_entities: "data/cleaned/cleaned_entities.jsonl"
+  output_dir: "data/generated"
+  audio_dir: "data/audio_trial1"
+  persona_cache: "data/cache/personas.json"
+  output_dataset: "data/generated/final_dataset.jsonl"
+  intermediate_dir: "data/generated/intermediate"
+  generated_registry: "data/processed/generated_entities.csv"
 
 
 voice_cloning:
@@ -284,5 +264,5 @@ voice_cloning:
 
 
 dataset:
-  voice_clone_samples: "voice_clone_samples"    # Directory with per-language subdirs
-  ref_text_samples: "ref_text.yaml"
+  voice_clone_samples: "/home/vscode/speech-model-evaluation/voice_clone_samples"    # Directory with per-language subdirs
+  ref_text_samples: "/home/vscode/speech-model-evaluation/ref_text.yaml"

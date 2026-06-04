@@ -30,6 +30,8 @@ lingua-language-detector = "^2.1.1"
 levenshtein = "^0.27.3"
 ray = "^2.54.1"
 phonemizer = "^3.3.0"
+datasets = "^4.8.5"
+torchcodec = "^0.13.0"
 
 [tool.poetry.group.dev.dependencies]
 ipykernel = "^7.1.0"

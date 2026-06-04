@@ -77,6 +77,8 @@ def run_multi_agent_loop(
     )
     refiner_system = _format_prompt(
         prompts["refiner_system"],
+        entity=entity,
+        target_language=lang_name,
         schema=json.dumps(RefinedSentence.model_json_schema(), indent=2),
     )
 
@@ -158,6 +160,7 @@ def run_multi_agent_loop(
                     user_message=user_msg,
                     response_schema=RefinedSentence,
                     agent_name="Refiner",
+                    timeout=600
                 )
                 current_text = refine_output.refined_sentence
                 last_refine = refine_output
@@ -201,11 +204,12 @@ def run_multi_agent_loop(
                 user_message=critic_msg,
                 response_schema=JudgeEvaluation,
                 agent_name="Critic",
+                timeout=800
             )
-            logger.debug(judge_output)
+            #logger.debug(judge_output)
             last_judge = judge_output
             # Extract reasoning_content from BaseMessage for CoT
-            cot = raw.reasoning_content if hasattr(raw, 'reasoning_content') and raw.reasoning_content else ""
+            cot = raw.reasoning if hasattr(raw, 'reasoning') and raw.reasoning else ""
             history.append(
                 ConversationStep(
                     iteration=iteration,

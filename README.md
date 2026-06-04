@@ -35,11 +35,10 @@ Run commands inside the environment with `poetry run ...` (or `poetry shell` fir
 
 ## Configuration
 
-The pipeline is driven entirely by a YAML config. Two are shipped under
+The pipeline is driven entirely by a YAML config. Shipped under
 `src/speech_data_gen/config/`:
 
 - `config.yaml` — default
-- `config-v.yaml` — a variant (different judge/TTS targets)
 
 Select a config with `--config <path>` on the CLI, or set the `CONFIG_PATH` environment
 variable (used as the default when no path is passed).

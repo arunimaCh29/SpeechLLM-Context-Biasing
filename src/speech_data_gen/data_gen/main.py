@@ -22,7 +22,7 @@ from speech_data_gen.data_gen.entity_cleaner import clean_entities
 from speech_data_gen.data_gen.model_factory import create_generator_model
 from speech_data_gen.data_gen.persona_hub_loader import get_or_create_personas
 from speech_data_gen.data_gen.distributed import init_ray, run_distributed_pipeline, run_sequential_pipeline
-from speech_data_gen.data_gen.utils import write_jsonl, read_jsonl, generate_run_id, split_results_by_language
+from speech_data_gen.data_gen.utils import read_jsonl, generate_run_id, combine_intermediate_by_language
 
 from speech_data_gen.logger import get_logger
 logger = get_logger(__name__, "main.log")
@@ -59,6 +59,7 @@ def main():
     if args.max_entities:
         entities = random.sample(entities, args.max_entities)
 
+
     logger.info("Entities: %d", len(entities))
 
     # ── Step 2: Personas ──
@@ -83,31 +84,24 @@ def main():
     if use_ray:
         ray_ok = init_ray(config)
         if ray_ok:
-            results = run_distributed_pipeline(entities, personas, config)
+            sample_ids = run_distributed_pipeline(entities, personas, config)
         else:
-            results = run_sequential_pipeline(entities, personas, config)
+            sample_ids = run_sequential_pipeline(entities, personas, config)
     else:
-        results = run_sequential_pipeline(entities, personas, config)
+        sample_ids = run_sequential_pipeline(entities, personas, config)
 
-    # ── Step 4: Write output ──
-    logger.info("Step 4: Writing output datasets …")
-
-    write_jsonl(results, config.paths["output_dataset"])
-
-    by_lang = split_results_by_language(results)
-    output_dir = Path(config.paths["output_dir"])
-    for lang, lang_results in by_lang.items():
-        lang_path = output_dir / f"{lang}_en_dataset_{run_id}.jsonl"
-        write_jsonl(lang_results, str(lang_path))
+    logger.info("Step 4: Combining %d intermediate files into datasets …", len(sample_ids))
+    by_lang = combine_intermediate_by_language(config, sample_ids, run_id)
+    total_samples = sum(by_lang.values())
 
     # ── Summary ──
     logger.info("=" * 70)
     logger.info("Pipeline complete!")
     logger.info("  Run ID       : %s", run_id)
-    logger.info("  Total samples : %d", len(results))
+    logger.info("  Total samples : %d", total_samples)
     logger.info("  Output        : %s", config.paths["output_dataset"])
-    for lang, lr in by_lang.items():
-        logger.info("    %s : %d samples", lang, len(lr))
+    for lang, count in by_lang.items():
+        logger.info("    %s : %d samples", lang, count)
     logger.info("=" * 70)
 
 

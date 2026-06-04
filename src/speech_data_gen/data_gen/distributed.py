@@ -4,8 +4,11 @@ WorkerActor keeps vLLM-backed CAMEL models loaded across tasks.
 """
 
 
+import csv
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+import pandas as pd
 from tqdm import tqdm
 import ray
 
@@ -55,7 +58,7 @@ def _create_worker_actor_class():
             target_language: str,
             sample_counter: int,
             source_file: str,
-        ) -> Optional[Dict[str, Any]]:
+        ) -> Optional[str]:
 
 
             persona = Persona.from_dict(persona_dict)
@@ -79,8 +82,7 @@ def run_distributed_pipeline(
     entities: List[Dict[str, Any]],
     personas: List[Persona],
     config: Config,
-    batch_size :int = 4
-) -> List[Dict[str, Any]]:
+) -> List[str]:
 
 
     ray_cfg = config.ray_cfg
@@ -105,28 +107,38 @@ def run_distributed_pipeline(
     actors = [WorkerActor.remote(config.raw) for _ in range(num_workers)]
     logger.info("Created %d WorkerActors", num_workers)
 
+
+    ledger_path = config.paths.get("generated_registry", "data/generated/generated_entities.csv")
+    if Path(ledger_path).exists():
+        df = pd.read_csv(ledger_path, dtype=str, keep_default_na=False)
+        pair_set = set(zip(df["named_entity"], df["language_1"]))
+        logger.info("Loaded %d already-generated (entity, lang) pairs from %s", len(pair_set), ledger_path)
+    else:
+        pair_set = set()
+        logger.info("No generation ledger at %s — generating all entities.", ledger_path)
+
     tasks_spec = []
     counter = 0
+    skipped = 0
     for item in entities:
         entity = item["entity"]
         entity_type = item["entity_type"]
-        
-        # Get the seed_role for this entity type
+
         seed_role = entity_type_mapping.get(entity_type, "travel vlogger")  # default
-        
-        # Get personas with matching seed_role
         matching_personas = personas_by_seed_role.get(seed_role, personas)
-        
-        # Select one random persona from the matching ones
-       
+
         persona = random.choice(matching_personas)
-        
+
         logger.debug(
             "Entity '%s' (type: %s) -> persona '%s' (seed_role: %s)",
             entity, entity_type, persona.name, seed_role
         )
-        
+
         for lang in target_languages:
+            # Skip if text was already generated for this entity in this language.
+            if (entity.lower(), lang) in pair_set:
+                skipped += 1
+                continue
             counter += 1
             # Use a single file per language
             source_file = f"{lang}_en_dataset.jsonl"
@@ -135,43 +147,45 @@ def run_distributed_pipeline(
                     persona.to_dict(), lang, counter, source_file,
                 ))
 
+    logger.info("Skipped %d (entity, lang) pairs already in ledger", skipped)
+
     logger.info("Total tasks: %d", len(tasks_spec))
 
-    results = []
+    sample_ids: List[str] = []
     pending = []
     actor_idx = 0
 
-    # Process tasks in batches
-    for i in range(0, len(tasks_spec), batch_size):
-        batch = tasks_spec[i:i + batch_size]
-        
-        # Submit all tasks in this batch
-        for spec in batch:
+    with tqdm(total=len(tasks_spec), desc="Distributed processing") as pbar:
+        for spec in tasks_spec:
             actor = actors[actor_idx % num_workers]
-            ref = actor.process.remote(*spec)
-            pending.append(ref)
+            pending.append(actor.process.remote(*spec))
             actor_idx += 1
-        
-        # Wait for batch to complete
-        if len(pending) >= max_concurrent or i + batch_size >= len(tasks_spec):
-            done, pending = ray.wait(pending, num_returns=len(pending), timeout=30.0)
+
+            # Drain until in-flight count is back under max_concurrent.
+            while len(pending) >= max_concurrent:
+                done, pending = ray.wait(pending, num_returns=1)
+                for r in ray.get(done):
+                    if r is not None:
+                        sample_ids.append(r)
+                pbar.update(1)
+
+        # Collect remaining in-flight tasks.
+        while pending:
+            done, pending = ray.wait(pending, num_returns=1)
             for r in ray.get(done):
                 if r is not None:
-                    results.append(r)
+                    sample_ids.append(r)
+            pbar.update(1)
 
-    for r in tqdm(ray.get(pending), desc="Collecting results"):
-        if r is not None:
-            results.append(r)
-
-    logger.info("Distributed pipeline complete — %d results.", len(results))
-    return results
+    logger.info("Distributed pipeline complete — %d samples.", len(sample_ids))
+    return sample_ids
 
 
 def run_sequential_pipeline(
     entities: List[Dict[str, Any]],
     personas: List[Persona],
     config: Config,
-) -> List[Dict[str, Any]]:
+) -> List[str]:
 
     generator_model, judge_model = create_models(config)
     audio_gen = AudioGenerator(
@@ -180,7 +194,7 @@ def run_sequential_pipeline(
     )
     target_languages =config.languages['targets']
 
-    results = []
+    sample_ids: List[str] = []
     counter = 0
     total = len(entities) * len(personas) * len(target_languages)
 
@@ -204,10 +218,10 @@ def run_sequential_pipeline(
                             source_file=source_file,
                         )
                         if result:
-                            results.append(result)
+                            sample_ids.append(result)
                     except Exception as exc:
                         logger.error("Failed: %s/%s: %s", item["entity"], lang, exc)
                     pbar.update(1)
 
-    logger.info("Sequential pipeline complete — %d results.", len(results))
-    return results
+    logger.info("Sequential pipeline complete — %d samples.", len(sample_ids))
+    return sample_ids

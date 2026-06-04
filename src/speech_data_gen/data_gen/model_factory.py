@@ -35,8 +35,7 @@ def _create_vllm_model(
     """
     Create a CAMEL ModelBackend that talks to a vLLM server.
 
-    vLLM exposes an OpenAI-compatible API, so we use
-    ModelPlatformType.VLLM (or OPENAI_COMPATIBLE as fallback).
+
     """
     model_config = ChatGPTConfig(
         temperature=temperature,
@@ -64,8 +63,8 @@ def create_generator_model(config: Config) -> Any:
         model_name=gen_cfg["name"],
         api_key=config.secrets["generator_api_key"],
         api_base=config.secrets["generator_api_base"],
-        temperature=gen_cfg.get("temperature", 0.8),
-        max_tokens=gen_cfg.get("max_tokens", 1024),
+        temperature=gen_cfg.get("temperature", 0.2),
+        max_tokens=gen_cfg.get("max_tokens", 4084),
         top_p=gen_cfg.get("top_p", 0.95),
     )
 
@@ -82,8 +81,8 @@ def create_judge_model(config: Config) -> Any:
         api_key=api_key,
         api_base=api_base,
         temperature=judge_cfg.get("temperature", 0.2),
-        max_tokens=judge_cfg.get("max_tokens", 2048),
-        top_p=judge_cfg.get("top_p", 0.9),
+        max_tokens=judge_cfg.get("max_tokens", 4084),
+        top_p=judge_cfg.get("top_p", 0.95),
     )
     
     return model

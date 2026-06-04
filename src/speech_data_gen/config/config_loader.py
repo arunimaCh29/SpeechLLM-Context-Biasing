@@ -76,7 +76,7 @@ class Config:
 
     @property
     def ray_cfg(self) -> Dict[str, Any]:
-        return self._data["ray"]
+        return self._data.get("ray", {})
 
     @property
     def prompts(self) -> Dict[str, Any]:

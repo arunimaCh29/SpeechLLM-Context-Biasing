@@ -173,7 +173,7 @@ def _generate_audio_with_cloning(
                 reference_audio=vc.ref_audio_path,
                 ref_text=vc.ref_text,
                 task_type=vc.task_type,
-                max_new_tokens=tts_cfg.get("max_new_tokens"),
+                max_new_tokens=tts_cfg.get("max_new_tokens",4096),
                 instructions= instruction,
                 x_vector_only=tts_cfg.get("x_vector_only", False),
             )
@@ -227,51 +227,42 @@ def process_single_sample(
     audio_gen: AudioGenerator,
     sample_counter: int = 1,
     source_file: str = "",
-) -> Optional[Dict[str, Any]]:
-    """End-to-end processing of one sample. Returns SampleMetadata dict or None."""
+) -> Optional[str]:
+    """End-to-end processing of one sample.
+    """
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     sample_id = _make_sample_id(target_language, entity_type, sample_counter)
 
-    max_retries = config.pipeline.get("max_retries", 2)
     min_score = config.pipeline.get("min_acceptable_score", 6)
 
-    # ── Multi-agent text generation ──
-    best_text = ""
-    best_gen = None
-    best_judge = None
-    best_refine = None
-    best_history = []
-    best_score = 0
+    try:
+        text, gen_out, judge_out, refine_out, history = run_multi_agent_loop(
+            entity=entity,
+            entity_type=entity_type,
+            persona=persona,
+            target_language=target_language,
+            generator_model=generator_model,
+            judge_model=judge_model,
+            config=config,
+        )
+    except Exception as exc:
+        logger.error(
+            "Generation failed for entity='%s' lang='%s': %s",
+            entity, target_language, exc,
+        )
+        return None
 
-    for attempt in range(1, max_retries + 1):
-        try:
-            text, gen_out, judge_out, refine_out, history = run_multi_agent_loop(
-                entity=entity,
-                entity_type=entity_type,
-                persona=persona,
-                target_language=target_language,
-                generator_model=generator_model,
-                judge_model=judge_model,
-                config=config,
-            )
-            score = judge_out.overall_score if judge_out else 0
-            if score > best_score:
-                best_text = text
-                best_gen = gen_out
-                best_judge = judge_out
-                best_refine = refine_out
-                best_history = history
-                best_score = score
-            if score >= min_score:
-                break
-        except Exception as exc:
-            logger.error(
-                "Attempt %d failed for entity='%s' lang='%s': %s",
-                attempt, entity, target_language, exc,
-            )
+    score = judge_out.overall_score if judge_out else 0
 
-    if not best_text:
+    if not text:
         logger.warning("No text generated for entity='%s' lang='%s'", entity, target_language)
+        return None
+
+    if score < min_score:
+        logger.warning(
+            "Discarding entity='%s' lang='%s' — score %d < min_acceptable_score %d",
+            entity, target_language, score, min_score,
+        )
         return None
 
  
@@ -281,7 +272,7 @@ def process_single_sample(
     phoneme_data = generate_phoneme(entity, language=target_language)
 
     text_sample = TextSample(
-        text=best_text,
+        text=text,
         named_entity=entity,
         language_1=target_language,
         language_2=source_lang,
@@ -313,7 +304,7 @@ def process_single_sample(
         source_file = f"{target_language}_en_english_entities.jsonl"
 
     conv_steps = []
-    for step_dict in best_history:
+    for step_dict in history:
         try:
             conv_steps.append(ConversationStep(**step_dict))
         except Exception:
@@ -327,7 +318,7 @@ def process_single_sample(
 
     sample = SampleMetadata(
         sample_id=sample_id,
-        text=best_text,
+        text=text,
         named_entity=entity.lower(),
         entity_category=entity_type,
         language_1=target_language,
@@ -337,19 +328,19 @@ def process_single_sample(
         source_file=source_file,
         phoneme=phoneme_data,
         persona=persona.to_schema(),
-        judge_evaluation=best_judge,
-        generation_output=best_gen,
-        refinement_output=best_refine,
+        judge_evaluation=judge_out,
+        generation_output=gen_out,
+        refinement_output=refine_out,
         intermediate=IntermediateResults(
-            total_attempts=max_retries,
-            final_score=best_score,
+            total_attempts=1,
+            final_score=score,
             conversation_history=conv_steps,
         ),
     )
 
     _save_intermediate(config, sample_id, sample)
 
-    return sample.model_dump()
+    return sample_id
 
 
 def _save_intermediate(config: Config, sample_id: str, sample: SampleMetadata):
