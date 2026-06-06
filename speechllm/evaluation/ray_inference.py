@@ -40,7 +40,7 @@ def _get_retriever(retrieval_config: dict, device: str, config_path: Optional[st
         min_score=min_score,
     )
 
-@ray.remote(num_gpus=1)
+@ray.remote(num_cpus=1)
 class TranscriptionActor:
     """
     Ray Actor that maintains a persistent SpeechLLMClient.
@@ -118,7 +118,8 @@ class TranscriptionActor:
             The same sample dict with added fields: predicted, predicted_language, audio_duration_ms, error
         """
         sample_id = sample.get("sample_id", "unknown")
-        audio_path = sample.get("full_text_audio_path", "")
+        audio_path_local = os.path.join(self.config.paths.get('audio_dir'),sample.get("full_text_audio_path", ""))
+        audio_path = os.path.join(self.config.paths.get('pod_path'),sample.get("full_text_audio_path", ""))
         language_code = sample.get("language_1", "en")
 
         sample.setdefault("predicted", "")
@@ -126,8 +127,8 @@ class TranscriptionActor:
         sample.setdefault("audio_duration_ms", 0.0)
         sample.setdefault("error", None)
 
-        if not audio_path or not os.path.exists(audio_path):
-            sample["error"] = f"Audio file not found: {audio_path}"
+        if not audio_path_local or not os.path.exists(audio_path_local):
+            sample["error"] = f"Audio file not found: {audio_path_local}"
             logger.warning(f"Sample {sample_id}: {sample['error']}")
             return sample
 
@@ -140,9 +141,8 @@ class TranscriptionActor:
             if self.use_retrieval and self.retriever is not None:
                 try:
                     retrieval_result = self.retriever.retrieve(
-                        audio_path,
-                        duration=audio_duration,
-                        language_code=language_code
+                        audio_path_local,
+                        language_code=language_code,
                     )
                     retrieved_entities = retrieval_result.retrieved_entities
                     logger.debug(f"Sample {sample_id}: Retrieved {len(retrieved_entities)} entities")
@@ -151,7 +151,7 @@ class TranscriptionActor:
                     if retrieved_entities and hasattr(self, 'retrieval_log_path'):
                         log_entry = {
                             "sample_id": sample_id,
-                            "audio_path": audio_path,
+                            "audio_path": audio_path_local,
                             "language_code": language_code,
                             "retrieved_entities": [
                                 {
@@ -222,7 +222,7 @@ class TranscriptionActor:
                     audio_path=audio_path,
                     prompt=prompt,
                 )
-            duration_ms = self.client.get_audio_duration(audio_path)
+            duration_ms = self.client.get_audio_duration(audio_path_local)
             
             sample["predicted"] = transcription.text
             sample["predicted_language"] = transcription.language

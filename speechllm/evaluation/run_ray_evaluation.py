@@ -357,6 +357,14 @@ def main():
     # Get list of input files (single file or all JSONL files in directory)
     input_files = get_input_files(args.input)
 
+    # For evaluation-only phase on a directory, restrict to files starting with "transcriptions"
+    if args.phase == "evaluation" and os.path.isdir(args.input):
+        input_files = [
+            f for f in input_files
+            if os.path.basename(f).startswith("transcriptions")
+        ]
+        logger.info(f"Evaluation phase: filtered to {len(input_files)} transcription file(s)")
+
     if not input_files:
         logger.error(f"No JSONL files found in: {args.input}")
         return 1
@@ -466,8 +474,12 @@ def main():
                     logger.info("Inference only - skipping evaluation")
                     continue
             else:
-                # Evaluation only
+                # Evaluation only: input files ARE the transcription files
                 eval_input = input_file
+                # Derive evaluation output filename from transcription filename
+                transcription_basename = os.path.basename(input_file)
+                eval_basename = transcription_basename.replace("transcriptions_", "evaluation_results_", 1)
+                evaluation_file = os.path.join(args.output_dir, eval_basename)
 
             if args.phase in ["evaluation", "both"]:
                 # Run evaluation

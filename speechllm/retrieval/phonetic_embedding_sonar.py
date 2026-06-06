@@ -20,7 +20,7 @@ import torchaudio
 
 from speechllm.config.config_loader import load_config
 from speechllm.logger import get_logger
-from speechllm.retrieval.mel_pause_segmenter import MelPauseSegmenter, create_segmenter_from_config
+from speechllm.retrieval.mel_pause_segmenter import OverlappingWindowSegmenter, create_segmenter_from_config
 from speechllm.schema.schemas import RetrievedEntity, RetrievalMethod, RetrievalResult
 
 logger = get_logger(__name__, "phonetic_sonar.log")
@@ -96,10 +96,6 @@ class PhoneticEmbeddingRetriever:
         retrieval_cfg = self.config.retrieval if self.config else {}
         sonar_cfg = retrieval_cfg.get("sonar", {}) if self.config else {}
         
-        # Get top_k from config if not provided
-        if top_k is None:
-            top_k = sonar_cfg.get("num_entities", retrieval_cfg.get("top_k", 30))
-        self.top_k = top_k
         
         # Get index output path from config (used for both FAISS index and entities JSON)
         self.index_output_path = sonar_cfg.get("index_output_path", "data/generated/sonar_faiss_index.bin")
@@ -107,20 +103,14 @@ class PhoneticEmbeddingRetriever:
         # Use faiss_index_path from param, or fall back to config
         self.faiss_index_path = faiss_index_path or self.index_output_path
         
-        # Get auto-segment threshold
-        self.auto_segment_threshold = retrieval_cfg.get("auto_segment_threshold", 10.0)
-        self.segment_duration = retrieval_cfg.get("segment_duration", 10.0)
-        
-        # Get mel pause segmentation settings
-        self.use_mel_pause_segmentation = retrieval_cfg.get("use_mel_pause_segmentation", False)
-        logger.info(f"Config check: use_mel_pause_segmentation={self.use_mel_pause_segmentation}")
-        # Initialize mel pause segmenter if enabled
-        self.mel_pause_segmenter: Optional[MelPauseSegmenter] = None
-        if self.use_mel_pause_segmentation:
-            logger.info("Initializing Mel Pause Segmenter for audio segmentation")
-            self.mel_pause_segmenter = create_segmenter_from_config(
-                self.config.raw if self.config else {}
-            )
+        # Overlapping-window retrieval parameters
+        self.window_k = sonar_cfg.get("window_k", 15)
+        self.final_k = sonar_cfg.get("final_k", 30)
+
+        # Always use overlapping window segmentation
+        self.segmenter: OverlappingWindowSegmenter = create_segmenter_from_config(
+            self.config.raw if self.config else {}
+        )
         
         # Initialize SONAR encoders (lazy loading)
         self.speech_encoder = None
@@ -224,124 +214,72 @@ class PhoneticEmbeddingRetriever:
     def _retrieve_with_segments(
         self,
         audio_path: str,
-        segment_duration: float = 5.0,
-        top_k: Optional[int] = None,
-        min_score: Optional[float] = None,
         language_code: str = "en",
     ) -> RetrievalResult:
         """
-        Retrieve entities by segmenting long audio (private method).
-        
-        Args:
-            audio_path: Path to input audio file
-            segment_duration: Duration of each segment in seconds
-            top_k: Override default top_k
-            min_score: Override default min_score
-            language_code: ISO 639-1 language code for selecting the encoder
-            
-        Returns:
-            RetrievalResult with aggregated entities
+        Retrieve entities using overlapping windows across the full audio.
+
+        For each window: encode → top-15 FAISS search (no threshold) → max-pool
+        scores per entity across windows → softmax-normalize → return top-30.
         """
+        
+
         start_time = time.time()
-        # top_k = top_k or self.top_k      # moved to ray_inference
-        # min_score = min_score or self.min_score  # moved to ray_inference
-        min_score = 0.005  # floor threshold; coarse filtering before ray_inference applies final top_k / min_score
 
         try:
             self._ensure_speech_encoder(language_code)
             self._ensure_faiss_index()
 
-            # Load audio
             waveform, sr = torchaudio.load(audio_path)
             if sr != 16000:
                 resampler = torchaudio.transforms.Resample(sr, 16000)
                 waveform = resampler(waveform)
 
-            total_samples = waveform.shape[1]
-            total_duration = total_samples / 16000.0
+            y_mono = waveform.mean(dim=0).numpy()
+            segments, _ = self.segmenter.process(audio_path, y=y_mono)
+            logger.info(f"Overlapping window segmentation created {len(segments)} segments")
 
-            all_scores = {}
+            # Per-window top-K search; max-pool scores across windows per entity
+            all_scores: dict = {}
+            import tempfile
+            for seg in segments:
+                start_sample = int(seg.start_time * 16000)
+                end_sample = int(seg.end_time * 16000)
+                segment = waveform[:, start_sample:end_sample]
 
-            # Determine segmentation approach
-            if self.use_mel_pause_segmentation and self.mel_pause_segmenter is not None:
-                # Use mel pause detection for intelligent segmentation
-                logger.info(f"Using mel pause segmentation for {audio_path}")
+                if segment.shape[1] < 1600:  # skip < 0.1s
+                    continue
 
-                # Reuse the already-loaded waveform (both use 16000 Hz — no resampling needed)
-                y_mono = waveform.mean(dim=0).numpy()  # mono float32 at 16000 Hz
-                segments, _ = self.mel_pause_segmenter.process(audio_path, y=y_mono)
-                logger.info(f"Mel pause segmentation created {len(segments)} segments")
+                with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+                    tmp_path = tmp.name
+                    torchaudio.save(tmp_path, segment, 16000)
 
-                # Process each segment
-                for seg in segments:
-                    start_sample = int(seg.start_time * 16000)
-                    end_sample = int(seg.end_time * 16000)
-                    segment = waveform[:, start_sample:end_sample]
+                try:
+                    emb = self._encode_audio(tmp_path, language_code).reshape(1, -1).astype(np.float32)
+                    faiss.normalize_L2(emb)
+                    seg_scores, seg_indices = self.faiss_index.search(emb, self.window_k)
+                    for score, idx in zip(seg_scores[0], seg_indices[0]):
+                        if idx == -1:  # FAISS sentinel for padding
+                            continue
+                        name = self.entities[idx].get("name", "")
+                        all_scores[name] = max(all_scores.get(name, 0.0), float(score))
+                finally:
+                    Path(tmp_path).unlink(missing_ok=True)
+            
 
-                    # Skip very short segments
-                    if segment.shape[1] < 1600:  # Less than 0.1 seconds
-                        continue
+            all_ranked = sorted(all_scores.items(), key=lambda x: x[1], reverse=True)[:self.final_k]
 
-                    # Save segment to temp file for SONAR
-                    import tempfile
-                    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-                        tmp_path = tmp.name
-                        torchaudio.save(tmp_path, segment, 16000)
-
-                    try:
-                        emb = self._encode_audio(tmp_path, language_code).reshape(1, -1).astype(np.float32)
-                        faiss.normalize_L2(emb)
-
-                        # range_search returns all entities with similarity >= min_score
-                        _, seg_scores, seg_indices = self.faiss_index.range_search(emb, min_score)
-
-                        for score, idx in zip(seg_scores, seg_indices):
-                            name = self.entities[idx].get("name", "")
-                            # Max-pool scores across segments
-                            all_scores[name] = max(all_scores.get(name, 0), float(score))
-                    finally:
-                        Path(tmp_path).unlink(missing_ok=True)
-            else:
-                # Use fixed-duration segmentation (original approach)
-                logger.debug('Using fixed duration segmentation')
-                segment_samples = int(segment_duration * 16000)
-
-                for start in range(0, total_samples, segment_samples):
-                    end = min(start + segment_samples, total_samples)
-                    segment = waveform[:, start:end]
-
-                    # Save segment to temp file for SONAR
-                    import tempfile
-                    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-                        tmp_path = tmp.name
-                        torchaudio.save(tmp_path, segment, 16000)
-
-                    try:
-                        emb = self._encode_audio(tmp_path, language_code).reshape(1, -1).astype(np.float32)
-                        faiss.normalize_L2(emb)
-
-                        # range_search returns all entities with similarity >= min_score
-                        _, seg_scores, seg_indices = self.faiss_index.range_search(emb, min_score)
-
-                        for score, idx in zip(seg_scores, seg_indices):
-                            name = self.entities[idx].get("name", "")
-                            all_scores[name] = max(all_scores.get(name, 0), float(score))
-                    finally:
-                        Path(tmp_path).unlink(missing_ok=True)
-
-            # Sort descending; ray_inference applies final top_k / min_score filtering
-            all_ranked = sorted(all_scores.items(), key=lambda x: x[1], reverse=True)
-            # ranked = all_ranked[:top_k]   # moved to ray_inference
+            entity_lookup = {e["name"]: e for e in self.entities}
             retrieved_entities = [
                 RetrievedEntity(
                     name=name,
-                    phonemes=next((e for e in self.entities if e.get("name") == name), {}).get("phonemes", ""),
-                    entity_type=next((e for e in self.entities if e.get("name") == name), {}).get("type", "UNKNOWN"),
+                    phonemes=entity_lookup.get(name, {}).get("phonemes", ""),
+                    entity_type=entity_lookup.get(name, {}).get("type", "UNKNOWN"),
                     similarity_score=score,
                 )
                 for name, score in all_ranked
             ]
-            
+
             return RetrievalResult(
                 audio_path=audio_path,
                 retrieved_entities=retrieved_entities,
@@ -349,7 +287,7 @@ class PhoneticEmbeddingRetriever:
                 method_used=RetrievalMethod.EMBEDDING,
                 processing_time_ms=(time.time() - start_time) * 1000,
             )
-            
+
         except Exception as e:
             logger.error(f"Segmented retrieval failed: {e}")
             return RetrievalResult(audio_path=audio_path, error=str(e), method_used=RetrievalMethod.EMBEDDING)
@@ -357,78 +295,10 @@ class PhoneticEmbeddingRetriever:
     def retrieve(
         self,
         audio_path: str,
-        duration: Optional[float] = None,
-        top_k: Optional[int] = None,
-        min_score: Optional[float] = None,
         language_code: str = "en",
     ) -> RetrievalResult:
-        """
-        Retrieve relevant entities from audio using SONAR embeddings.
-        
-        Automatically segments audio if longer than auto_segment_threshold.
-        
-        Args:
-            audio_path: Path to input audio file
-            duration: Duration of audio in seconds (if known, avoids re-loading audio)
-            top_k: Override default top_k
-            min_score: Override default min_score
-            language_code: ISO 639-1 language code (e.g., 'de', 'fr', 'it', 'es', 'en')
-            
-        Returns:
-            RetrievalResult with retrieved entities
-        """
-        start_time = time.time()
-        # top_k = top_k or self.top_k      # moved to ray_inference
-        # min_score = min_score or self.min_score  # moved to ray_inference
-        min_score = 0.005  # floor threshold; coarse filtering before ray_inference applies final top_k / min_score
-
-        try:
-            # Get duration if not provided
-            if duration is None:
-                waveform, sr = torchaudio.load(audio_path)
-                duration = waveform.shape[1] / sr
-
-            # Use segmented retrieval for long audio
-            if duration > self.auto_segment_threshold:
-                logger.info(f"Audio duration {duration:.1f}s > {self.auto_segment_threshold}s, using segmented retrieval")
-                return self._retrieve_with_segments(
-                    audio_path,
-                    segment_duration=self.segment_duration,
-                    language_code=language_code,
-                )
-
-            # Single encoding for short audio
-            self._ensure_speech_encoder(language_code)
-            self._ensure_faiss_index()
-
-            # Encode input audio
-            audio_embedding = self._encode_audio(audio_path, language_code).reshape(1, -1).astype(np.float32)
-            faiss.normalize_L2(audio_embedding)
-
-            # range_search returns all entities with similarity >= min_score
-            _, scores, indices = self.faiss_index.range_search(audio_embedding, min_score)
-
-            retrieved_entities = [
-                RetrievedEntity(
-                    name=self.entities[idx].get("name", ""),
-                    phonemes=self.entities[idx].get("phonemes", ""),
-                    entity_type=self.entities[idx].get("type", "UNKNOWN"),
-                    similarity_score=float(score),
-                )
-                for score, idx in sorted(zip(scores, indices), key=lambda x: x[0], reverse=True)
-            ]
-            
-            return RetrievalResult(
-                audio_path=audio_path,
-                retrieved_entities=retrieved_entities,
-                num_entities_retrieved=len(retrieved_entities),
-                method_used=RetrievalMethod.EMBEDDING,
-                processing_time_ms=(time.time() - start_time) * 1000,
-            )
-            
-        except Exception as e:
-            logger.error(f"Retrieval failed: {e}")
-            return RetrievalResult(audio_path=audio_path, error=str(e), method_used=RetrievalMethod.EMBEDDING)
+        """Retrieve relevant entities from audio using overlapping window segmentation."""
+        return self._retrieve_with_segments(audio_path, language_code=language_code)
 
     def save_index(self, index_path: Optional[str] = None):
         """Save FAISS index to file."""

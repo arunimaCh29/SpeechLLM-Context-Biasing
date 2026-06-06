@@ -20,10 +20,10 @@ import matplotlib.ticker as ticker
 from collections import defaultdict
 
 BASE_DIR = "/home/vscode/speech-model-evaluation"
-RETRIEVAL_RESULTS = os.path.join(BASE_DIR, "evaluation_results/retrieval_accuracy_results_melseg.json")
-EVAL_LOG = os.path.join(BASE_DIR, "data_persona/retrieval/eval_vox3_melseg_5.jsonl")
-SEGMENT_STATS = os.path.join(BASE_DIR, "evaluation_results/segment_stats.jsonl")
-OUTPUT_PATH = os.path.join(BASE_DIR, "evaluation_results/segments_vs_similarity_melseg_5.png")
+RETRIEVAL_RESULTS = os.path.join(BASE_DIR, "evaluation_results/retrieval_accuracy_results_overlap.json")
+EVAL_LOG = os.path.join(BASE_DIR, "data_persona/retrieval/eval_vox3_overlap.jsonl")
+SEGMENT_STATS = os.path.join(BASE_DIR, "evaluation_results/segment_stats_overlap.jsonl")
+OUTPUT_PATH = os.path.join(BASE_DIR, "evaluation_results/segments_vs_similarity_overlap.png")
 
 
 def load_correct_scores(path: str) -> list[tuple[str, float]]:

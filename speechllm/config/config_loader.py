@@ -103,6 +103,8 @@ class Config:
         for key, path_str in self.paths.items():
             p = Path(path_str)
             target = p.parent if p.suffix else p
+            if key == "pod_path":
+                continue
             target.mkdir(parents=True, exist_ok=True)
         Path(self.paths.get("intermediate_dir", "data/generated/intermediate")).mkdir(
             parents=True, exist_ok=True

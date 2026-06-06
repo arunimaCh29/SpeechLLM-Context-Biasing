@@ -200,7 +200,7 @@ def main():
     print(f"Processing evaluation folder: {folder_path}")
     stats = calculate_folder_statistics(folder_path)
 
-    output_file = os.path.join(args.output, f'{stats["folder"]}')
+    output_file = os.path.join(args.output, os.path.basename(stats["folder"]))
     save_statistics(stats, Path(output_file))
 
 

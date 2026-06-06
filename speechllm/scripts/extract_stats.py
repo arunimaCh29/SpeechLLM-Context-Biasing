@@ -48,7 +48,7 @@ def extract_stats_from_file(filepath):
 
 
 def main():
-    stats_dir = Path('speech-model-evaluation/data_persona/stats/data_persona')
+    stats_dir = Path('/home/vscode/speech-data-gen/data/stats')
     
     # Get all JSON files in the directory
     json_files = sorted(stats_dir.glob('*'))

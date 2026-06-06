@@ -121,13 +121,10 @@ class SpeechLLMClient:
         if not self.client:
             raise RuntimeError("OpenAI client not initialized.")
 
-        if not os.path.exists(audio_path):
-            logger.debug(f'Audio file not found: {audio_path}')
-            raise FileNotFoundError(f"Audio file not found: {audio_path}")
 
         try:
             # Build the audio URL path (same as before)
-            path = os.path.join('file:///data/speech-model-evaluation', audio_path)
+            path = audio_path
             # Build messages with audio using the correct format for the model
             messages = [
                 {
