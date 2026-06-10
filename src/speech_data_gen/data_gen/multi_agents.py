@@ -160,7 +160,8 @@ def run_multi_agent_loop(
                     user_message=user_msg,
                     response_schema=RefinedSentence,
                     agent_name="Refiner",
-                    timeout=600
+                    timeout=800,
+                    token_limit=16384
                 )
                 current_text = refine_output.refined_sentence
                 last_refine = refine_output
@@ -206,7 +207,7 @@ def run_multi_agent_loop(
                 agent_name="Critic",
                 timeout=800
             )
-            #logger.debug(judge_output)
+            logger.debug(judge_output)
             last_judge = judge_output
             # Extract reasoning_content from BaseMessage for CoT
             cot = raw.reasoning if hasattr(raw, 'reasoning') and raw.reasoning else ""

@@ -13,7 +13,7 @@ import sys
 
 DATASETS = {
    # "data_persona": "/home/vscode/speech-model-evaluation/data_persona/generated/intermediate",
-    "speech-data-gen": "/home/vscode/speech-data-gen/data/generated/intermediate",
+    "speech-data-gen": "/home/vscode/speech-data-gen/data/generated_minimax/intermediate",
 }
 
 
@@ -30,7 +30,7 @@ def sample_iterations(history):
         step = turn.get("step") or ""
         if step.startswith("refinement") or (isinstance(it, int) and it > 1):
             did_refine = True
-            print(history)
+            #print(history)
     return max_iter, did_refine
 
 

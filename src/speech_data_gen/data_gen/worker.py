@@ -141,11 +141,16 @@ def _generate_audio_with_cloning(
     entity_type: str,
     config: Config,
     target_language: str,
-    phoneme= Optional[str]
+    phoneme= Optional[str],
+    generate_full_text: bool = True,
+    generate_named_entity: bool = True,
 ) -> Dict[str, Optional[str]]:
     """
     Generate audio for a text sample, using voice cloning if configured.
     Falls back to normal TTS if cloning assets are unavailable.
+
+    ``generate_full_text`` / ``generate_named_entity`` control which pieces are
+    synthesized, so callers can regenerate only a missing field.
     """
     vc_cfg = config.raw.get("voice_cloning", {})
     tts_cfg = config.tts_server
@@ -176,6 +181,8 @@ def _generate_audio_with_cloning(
                 max_new_tokens=tts_cfg.get("max_new_tokens",4096),
                 instructions= instruction,
                 x_vector_only=tts_cfg.get("x_vector_only", False),
+                generate_full_text=generate_full_text,
+                generate_named_entity=generate_named_entity,
             )
         else:
             # Voice cloning with reference audio only (no transcript)
@@ -188,6 +195,8 @@ def _generate_audio_with_cloning(
                 max_new_tokens=tts_cfg.get("max_new_tokens"),
                 instructions=tts_cfg.get("instructions"),
                 x_vector_only=tts_cfg.get("x_vector_only", False),
+                generate_full_text=generate_full_text,
+                generate_named_entity=generate_named_entity,
             )
     else:
         if vc_cfg.get("enabled", False) and not vc.enabled:
@@ -207,6 +216,8 @@ def _generate_audio_with_cloning(
             task_type=tts_cfg.get("task_type"),
             max_new_tokens=tts_cfg.get("max_new_tokens"),
             instructions=tts_cfg.get("instructions"),
+            generate_full_text=generate_full_text,
+            generate_named_entity=generate_named_entity,
         )
 
     return audio_results

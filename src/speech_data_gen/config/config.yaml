@@ -1,8 +1,8 @@
 secrets:
   generator_api_key: "EMPTY"
   generator_api_base: "http://localhost:8000/v1"
-  judge_api_key: "EMPTY" #${JUDGE_API_KEY:-}
-  judge_api_base: "http://10.116.25.40:32110/v1" #"https://fhgenie.fraunhofer.de/v1"
+  judge_api_key: ${JUDGE_API_KEY:-} #"EMPTY"
+  judge_api_base: "https://fhgenie.fraunhofer.de/v1" #"http://10.116.25.40:32110/v1" 
 
 
 
@@ -13,7 +13,7 @@ models:
     max_tokens: 8192 
     top_p: 0.95
   judge:
-    name: "google/gemma-4-31B"
+    name: "MiniMaxAI/MiniMax-M2.5" #"google/gemma-4-31B"
     temperature: 0.2
     max_tokens: 4096          
     top_p: 0.95
@@ -160,7 +160,7 @@ prompts:
     1. The entity *{entity}* must appear VERBATIM in the text. Do NOT translate, inflect, or modify it.
     2. The text must be grammatically correct, natural sounding in {target_language}.
     3. Write plain prose only — no bullet points, markdown, parentheses, abbreviations, or special characters, as the text will be converted to audio.
-    4. Length should be 30-150 words. Avoid extremely short or run-on sentences.
+    4. Length should be 30-100 words. Avoid extremely short or run-on sentences.
     5. Content must reflect your persona's domain and be contextually appropriate for entity type {entity_type}.
 
     Respond with a valid JSON object matching this schema:
@@ -187,7 +187,7 @@ prompts:
     - Are total words in the text within 30-150 words range?
     
     Think step by step in chain_of_thought before assigning scores.
-    Respond with a valid JSON object matching this schema:
+    Return ONLY valid JSON object matching this schema:
     **{schema}**
 
   critic_user: |
@@ -210,7 +210,7 @@ prompts:
     2. Do NOT translate or alter the entity under any circumstances.
     3. List every change made.
 
-    Respond with a valid JSON object matching this schema:
+    Return ONLY a valid JSON object matching this schema:
     **{schema}**
 
   refiner_user: |
@@ -234,15 +234,15 @@ prompts:
 
 ray:
   enabled: true
-  num_cpus: 256          # Ray CPU slots; workers share the 1 GPU via the vLLM server
-  num_workers: 256        # parallel WorkerActors 
-  max_concurrent_tasks: 256  # tasks in-flight before blocking to collect results
+  num_cpus: 200          # Ray CPU slots; workers share the 1 GPU via the vLLM server
+  num_workers: 200        # parallel WorkerActors 
+  max_concurrent_tasks: 250  # tasks in-flight before blocking to collect results
 
 pipeline:
   max_agent_iterations: 3
   min_acceptable_score: 9
   retry_on_low_score: true
-  batch_size: 256
+  batch_size: 128
   enable_caching: true
   skip_existing_audio: true
 
@@ -251,11 +251,11 @@ pipeline:
 paths:
   raw_entities: "data/entities/named_entities.jsonl"
   cleaned_entities: "data/cleaned/cleaned_entities.jsonl"
-  output_dir: "data/generated"
-  audio_dir: "data/audio_trial1"
+  output_dir: "data/generated_minimax"
+  audio_dir: "data/audio_minimax"
   persona_cache: "data/cache/personas.json"
-  output_dataset: "data/generated/final_dataset.jsonl"
-  intermediate_dir: "data/generated/intermediate"
+  output_dataset: "data/generated_minimax/final_dataset.jsonl"
+  intermediate_dir: "data/generated_minimax/intermediate"
   generated_registry: "data/processed/generated_entities.csv"
 
 
@@ -264,5 +264,5 @@ voice_cloning:
 
 
 dataset:
-  voice_clone_samples: "/home/vscode/speech-model-evaluation/voice_clone_samples"    # Directory with per-language subdirs
-  ref_text_samples: "/home/vscode/speech-model-evaluation/ref_text.yaml"
+  voice_clone_samples: "voice_clone_samples"    # Directory with per-language subdirs
+  ref_text_samples: "ref_text.yaml"

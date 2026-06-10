@@ -367,9 +367,11 @@ class AudioGenerator:
         x_vector_only: bool = False,
         task_type: Optional[str] = None,
         max_new_tokens: Optional[int] = None,
+        generate_full_text: bool = True,
+        generate_named_entity: bool = True,
     ) -> Dict[str, Optional[str]]:
         """
-        Generate audio for a TextSample (both full text and named entity)
+        Generate audio for a TextSample (full text and/or named entity)
 
         Args:
             sample: TextSample object
@@ -381,6 +383,8 @@ class AudioGenerator:
             x_vector_only: Use x-vector only mode for voice cloning
             task_type: TTS task type (CustomVoice, VoiceDesign, Base)
             max_new_tokens: Maximum new tokens to generate
+            generate_full_text: Whether to synthesize the full-text audio
+            generate_named_entity: Whether to synthesize the named-entity audio
 
         Returns:
             Dictionary with paths to generated audio files
@@ -389,35 +393,37 @@ class AudioGenerator:
 
         try:
             # Generate audio for full text
-            full_text_request = AudioGenerationRequest(
-                text=sample.text,
-                language=sample.language_1,
-                instructions=instructions,
-                reference_audio=reference_audio,
-                ref_text=ref_text,
-                x_vector_only=x_vector_only,
-                task_type=task_type,
-                max_new_tokens=max_new_tokens,
-                # output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_full_text.{self.audio_format}"
-            )
+            if generate_full_text:
+                full_text_request = AudioGenerationRequest(
+                    text=sample.text,
+                    language=sample.language_1,
+                    instructions=instructions,
+                    reference_audio=reference_audio,
+                    ref_text=ref_text,
+                    x_vector_only=x_vector_only,
+                    task_type=task_type,
+                    max_new_tokens=max_new_tokens,
+                    # output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_full_text.{self.audio_format}"
+                )
 
-            results["full_text_audio"] = self.generate_audio(full_text_request)
+                results["full_text_audio"] = self.generate_audio(full_text_request)
 
             # Generate audio for named entity (synthesized in language_1 of the
             # sample; the filename inherits this language tag)
-            entity_request = AudioGenerationRequest(
-                text=sample.named_entity,
-                language=sample.language_1,
-                instructions=instructions,
-                reference_audio=reference_audio,
-                ref_text=ref_text,
-                x_vector_only=x_vector_only,
-                task_type=task_type,
-                max_new_tokens=max_new_tokens,
-                # output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_{sample.named_entity}.{self.audio_format}"
-            )
+            if generate_named_entity:
+                entity_request = AudioGenerationRequest(
+                    text=sample.named_entity,
+                    language=sample.language_1,
+                    instructions=instructions,
+                    reference_audio=reference_audio,
+                    ref_text=ref_text,
+                    x_vector_only=x_vector_only,
+                    task_type=task_type,
+                    max_new_tokens=max_new_tokens,
+                    # output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_{sample.named_entity}.{self.audio_format}"
+                )
 
-            results["named_entity_audio"] = self.generate_audio(entity_request)
+                results["named_entity_audio"] = self.generate_audio(entity_request)
 
             logger.info(
                 f"Generated audio for sample in {language_pair.main_lang}-{language_pair.entity_lang} with {category}"

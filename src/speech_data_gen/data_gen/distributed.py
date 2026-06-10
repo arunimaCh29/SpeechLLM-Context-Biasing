@@ -37,7 +37,7 @@ def init_ray(config: Config) -> bool:
 
 def _create_worker_actor_class():
 
-    @ray.remote
+    @ray.remote(num_cpus=1)
     class WorkerActor:
         def __init__(self, config_dict: dict):
 

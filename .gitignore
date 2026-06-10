@@ -8,6 +8,7 @@ data/audio/*
 *logs/*
 data_700/*
 data_persona/*
+*.wav
 data/*
 graphify-out/*
 data_sample_en/*

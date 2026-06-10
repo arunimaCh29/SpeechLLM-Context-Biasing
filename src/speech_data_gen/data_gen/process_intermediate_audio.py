@@ -99,6 +99,8 @@ def _process_one(json_file: Path, audio_gen: AudioGenerator, config) -> str:
             config=config,
             target_language=target_language,
             phoneme=phoneme,
+            generate_full_text=not has_full_text,
+            generate_named_entity=not has_entity,
         )
 
         new_full_text = audio_results.get("full_text_audio")
@@ -140,12 +142,6 @@ def process_intermediate_json(
     ``named_entity_audio_path`` (empty, None, or ""), generate audio using
     voice cloning, write the resulting path(s) back into the entry, and save
     the file in place (same filename).
-
-    Work is fanned out across ``workers`` threads, with each file dispatched
-    round-robin to one of the configured TTS endpoints (tts_server.base_urls).
-    The work is network-bound (HTTP calls to remote TTS servers), so threads
-    overlap cleanly; files are independent and skip-if-present, so an
-    interrupted run can simply be re-run.
 
     Args:
         intermediate_dir: Path to the intermediate directory containing JSON files

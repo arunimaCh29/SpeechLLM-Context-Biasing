@@ -64,6 +64,13 @@ def setup_logging(
     logger.addHandler(file_handler)
     logger.addHandler(stream_handler)
 
+    for noisy in (
+        "camel",
+        "httpx",
+        "httpcore",
+    ):
+        logging.getLogger(noisy).setLevel(logging.ERROR)
+
     return logger
 
 
@@ -73,10 +80,7 @@ def get_logger(
     log_dir: str = "logs",
 ) -> logging.Logger:
     """
-    Get or create a logger with centralized configuration.
-
-    This is a convenience function that returns an existing logger if it exists,
-    or creates a new one with the centralized configuration.
+    Get or create a logger with centralized configuration
 
     Args:
         name: Logger name (defaults to module name if None)
@@ -88,7 +92,6 @@ def get_logger(
     """
     logger_name = name if name else __name__
     logger = logging.getLogger(logger_name)
-
     # If logger already has handlers, return it as-is
     if logger.handlers:
         return logger
