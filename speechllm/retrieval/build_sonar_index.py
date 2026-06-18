@@ -17,22 +17,65 @@ Usage:
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 from typing import Dict, List, Optional
 
 import faiss
 import numpy as np
-import torch
 
 
 from speechllm.config.config_loader import load_config
 from speechllm.evaluation.jsonl_dataset import load_samples_from_jsonl
 from speechllm.logger import get_logger
-
-from sonar.inference_pipelines.text import TextToEmbeddingModelPipeline
+from speechllm.retrieval.sonar_model import SonarBiasModel
 
 logger = get_logger(__name__, "build_sonar_index.log")
+
+DEFAULT_INDEX_FACTORY = "OPQ32_128,IVF{nlist},PQ32"
+
+
+def build_faiss_index(
+    keys: np.ndarray,
+    quantize: bool = True,
+    index_factory: str = DEFAULT_INDEX_FACTORY,
+) -> faiss.Index:
+    """Build a FAISS inner-product index over (already L2-normalized) ``keys``.
+
+    With ``quantize=False`` returns the baseline ``IndexFlatIP``. With quantization, builds
+    ``OPQ..,IVF{nlist},PQ..`` via ``index_factory`` and trains it; for entity sets too small
+    for PQ k-means it auto-falls back to ``IVF,SQ8`` and finally to flat (guarded on n).
+    """
+    n, d = keys.shape
+    keys = np.ascontiguousarray(keys, dtype=np.float32)
+    faiss.normalize_L2(keys)  # cosine via inner product, as today
+
+    if not quantize:
+        index = faiss.IndexFlatIP(d)
+        index.add(keys)
+        return index
+
+    nlist = max(1, min(4096, int(4 * math.sqrt(n))))
+    # PQ/OPQ k-means needs ample training points (256 centroids per subquantizer).
+    if n < 256:
+        if n >= max(39, 4 * nlist):
+            factory = f"IVF{nlist},SQ8"
+            logger.info(f"Small set (n={n}): falling back to '{factory}'")
+            index = faiss.index_factory(d, factory, faiss.METRIC_INNER_PRODUCT)
+            index.train(keys)
+        else:
+            logger.info(f"Tiny set (n={n}): falling back to IndexFlatIP")
+            index = faiss.IndexFlatIP(d)
+        index.add(keys)
+        return index
+
+    factory = index_factory.format(nlist=nlist)
+    logger.info(f"Building quantized index '{factory}' (n={n}, d={d})")
+    index = faiss.index_factory(d, factory, faiss.METRIC_INNER_PRODUCT)
+    index.train(keys)
+    index.add(keys)
+    return index
 
 def parse_args() -> argparse.Namespace:
     """Parse command line arguments."""
@@ -80,6 +123,26 @@ def parse_args() -> argparse.Namespace:
         help="Maximum samples to load (default: all)",
     )
 
+    parser.add_argument(
+        "--projection-dir",
+        type=str,
+        default=None,
+        help="Dir with the trained text head (text_proj.pt). Omit for raw SONAR.",
+    )
+
+    parser.add_argument(
+        "--no-quantize",
+        action="store_true",
+        help="Build a flat IndexFlatIP instead of a quantized index (baseline)",
+    )
+
+    parser.add_argument(
+        "--index-factory",
+        type=str,
+        default=DEFAULT_INDEX_FACTORY,
+        help="FAISS index_factory string (use {nlist} placeholder)",
+    )
+
     return parser.parse_args()
 
 def get_input_files(input_path: str) -> List[str]:
@@ -111,88 +174,74 @@ def build_index_from_dataset(
     index_output_path: Optional[str] = None,
     num_entities: Optional[int] = None,
     source_lang: str = "eng_Latn",
+    projection_dir: Optional[str] = None,
+    quantize: bool = True,
+    index_factory: str = DEFAULT_INDEX_FACTORY,
+    device: str = "cuda",
 ) -> tuple:
     """
-    Build FAISS index from dataset's named_entity column using SONAR text encoder.
-    
-    Args:
-        dataset: List of dicts with 'named_entity' column
-        named_entity_column: Column name for entity text
-        config_path: Path to config file
-        index_output_path: Output path for FAISS index (from config if not provided)
-        num_entities: Number of entities to return (from config if not provided)
-        source_lang: Source language for SONAR encoder (default: eng_Latn)
-        
+    Build a FAISS bias-retrieval text index: keys = ``text_proj(SONAR_text(name))``.
+
+    The frozen SONAR text encoder embeds each unique entity name and the trained
+    ``text_proj`` head projects it into the contrastive bias space (L2-normalized, so
+    inner product == cosine). When ``projection_dir`` is None the head is skipped
+    (raw L2-normalized SONAR vectors) as a baseline.
+
     Returns:
         Tuple of (faiss_index, entities_list)
     """
     config = load_config(config_path) if config_path else None
     retrieval_cfg = config.retrieval if config else {}
     sonar_cfg = retrieval_cfg.get("sonar", {}) if config else {}
-    
-    # Get settings from config
+
     if index_output_path is None:
         index_output_path = sonar_cfg.get("index_output_path", "data/generated/sonar_faiss_index.bin")
     if num_entities is None:
         num_entities = sonar_cfg.get("num_entities", 30)
 
-    
-    # Extract entity names
-    entities = []
+    # Extract unique entities (text-only: name / phonemes / type).
+    entities: List[Dict] = []
     seen_names = set()
     for item in dataset:
-        entity_name = item.get(named_entity_column, "")
-        logger.debug(item.keys)
-        if entity_name and entity_name not in seen_names:
-            seen_names.add(entity_name)
-            entities.append({
-                "name": entity_name,
-                "phonemes": item.get("phoneme", []).get('ipa',''),
-                "type": item.get("entity_category", "UNKNOWN"),
-            })
-    
+        name = item.get(named_entity_column, "")
+        if not name or name in seen_names:
+            continue
+        phoneme = item.get("phoneme", {}) or {}
+        seen_names.add(name)
+        entities.append({
+            "name": name,
+            "phonemes": phoneme.get("ipa", "") if isinstance(phoneme, dict) else "",
+            "type": item.get("entity_category", "UNKNOWN"),
+        })
+
     if not entities:
         logger.warning("No entities found in dataset")
         return None, []
-    
-    logger.info(f"Building index from {len(entities)} unique entities using SONAR text encoder")
-    
-    # Initialize SONAR text encoder
-    text_encoder = TextToEmbeddingModelPipeline(
-        encoder="text_sonar_basic_encoder",
-        tokenizer="text_sonar_basic_encoder",
-        device=torch.device("cuda"),
-        dtype=torch.float16,
+
+    logger.info(f"Building text index from {len(entities)} unique entities (quantize={quantize})")
+
+    # keys = text_proj(SONAR_text(name)) in the contrastive space (L2-normalized, so inner
+    # product == cosine). With no projection_dir the text head is absent and project_text_np
+    # falls back to raw L2-normalized SONAR vectors (baseline). load() logs which path is used.
+    model = SonarBiasModel.load(projection_dir, device=device)
+    keys = model.project_text_np(
+        model.encode_text([e["name"] for e in entities], source_lang=source_lang)
     )
-    
-    # Encode all entity names using the provided encoding pattern
-    texts = [e["name"] for e in entities]
-    with torch.no_grad():
-        embeddings = text_encoder.predict(
-            texts,
-            source_lang=source_lang
-        )
-    # Normalize using torch for L2 normalization
-    embeddings = torch.nn.functional.normalize(embeddings, p=2, dim=-1)
-    embeddings = embeddings.cpu().numpy().astype('float32')
-    
-    # Build FAISS index (Inner Product index for normalized vectors)
-    dim = embeddings.shape[1]
-    faiss_index = faiss.IndexFlatIP(dim)
-    faiss_index.add(embeddings)
-    
-    # Save index
+
+    # Build + persist index.
+    faiss_index = build_faiss_index(keys, quantize=quantize, index_factory=index_factory)
     Path(index_output_path).parent.mkdir(parents=True, exist_ok=True)
     faiss.write_index(faiss_index, index_output_path)
-    logger.info(f"FAISS index saved to {index_output_path}")
-    
-    # Also save entities list as JSON for later use
+    logger.info(f"FAISS index saved to {index_output_path} (ntotal={faiss_index.ntotal})")
+
+    # Keep the _entities.json sidecar exactly as before (name/phonemes/type).
+    entities_sidecar = [{"name": e["name"], "phonemes": e["phonemes"], "type": e["type"]} for e in entities]
     entities_path = index_output_path.replace(".bin", "_entities.json")
     with open(entities_path, "w", encoding="utf-8") as f:
-        json.dump(entities, f, ensure_ascii=False, indent=2)
+        json.dump(entities_sidecar, f, ensure_ascii=False, indent=2)
     logger.info(f"Entities list saved to {entities_path}")
-    
-    return faiss_index, entities
+
+    return faiss_index, entities_sidecar
 
 
 def build_index_from_jsonl(
@@ -201,18 +250,23 @@ def build_index_from_jsonl(
     named_entity_column: str = "named_entity",
     config_path: Optional[str] = None,
     max_samples: Optional[int] = None,
+    projection_dir: Optional[str] = None,
+    quantize: bool = True,
+    index_factory: str = DEFAULT_INDEX_FACTORY,
 ) -> tuple:
     """
-    Build FAISS index from JSONL file(s).
-    
+    Build a FAISS text index from JSONL file(s).
+
     Args:
         input_path: Path to input JSONL file or directory
         output_path: Output path for FAISS index
         named_entity_column: Column name for entity text
         config_path: Path to config file
-        language_codes: Optional list of language codes to filter
         max_samples: Maximum number of samples to load
-        
+        projection_dir: Dir with the trained text head (text_proj.pt)
+        quantize: Quantize the index (False → IndexFlatIP baseline)
+        index_factory: FAISS factory string for the quantized index
+
     Returns:
         Tuple of (faiss_index, entities_list)
     """
@@ -245,6 +299,9 @@ def build_index_from_jsonl(
         named_entity_column=named_entity_column,
         config_path=config_path,
         index_output_path=output_path,
+        projection_dir=projection_dir,
+        quantize=quantize,
+        index_factory=index_factory,
     )
 
 
@@ -276,8 +333,9 @@ def main():
     logger.info(f"Entity column: {args.entity_column}")
     logger.info(f"Config: {args.config}")
     logger.info(f"Max samples: {args.max_samples}")
+    logger.info(f"Index: text | quantize: {not args.no_quantize}")
     logger.info("=" * 60)
-    
+
     try:
         faiss_index, entities = build_index_from_jsonl(
             input_path=args.input,
@@ -285,6 +343,9 @@ def main():
             named_entity_column=args.entity_column,
             config_path=args.config,
             max_samples=args.max_samples,
+            projection_dir=args.projection_dir,
+            quantize=not args.no_quantize,
+            index_factory=args.index_factory,
         )
         
         logger.info("=" * 60)

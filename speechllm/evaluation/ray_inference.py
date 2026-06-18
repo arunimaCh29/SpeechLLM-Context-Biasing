@@ -25,10 +25,15 @@ logger = get_logger(__name__, "ray_inference.log")
 
 # Lazy import for retrieval to avoid circular imports
 def _get_retriever(retrieval_config: dict, device: str, config_path: Optional[str] = None):
-    """Get the appropriate retriever based on config."""
+    """Get the text-bias retriever from config.
+
+    Loads the text index from ``text_index_path`` (falling back to the legacy
+    ``faiss_index_path``) and queries it with the SONAR speech encoder + ``speech_proj``.
+    """
     from speechllm.retrieval.phonetic_embedding_sonar import PhoneticEmbeddingRetriever
 
-    faiss_index_path = retrieval_config.get("faiss_index_path")
+    faiss_index_path = retrieval_config.get("text_index_path") or retrieval_config.get("faiss_index_path")
+
     top_k = retrieval_config.get("top_k", 30)
     min_score = retrieval_config.get("min_score", 0.3)
 
@@ -38,6 +43,8 @@ def _get_retriever(retrieval_config: dict, device: str, config_path: Optional[st
         device=device,
         top_k=top_k,
         min_score=min_score,
+        projection_dir=retrieval_config.get("projection_dir"),
+        nprobe=retrieval_config.get("nprobe", 16),
     )
 
 @ray.remote(num_cpus=1)

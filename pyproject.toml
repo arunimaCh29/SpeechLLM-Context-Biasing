@@ -49,6 +49,7 @@ phonemizer = "^3.3.0"
 sonar-space = "^0.5.0"
 faiss-cpu = "^1.13.2"
 matplotlib = "^3.10.9"
+optuna = "^4.9.0"
 
 [tool.poetry.group.dev.dependencies]
 ipykernel = "^7.1.0"
