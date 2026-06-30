@@ -5,18 +5,17 @@ Multi-agent text generation & judging loop.
 import json
 from typing import Any, Dict, List, Optional, Tuple
 
+from speech_data_gen.config.config_loader import Config
+from speech_data_gen.data_gen.agents import call_agent_structured
+from speech_data_gen.data_gen.persona_hub_loader import Persona
+from speech_data_gen.logger import get_logger
 from speech_data_gen.schema.schemas import (
+    ConversationStep,
     GeneratedSentence,
     JudgeEvaluation,
     RefinedSentence,
-    ConversationStep,
-    PersonaSelection,
 )
-from speech_data_gen.data_gen.agents import call_agent_structured
-from speech_data_gen.data_gen.persona_hub_loader import Persona
-from speech_data_gen.config.config_loader import Config
 
-from speech_data_gen.logger import get_logger
 logger = get_logger(__name__, "multi_agents.log")
 
 
@@ -55,7 +54,7 @@ def run_multi_agent_loop(
     min_score = config.pipeline.get("min_acceptable_score", 6)
 
     # Resolve language name from config
-    lang_name = config.languages['language_names'][target_language]
+    lang_name = config.languages["language_names"][target_language]
 
     # Load prompt templates from config
     prompts = config.prompts
@@ -91,7 +90,10 @@ def run_multi_agent_loop(
     for iteration in range(1, max_iterations + 1):
         logger.debug(
             "Iteration %d/%d | entity='%s' lang='%s'",
-            iteration, max_iterations, entity, target_language,
+            iteration,
+            max_iterations,
+            entity,
+            target_language,
         )
 
         # ── Step 1: Generate or Refine ──
@@ -113,7 +115,11 @@ def run_multi_agent_loop(
                 current_text = gen_output.sentence
                 last_gen = gen_output
                 # Extract reasoning_content from BaseMessage for CoT
-                cot = raw.reasoning_content if hasattr(raw, 'reasoning_content') and raw.reasoning_content else ""
+                cot = (
+                    raw.reasoning_content
+                    if hasattr(raw, "reasoning_content") and raw.reasoning_content
+                    else ""
+                )
                 history.append(
                     ConversationStep(
                         iteration=iteration,
@@ -144,13 +150,29 @@ def run_multi_agent_loop(
                 entity=entity,
                 entity_type=entity_type,
                 target_language=lang_name,
-                grammar_correct=str(last_judge.grammar_analysis.is_correct) if last_judge else "N/A",
-                grammar_errors=str(last_judge.grammar_analysis.errors_found) if last_judge else "[]",
-                entity_preserved=str(last_judge.entity_analysis.entity_preserved_exactly) if last_judge else "N/A",
+                grammar_correct=(
+                    str(last_judge.grammar_analysis.is_correct) if last_judge else "N/A"
+                ),
+                grammar_errors=(
+                    str(last_judge.grammar_analysis.errors_found)
+                    if last_judge
+                    else "[]"
+                ),
+                entity_preserved=(
+                    str(last_judge.entity_analysis.entity_preserved_exactly)
+                    if last_judge
+                    else "N/A"
+                ),
                 relevance_score=str(last_judge.relevance_score) if last_judge else "0",
                 relevance_notes=last_judge.relevance_notes if last_judge else "N/A",
-                fluency_score=str(last_judge.sentence_analysis.fluency_score) if last_judge else "0",
-                improvement_suggestions=last_judge.improvement_suggestions if last_judge else "N/A",
+                fluency_score=(
+                    str(last_judge.sentence_analysis.fluency_score)
+                    if last_judge
+                    else "0"
+                ),
+                improvement_suggestions=(
+                    last_judge.improvement_suggestions if last_judge else "N/A"
+                ),
                 overall_score=str(last_judge.overall_score) if last_judge else "0",
             )
             try:
@@ -161,12 +183,16 @@ def run_multi_agent_loop(
                     response_schema=RefinedSentence,
                     agent_name="Refiner",
                     timeout=800,
-                    token_limit=16384
+                    token_limit=16384,
                 )
                 current_text = refine_output.refined_sentence
                 last_refine = refine_output
                 # Extract reasoning_content from BaseMessage for CoT
-                cot = raw.reasoning_content if hasattr(raw, 'reasoning_content') and raw.reasoning_content else ""
+                cot = (
+                    raw.reasoning_content
+                    if hasattr(raw, "reasoning_content") and raw.reasoning_content
+                    else ""
+                )
                 history.append(
                     ConversationStep(
                         iteration=iteration,
@@ -205,12 +231,12 @@ def run_multi_agent_loop(
                 user_message=critic_msg,
                 response_schema=JudgeEvaluation,
                 agent_name="Critic",
-                timeout=800
+                timeout=800,
             )
             logger.debug(judge_output)
             last_judge = judge_output
             # Extract reasoning_content from BaseMessage for CoT
-            cot = raw.reasoning if hasattr(raw, 'reasoning') and raw.reasoning else ""
+            cot = raw.reasoning if hasattr(raw, "reasoning") and raw.reasoning else ""
             history.append(
                 ConversationStep(
                     iteration=iteration,
@@ -240,7 +266,10 @@ def run_multi_agent_loop(
         if score >= min_score:
             logger.info(
                 "Accepted: entity='%s' lang='%s' score=%d iter=%d",
-                entity, target_language, score, iteration,
+                entity,
+                target_language,
+                score,
+                iteration,
             )
             break
 

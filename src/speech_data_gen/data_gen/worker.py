@@ -2,32 +2,27 @@
 Worker module — processes a single (entity, persona, language) tuple.
 """
 
-
-import json
 import random
-import yaml
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+import yaml
+
 from speech_data_gen.config.config_loader import Config
+from speech_data_gen.data_gen.audio_generator import AudioGenerator
+from speech_data_gen.data_gen.language_pair import LanguagePair
 from speech_data_gen.data_gen.multi_agents import run_multi_agent_loop
 from speech_data_gen.data_gen.persona_hub_loader import Persona
 from speech_data_gen.data_gen.phoneme_generator import generate_phoneme
-from speech_data_gen.data_gen.audio_generator import AudioGenerator, AudioGenerationRequest
 from speech_data_gen.data_gen.text_sample import TextSample
-from speech_data_gen.data_gen.language_pair import LanguagePair
+from speech_data_gen.logger import get_logger
 from speech_data_gen.schema.schemas import (
-    SampleMetadata,
-    IntermediateResults,
     ConversationStep,
+    IntermediateResults,
+    SampleMetadata,
 )
 
-from speech_data_gen.logger import get_logger
 logger = get_logger(__name__, "worker.log")
-
-
-
 
 
 class VoiceCloneContext:
@@ -80,9 +75,13 @@ def _resolve_voice_clone(
     tts_cfg = config.tts_server
 
     if not vc_cfg.get("enabled", False):
-        return VoiceCloneContext(enabled=False, ref_audio_path=None, ref_text=None, task_type=None)
+        return VoiceCloneContext(
+            enabled=False, ref_audio_path=None, ref_text=None, task_type=None
+        )
 
-    voice_clone_samples_dir = dataset_cfg.get("voice_clone_samples", "voice_clone_samples")
+    voice_clone_samples_dir = dataset_cfg.get(
+        "voice_clone_samples", "voice_clone_samples"
+    )
     ref_text_yaml_path = dataset_cfg.get("ref_text_samples", "ref_text.yaml")
 
     # Per-language subdirectory
@@ -95,15 +94,17 @@ def _resolve_voice_clone(
             list(voice_clone_dir.glob("*.wav"))
             + list(voice_clone_dir.glob("*.mp3"))
             + list(voice_clone_dir.glob("*.flac"))
-
         )
 
     if not reference_audio_files:
         logger.warning(
             "No reference audio files found in %s for language '%s'",
-            voice_clone_dir, target_language,
+            voice_clone_dir,
+            target_language,
         )
-        return VoiceCloneContext(enabled=False, ref_audio_path=None, ref_text=None, task_type=None)
+        return VoiceCloneContext(
+            enabled=False, ref_audio_path=None, ref_text=None, task_type=None
+        )
 
     # Load reference text mappings
     voice_clones = _load_ref_text_config(ref_text_yaml_path)
@@ -120,7 +121,8 @@ def _resolve_voice_clone(
 
     if not ref_text:
         logger.warning(
-            "No reference text found for '%s' — voice cloning will proceed without ref_text",
+            "No reference text found for '%s' — voice cloning will proceed "
+            "without ref_text",
             ref_audio_file.name,
         )
 
@@ -141,7 +143,7 @@ def _generate_audio_with_cloning(
     entity_type: str,
     config: Config,
     target_language: str,
-    phoneme= Optional[str],
+    phoneme=Optional[str],
     generate_full_text: bool = True,
     generate_named_entity: bool = True,
 ) -> Dict[str, Optional[str]]:
@@ -165,11 +167,13 @@ def _generate_audio_with_cloning(
             Path(vc.ref_audio_path).name,
             bool(vc.ref_text),
         )
-        instruction= tts_cfg.get("instructions")
+        instruction = tts_cfg.get("instructions")
         if vc.ref_text:
             if phoneme:
-                instruction= instruction.format(entity=text_sample.named_entity,phoneme=phoneme)
-                #logger.debug("instruction:",instruction)
+                instruction = instruction.format(
+                    entity=text_sample.named_entity, phoneme=phoneme
+                )
+                # logger.debug("instruction:",instruction)
             # Full voice cloning with reference audio + transcript
             audio_results = audio_gen.generate_audio_for_text_sample(
                 sample=text_sample,
@@ -178,8 +182,8 @@ def _generate_audio_with_cloning(
                 reference_audio=vc.ref_audio_path,
                 ref_text=vc.ref_text,
                 task_type=vc.task_type,
-                max_new_tokens=tts_cfg.get("max_new_tokens",4096),
-                instructions= instruction,
+                max_new_tokens=tts_cfg.get("max_new_tokens", 4096),
+                instructions=instruction,
                 x_vector_only=tts_cfg.get("x_vector_only", False),
                 generate_full_text=generate_full_text,
                 generate_named_entity=generate_named_entity,
@@ -239,9 +243,7 @@ def process_single_sample(
     sample_counter: int = 1,
     source_file: str = "",
 ) -> Optional[str]:
-    """End-to-end processing of one sample.
-    """
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    """End-to-end processing of one sample."""
     sample_id = _make_sample_id(target_language, entity_type, sample_counter)
 
     min_score = config.pipeline.get("min_acceptable_score", 6)
@@ -259,56 +261,58 @@ def process_single_sample(
     except Exception as exc:
         logger.error(
             "Generation failed for entity='%s' lang='%s': %s",
-            entity, target_language, exc,
+            entity,
+            target_language,
+            exc,
         )
         return None
 
     score = judge_out.overall_score if judge_out else 0
 
     if not text:
-        logger.warning("No text generated for entity='%s' lang='%s'", entity, target_language)
+        logger.warning(
+            "No text generated for entity='%s' lang='%s'", entity, target_language
+        )
         return None
 
     if score < min_score:
         logger.warning(
             "Discarding entity='%s' lang='%s' — score %d < min_acceptable_score %d",
-            entity, target_language, score, min_score,
+            entity,
+            target_language,
+            score,
+            min_score,
         )
         return None
-
- 
-    lang_name = config.languages['language_names'][target_language]
-    source_lang = config.languages.get("source", "en")
-       # ── Phoneme generation ──
+    # Uncomment if generating audio in the pipeline    
+    #lang_name = config.languages["language_names"][target_language]
+    #source_lang = config.languages.get("source", "en")
+    # ── Phoneme generation ──
     phoneme_data = generate_phoneme(entity, language=target_language)
 
-    text_sample = TextSample(
-        text=text,
-        named_entity=entity,
-        language_1=target_language,
-        language_2=source_lang,
-        entity_category=entity_type,
-        sample_id=sample_id,
-    )
-
-    language_pair = LanguagePair(
-        main_lang=target_language,
-        entity_lang=source_lang,
-        main_lang_name=lang_name,
-        entity_lang_name=config.languages['language_names'][source_lang],
-    )
-
-    '''audio_results = _generate_audio_with_cloning(
+    """audio_results = _generate_audio_with_cloning(
         audio_gen=audio_gen,
-        text_sample=text_sample,
-        language_pair=language_pair,
+        text_sample=TextSample(
+            text=text,
+            named_entity=entity,
+            language_1=target_language,
+            language_2=source_lang,
+            entity_category=entity_type,
+            sample_id=sample_id,
+        ),
+        language_pair=LanguagePair(
+            main_lang=target_language,
+            entity_lang=source_lang,
+            main_lang_name=lang_name,
+            entity_lang_name=config.languages["language_names"][source_lang],
+        ),
         entity_type=entity_type,
         config=config,
         target_language=target_language,
-    )'''
+    )"""
 
-    full_audio_path = None #audio_results.get("full_text_audio", "")
-    entity_audio_path = None #audio_results.get("named_entity_audio", "")
+    full_audio_path = None  # audio_results.get("full_text_audio", "")
+    entity_audio_path = None  # audio_results.get("named_entity_audio", "")
 
     # ── Build structured metadata ──
     if not source_file:
@@ -319,13 +323,15 @@ def process_single_sample(
         try:
             conv_steps.append(ConversationStep(**step_dict))
         except Exception:
-            conv_steps.append(ConversationStep(
-                iteration=step_dict.get("iteration", 0),
-                step=step_dict.get("step", "unknown"),
-                prompt=step_dict.get("prompt", ""),
-                raw_response=step_dict.get("raw_response", ""),
-                parsed_response=step_dict.get("parsed_response"),
-            ))
+            conv_steps.append(
+                ConversationStep(
+                    iteration=step_dict.get("iteration", 0),
+                    step=step_dict.get("step", "unknown"),
+                    prompt=step_dict.get("prompt", ""),
+                    raw_response=step_dict.get("raw_response", ""),
+                    parsed_response=step_dict.get("parsed_response"),
+                )
+            )
 
     sample = SampleMetadata(
         sample_id=sample_id,
@@ -355,7 +361,9 @@ def process_single_sample(
 
 
 def _save_intermediate(config: Config, sample_id: str, sample: SampleMetadata):
-    inter_dir = Path(config.paths.get("intermediate_dir", "data/generated/intermediate"))
+    inter_dir = Path(
+        config.paths.get("intermediate_dir", "data/generated/intermediate")
+    )
     inter_dir.mkdir(parents=True, exist_ok=True)
     path = inter_dir / f"{sample_id}.json"
     with open(path, "w", encoding="utf-8") as fh:

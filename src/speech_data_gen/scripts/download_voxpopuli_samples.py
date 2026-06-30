@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 LANGUAGES = ("de", "es", "it", "fr")
 TARGET_PER_GENDER = 50
-CANDIDATE_BUFFER = 50   # extra candidates collected to absorb duration-check failures
+CANDIDATE_BUFFER = 50  # extra candidates collected to absorb duration-check failures
 GENDERS = ("male", "female")
 MIN_DURATION_SEC = 6.0
 MAX_DURATION_SEC = 29.0
@@ -46,12 +46,19 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 VOICE_SAMPLES_DIR = PROJECT_ROOT / "voice_clone_samples"
 REF_TEXT_PATH = PROJECT_ROOT / "ref_text.yaml"
 
-METADATA_COLS = ("audio_id", "speaker_id", "gender", "normalized_text", "is_gold_transcript")
+METADATA_COLS = (
+    "audio_id",
+    "speaker_id",
+    "gender",
+    "normalized_text",
+    "is_gold_transcript",
+)
 
 
 # ---------------------------------------------------------------------------
 # Audio utilities
 # ---------------------------------------------------------------------------
+
 
 def _decode_and_save(audio_field: dict, dest: Path) -> bool:
     """Decode audio and save as WAV in one pass. Returns True on success."""
@@ -85,8 +92,6 @@ def _decode_and_save(audio_field: dict, dest: Path) -> bool:
         return False
 
 
-
-
 def _collect_speaker_metadata(lang: str, target: int) -> dict[str, dict]:
     """
     Single-pass metadata collection with gold-transcript priority.
@@ -96,13 +101,13 @@ def _collect_speaker_metadata(lang: str, target: int) -> dict[str, dict]:
     gold_speakers: dict[str, dict[str, dict]] = {"male": {}, "female": {}}
     fallback_speakers: dict[str, dict[str, dict]] = {"male": {}, "female": {}}
 
-    ds = (
-        load_dataset(
-            "facebook/voxpopuli", lang, split="train",
-            streaming=True, trust_remote_code=True,
-        )
-        .select_columns(list(METADATA_COLS))
-    )
+    ds = load_dataset(
+        "facebook/voxpopuli",
+        lang,
+        split="train",
+        streaming=True,
+        trust_remote_code=True,
+    ).select_columns(list(METADATA_COLS))
 
     total_full = {g: False for g in GENDERS}
 
@@ -163,10 +168,11 @@ def _collect_speaker_metadata(lang: str, target: int) -> dict[str, dict]:
             count += 1
 
         if count < target:
-            logger.warning("[%s] %s: only found %d/%d speakers", lang, gender, count, target)
+            logger.warning(
+                "[%s] %s: only found %d/%d speakers", lang, gender, count, target
+            )
 
     return result
-
 
 
 def _download_audio(lang: str, target_ids: set[str]) -> dict[str, dict]:
@@ -174,13 +180,13 @@ def _download_audio(lang: str, target_ids: set[str]) -> dict[str, dict]:
     if not target_ids:
         return {}
 
-    ds = (
-        load_dataset(
-            "facebook/voxpopuli", lang, split="train",
-            streaming=True, trust_remote_code=True,
-        )
-        .cast_column("audio", Audio(decode=False))
-    )
+    ds = load_dataset(
+        "facebook/voxpopuli",
+        lang,
+        split="train",
+        streaming=True,
+        trust_remote_code=True,
+    ).cast_column("audio", Audio(decode=False))
 
     found: dict[str, dict] = {}
     remaining = len(target_ids)
@@ -205,6 +211,7 @@ def _download_audio(lang: str, target_ids: set[str]) -> dict[str, dict]:
 # Per-language orchestration
 # ---------------------------------------------------------------------------
 
+
 def process_language(lang: str, target: int) -> list[dict]:
     """Returns list of {id, text} dicts for ref_text.yaml."""
     lang_dir = VOICE_SAMPLES_DIR / lang
@@ -228,9 +235,10 @@ def process_language(lang: str, target: int) -> list[dict]:
 
     # Pass 2: download audio for every candidate; we'll discard short ones later.
     all_aids = {aid for candidates in by_gender.values() for aid, _ in candidates}
-    logger.info("=== %s: Pass 2 — download %d audio candidates ===", lang.upper(), len(all_aids))
+    logger.info(
+        "=== %s: Pass 2 — download %d audio candidates ===", lang.upper(), len(all_aids)
+    )
     audio_fields = _download_audio(lang, all_aids)
-
 
     entries: list[dict] = []
     saved = {"male": 0, "female": 0}
@@ -257,7 +265,13 @@ def process_language(lang: str, target: int) -> list[dict]:
 
     for gender in GENDERS:
         if saved[gender] < target:
-            logger.warning("[%s] %s: only saved %d/%d (increase CANDIDATE_BUFFER?)", lang, gender, saved[gender], target)
+            logger.warning(
+                "[%s] %s: only saved %d/%d (increase CANDIDATE_BUFFER?)",
+                lang,
+                gender,
+                saved[gender],
+                target,
+            )
 
     logger.info("[%s] Saved %d male + %d female", lang, saved["male"], saved["female"])
     return entries
@@ -266,6 +280,7 @@ def process_language(lang: str, target: int) -> list[dict]:
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+
 
 def main(target: int = TARGET_PER_GENDER, workers: int = 1) -> None:
     all_entries: list[dict] = []
@@ -307,19 +322,35 @@ def main(target: int = TARGET_PER_GENDER, workers: int = 1) -> None:
         # Write to temp file then rename for atomicity
         tmp_path = REF_TEXT_PATH.with_suffix(".yaml.tmp")
         with open(tmp_path, "w", encoding="utf-8") as fh:
-            yaml.dump(ref_data, fh, allow_unicode=True, sort_keys=False,
-                      default_flow_style=False, width=10**9)
+            yaml.dump(
+                ref_data,
+                fh,
+                allow_unicode=True,
+                sort_keys=False,
+                default_flow_style=False,
+                width=10**9,
+            )
         tmp_path.replace(REF_TEXT_PATH)
 
     logger.info("Appended %d new entries to %s", len(new_entries), REF_TEXT_PATH.name)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Download VoxPopuli voice-cloning samples.")
-    parser.add_argument("--target", type=int, default=TARGET_PER_GENDER,
-                        help=f"Samples per gender per language (default: {TARGET_PER_GENDER})")
-    parser.add_argument("--workers", type=int, default=1,
-                        help="Parallel languages to process (default: 1)")
+    parser = argparse.ArgumentParser(
+        description="Download VoxPopuli voice-cloning samples."
+    )
+    parser.add_argument(
+        "--target",
+        type=int,
+        default=TARGET_PER_GENDER,
+        help=f"Samples per gender per language (default: {TARGET_PER_GENDER})",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Parallel languages to process (default: 1)",
+    )
     args = parser.parse_args()
 
     try:

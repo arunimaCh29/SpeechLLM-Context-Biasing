@@ -6,14 +6,19 @@ a sample is "refined" if its history contains at least one turn whose
 `step` is a refinement step (i.e. iteration > 1 / step == "refinement").
 Reports counts and percentages per dataset, plus an iteration histogram.
 """
-import json
+
 import glob
+import json
 import os
 import sys
 
 DATASETS = {
-   # "data_persona": "/home/vscode/speech-model-evaluation/data_persona/generated/intermediate",
-    "speech-data-gen": "/home/vscode/speech-data-gen/data/generated_minimax/intermediate",
+    # "data_persona": (
+    #     "/home/vscode/speech-model-evaluation/data_persona/generated/intermediate"
+    # ),
+    "speech-data-gen": (
+        "/home/vscode/speech-data-gen/data/generated_minimax/intermediate"
+    ),
 }
 
 
@@ -30,7 +35,7 @@ def sample_iterations(history):
         step = turn.get("step") or ""
         if step.startswith("refinement") or (isinstance(it, int) and it > 1):
             did_refine = True
-            #print(history)
+            # print(history)
     return max_iter, did_refine
 
 
@@ -47,7 +52,9 @@ def analyze(directory):
             with open(path) as fh:
                 data = json.load(fh)
         except (json.JSONDecodeError, OSError) as exc:
-            print(f"  ! could not read {os.path.basename(path)}: {exc}", file=sys.stderr)
+            print(
+                f"  ! could not read {os.path.basename(path)}: {exc}", file=sys.stderr
+            )
             missing += 1
             continue
 
@@ -84,7 +91,7 @@ def main():
         print(f"    samples with refinement    : {refined}")
         print(f"    refinement percentage      : {pct:.2f}%  ({refined}/{counted})")
         print(f"    max iterations seen        : {max_iter}")
-        print(f"    iterations distribution    :")
+        print("    iterations distribution    :")
         for it in sorted(hist):
             n = hist[it]
             share = n / counted * 100 if counted else 0.0

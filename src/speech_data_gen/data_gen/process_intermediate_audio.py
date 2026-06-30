@@ -1,10 +1,9 @@
-
-import json
 import argparse
+import json
 import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Dict, List, Optional
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from speech_data_gen.config.config_loader import load_config
 from speech_data_gen.data_gen.audio_generator import AudioGenerator
@@ -41,7 +40,9 @@ def _build_audio_generators(config) -> List[AudioGenerator]:
 
     generators = []
     for url in base_urls:
-        gen = AudioGenerator(config=config.raw, output_dir=config.paths.get("audio_dir"))
+        gen = AudioGenerator(
+            config=config.raw, output_dir=config.paths.get("audio_dir")
+        )
         gen.api_base = url
         generators.append(gen)
 
@@ -70,7 +71,11 @@ def _process_one(json_file: Path, audio_gen: AudioGenerator, config) -> str:
     if has_full_text and has_entity:
         return "skipped"
 
-    logger.info("%s: Generating audio for text: %s...", json_file.name, entry.get("text", "")[:50])
+    logger.info(
+        "%s: Generating audio for text: %s...",
+        json_file.name,
+        entry.get("text", "")[:50],
+    )
 
     try:
         text_sample = TextSample(
@@ -84,8 +89,12 @@ def _process_one(json_file: Path, audio_gen: AudioGenerator, config) -> str:
         language_pair = LanguagePair(
             main_lang=entry.get("language_1", "en"),
             entity_lang=entry.get("language_2", "en"),
-            main_lang_name=config.languages['language_names'][entry.get("language_1", "en")],
-            entity_lang_name=config.languages['language_names'][entry.get("language_2", "en")],
+            main_lang_name=config.languages["language_names"][
+                entry.get("language_1", "en")
+            ],
+            entity_lang_name=config.languages["language_names"][
+                entry.get("language_2", "en")
+            ],
         )
         phoneme = entry.get("phoneme", {}).get("ipa", "")
         entity_type = entry.get("entity_category", "")
@@ -190,7 +199,6 @@ def process_intermediate_json(
 
     logger.info("Dispatching %d files across %d workers", len(json_files), workers)
 
-
     with ThreadPoolExecutor(max_workers=workers) as executor:
         futures = {
             executor.submit(
@@ -204,17 +212,20 @@ def process_intermediate_json(
 
     logger.info("=" * 50)
     logger.info("Processing complete:")
-    logger.info("  Total files: %d", stats['total'])
-    logger.info("  Updated:     %d", stats['updated'])
-    logger.info("  Skipped:     %d", stats['skipped'])
-    logger.info("  Errors:      %d", stats['errors'])
+    logger.info("  Total files: %d", stats["total"])
+    logger.info("  Updated:     %d", stats["updated"])
+    logger.info("  Skipped:     %d", stats["skipped"])
+    logger.info("  Errors:      %d", stats["errors"])
 
     return stats
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Process intermediate JSON files and generate missing audio using voice cloning"
+        description=(
+            "Process intermediate JSON files and generate missing audio "
+            "using voice cloning"
+        )
     )
     parser.add_argument(
         "--intermediate-dir",

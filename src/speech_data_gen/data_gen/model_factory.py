@@ -19,8 +19,8 @@ from camel.models import ModelFactory
 from camel.types import ModelPlatformType
 
 from speech_data_gen.config.config_loader import Config
-
 from speech_data_gen.logger import get_logger
+
 logger = get_logger(__name__, "model_factory.log")
 
 
@@ -50,9 +50,7 @@ def _create_vllm_model(
         api_key=api_key,
         url=api_base,
     )
-    logger.info(
-        "Created CAMEL OpenAI-compatible model: %s @ %s", model_name, api_base
-    )
+    logger.info("Created CAMEL OpenAI-compatible model: %s @ %s", model_name, api_base)
     return model
 
 
@@ -74,8 +72,7 @@ def create_judge_model(config: Config) -> Any:
     judge_cfg = config.models["judge"]
     api_key = config.secrets["judge_api_key"]
     api_base = config.secrets["judge_api_base"]
-    
-    
+
     model = _create_vllm_model(
         model_name=judge_cfg["name"],
         api_key=api_key,
@@ -84,7 +81,7 @@ def create_judge_model(config: Config) -> Any:
         max_tokens=judge_cfg.get("max_tokens", 4084),
         top_p=judge_cfg.get("top_p", 0.95),
     )
-    
+
     return model
 
 

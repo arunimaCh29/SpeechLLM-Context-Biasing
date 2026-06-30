@@ -3,7 +3,6 @@ Shared utility functions.
 """
 
 import json
-import logging
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List
@@ -11,8 +10,8 @@ from typing import Any, Dict, List
 from pydantic import BaseModel
 
 from speech_data_gen.logger import get_logger
-logger = get_logger(__name__, "utils.log")
 
+logger = get_logger(__name__, "utils.log")
 
 
 def write_jsonl(data: List[Dict[str, Any]], path: str) -> None:
@@ -72,7 +71,9 @@ def combine_intermediate_by_language(
     if run_id is None:
         run_id = generate_run_id()
 
-    inter_dir = Path(config.paths.get("intermediate_dir", "data/generated/intermediate"))
+    inter_dir = Path(
+        config.paths.get("intermediate_dir", "data/generated/intermediate")
+    )
     output_dir = Path(config.paths["output_dir"])
     output_dir.mkdir(parents=True, exist_ok=True)
     combined_path = config.paths["output_dataset"]
@@ -118,6 +119,9 @@ def combine_intermediate_by_language(
 
     logger.info(
         "Combined %d records into %s across %d languages (%d missing files).",
-        total, combined_path, len(counts), missing,
+        total,
+        combined_path,
+        len(counts),
+        missing,
     )
     return dict(counts)

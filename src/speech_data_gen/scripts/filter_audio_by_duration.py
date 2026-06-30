@@ -53,7 +53,9 @@ DEFAULT_FOLDER = "data/generated_minimax_6_7"
 DEFAULT_REPORT = "removed_invalid_duration.jsonl"
 
 
-def _duration(path: Optional[str], audio_root: Path) -> Tuple[Optional[float], Optional[str]]:
+def _duration(
+    path: Optional[str], audio_root: Path
+) -> Tuple[Optional[float], Optional[str]]:
     """Return (duration_seconds, error). Exactly one of the two is non-None."""
     if not path:
         return None, "empty path"
@@ -85,13 +87,19 @@ def _check_sample(
     if full_err is not None:
         return f"full audio: {full_err}"
     if not (full_dur > 0.0 and full_min <= full_dur <= full_max):
-        return f"full audio duration {full_dur:.2f}s out of range [{full_min:g}, {full_max:g}]"
+        return (
+            f"full audio duration {full_dur:.2f}s out of range "
+            f"[{full_min:g}, {full_max:g}]"
+        )
 
     ne_dur, ne_err = _duration(rec.get(NE_FIELD), audio_root)
     if ne_err is not None:
         return f"named-entity audio: {ne_err}"
     if not (ne_dur > 0.0 and ne_min <= ne_dur <= ne_max):
-        return f"named-entity audio duration {ne_dur:.2f}s out of range [{ne_min:g}, {ne_max:g}]"
+        return (
+            f"named-entity audio duration {ne_dur:.2f}s out of range "
+            f"[{ne_min:g}, {ne_max:g}]"
+        )
 
     return None
 
@@ -109,7 +117,11 @@ def process_file(
     the file without the failing entries when ``apply`` is set."""
     kept_lines: List[str] = []
     removed: List[Dict] = []
-    rel_src = str(path.relative_to(REPO_ROOT)) if path.is_relative_to(REPO_ROOT) else str(path)
+    rel_src = (
+        str(path.relative_to(REPO_ROOT))
+        if path.is_relative_to(REPO_ROOT)
+        else str(path)
+    )
 
     with open(path, encoding="utf-8") as f:
         for lineno, line in enumerate(f, 1):
@@ -142,32 +154,70 @@ def process_file(
             for ln in kept_lines:
                 f.write(ln + "\n")
         os.replace(tmp, path)  # atomic
-        logger.info(f"{path.name}: removed {len(removed)}, kept {len(kept_lines)} (rewritten)")
+        logger.info(
+            f"{path.name}: removed {len(removed)}, kept {len(kept_lines)} (rewritten)"
+        )
     else:
-        logger.info(f"{path.name}: {len(removed)} flagged, {len(kept_lines)} valid"
-                     + ("" if removed else " (clean)"))
+        logger.info(
+            f"{path.name}: {len(removed)} flagged, {len(kept_lines)} valid"
+            + ("" if removed else " (clean)")
+        )
 
     return removed, len(kept_lines)
 
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Remove out-of-duration dataset entries")
-    p.add_argument("--folder", default=DEFAULT_FOLDER,
-                   help=f"Folder of jsonl files to scan (default: {DEFAULT_FOLDER})")
-    p.add_argument("--report", default=None,
-                   help=f"Output report jsonl (default: <folder>/{DEFAULT_REPORT})")
-    p.add_argument("--audio-root", default=str(REPO_ROOT),
-                   help="Base dir for resolving relative audio paths (default: repo root)")
-    p.add_argument("--full-min", type=float, default=3.37,
-                   help="Min full-text audio duration in seconds, inclusive; clamped to >=0 (default: 0)")
-    p.add_argument("--full-max", type=float, default=47.39,
-                   help="Max full-text audio duration in seconds, inclusive (default: 47.39)")
-    p.add_argument("--ne-min", type=float, default=0.0,
-                   help="Min named-entity audio duration in seconds, inclusive; clamped to >=0 (default: 0)")
-    p.add_argument("--ne-max", type=float, default=6.95,
-                   help="Max named-entity audio duration in seconds, inclusive (default: 6.95)")
-    p.add_argument("--apply", action="store_true",
-                   help="Actually remove flagged entries from the source files (default: dry run)")
+    p.add_argument(
+        "--folder",
+        default=DEFAULT_FOLDER,
+        help=f"Folder of jsonl files to scan (default: {DEFAULT_FOLDER})",
+    )
+    p.add_argument(
+        "--report",
+        default=None,
+        help=f"Output report jsonl (default: <folder>/{DEFAULT_REPORT})",
+    )
+    p.add_argument(
+        "--audio-root",
+        default=str(REPO_ROOT),
+        help="Base dir for resolving relative audio paths (default: repo root)",
+    )
+    p.add_argument(
+        "--full-min",
+        type=float,
+        default=3.37,
+        help=(
+            "Min full-text audio duration in seconds, inclusive; "
+            "clamped to >=0 (default: 0)"
+        ),
+    )
+    p.add_argument(
+        "--full-max",
+        type=float,
+        default=47.39,
+        help="Max full-text audio duration in seconds, inclusive (default: 47.39)",
+    )
+    p.add_argument(
+        "--ne-min",
+        type=float,
+        default=0.0,
+        help=(
+            "Min named-entity audio duration in seconds, inclusive; "
+            "clamped to >=0 (default: 0)"
+        ),
+    )
+    p.add_argument(
+        "--ne-max",
+        type=float,
+        default=6.95,
+        help="Max named-entity audio duration in seconds, inclusive (default: 6.95)",
+    )
+    p.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually remove flagged entries from the source files (default: dry run)",
+    )
     return p.parse_args()
 
 
@@ -189,21 +239,25 @@ def main() -> int:
     ne_min = max(0.0, args.ne_min)
 
     files = sorted(
-        Path(p) for p in glob.glob(str(folder / "*.jsonl"))
+        Path(p)
+        for p in glob.glob(str(folder / "*.jsonl"))
         if Path(p).resolve() != report_abs.resolve()  # never scan our own report
     )
     if not files:
         raise SystemExit(f"No .jsonl files in {folder}")
 
     logger.info(
-        f"Scanning {len(files)} file(s) in {folder} | full [{full_min:g},{args.full_max:g}]s, "
+        f"Scanning {len(files)} file(s) in {folder} | "
+        f"full [{full_min:g},{args.full_max:g}]s, "
         f"ne [{ne_min:g},{args.ne_max:g}]s | {'APPLY' if args.apply else 'DRY RUN'}"
     )
 
     all_removed: List[Dict] = []
     total_kept = 0
     for fp in files:
-        removed, kept = process_file(fp, audio_root, full_min, args.full_max, ne_min, args.ne_max, args.apply)
+        removed, kept = process_file(
+            fp, audio_root, full_min, args.full_max, ne_min, args.ne_max, args.apply
+        )
         all_removed.extend(removed)
         total_kept += kept
 
@@ -220,8 +274,10 @@ def main() -> int:
         f"|  across {len(files)} file(s).  Report: {report_abs}"
     )
     if not args.apply and total:
-        logger.info(f"DRY RUN — source files untouched. {total} entries would be removed. "
-                    "Re-run with --apply to remove them.")
+        logger.info(
+            f"DRY RUN — source files untouched. {total} entries would be removed. "
+            "Re-run with --apply to remove them."
+        )
     return 0
 
 

@@ -9,7 +9,6 @@ from typing import Any, List, Optional
 
 from pydantic import BaseModel, Field
 
-
 # ============================================================
 # Entity Retrieval Schemas (for SpeechLLM Biasing)
 # ============================================================
@@ -22,6 +21,7 @@ class RetrievalMethod(str, Enum):
     PHONEME = "phoneme"  # Approach D: Hybrid Phoneme Sequence Matching
     COMBINED = "combined"  # Combined Approach A + D
 
+
 class TextSample(BaseModel):
     """Structured text sample using Camel AI"""
 
@@ -30,6 +30,7 @@ class TextSample(BaseModel):
     text: str = Field(..., description="Generated text")
     named_entity: str = Field(..., description="Named entity")
     entity_category: str = Field(..., description="Entity category")
+
 
 class RetrievedEntity(BaseModel):
     """A single retrieved entity with similarity score for SpeechLLM biasing."""
@@ -162,11 +163,16 @@ class EntityAnalysis(BaseModel):
     )
     entity_preserved_exactly: bool = Field(
         ...,
-        description="Whether the entity is used exactly as given (not translated or modified)",
+        description=(
+            "Whether the entity is used exactly as given "
+            "(not translated or modified)"
+        ),
     )
     entity_context_appropriate: bool = Field(
         ...,
-        description="Whether the surrounding context is appropriate for the entity type",
+        description=(
+            "Whether the surrounding context is appropriate for the entity type"
+        ),
     )
 
 
@@ -254,11 +260,16 @@ class PersonaSelection(BaseModel):
 
     selected_persona_name: str = Field(
         ...,
-        description="Name of the selected persona that is most appropriate for this entity type",
+        description=(
+            "Name of the selected persona that is most appropriate "
+            "for this entity type"
+        ),
     )
     selection_reasoning: str = Field(
         ...,
-        description="Explanation of why this persona is appropriate for the entity type",
+        description=(
+            "Explanation of why this persona is appropriate for the entity type"
+        ),
     )
 
 
@@ -375,4 +386,3 @@ class AudioTranscription(BaseModel):
 
     text: str = Field(description="The transcribed text")
     language: str = Field(description="Detected language code (e.g., 'en', 'de')")
-

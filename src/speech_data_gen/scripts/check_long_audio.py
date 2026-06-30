@@ -25,10 +25,16 @@ import soundfile as sf
 def main() -> int:
     p = argparse.ArgumentParser(description="Find audio files longer than a threshold")
     p.add_argument("folder", help="Folder to scan (recursively)")
-    p.add_argument("threshold", nargs="?", type=float, default=100.0,
-                   help="Duration threshold in seconds (default: 100)")
-    p.add_argument("--ext", default="wav",
-                   help="Comma-separated extensions to scan (default: wav)")
+    p.add_argument(
+        "threshold",
+        nargs="?",
+        type=float,
+        default=100.0,
+        help="Duration threshold in seconds (default: 100)",
+    )
+    p.add_argument(
+        "--ext", default="wav", help="Comma-separated extensions to scan (default: wav)"
+    )
     args = p.parse_args()
 
     exts = [e.strip().lstrip(".").lower() for e in args.ext.split(",") if e.strip()]
@@ -48,8 +54,10 @@ def main() -> int:
             print(f"  ! could not read {f}: {ex}", file=sys.stderr)
 
     over.sort(reverse=True)
-    print(f"scanned {scanned} file(s) in {args.folder} (ext={','.join(exts)})"
-          + (f", {errors} unreadable" if errors else ""))
+    print(
+        f"scanned {scanned} file(s) in {args.folder} (ext={','.join(exts)})"
+        + (f", {errors} unreadable" if errors else "")
+    )
     print(f"{len(over)} file(s) > {args.threshold:g}s")
     for dur, f in over:
         print(f"{dur:8.1f}s  {f}")

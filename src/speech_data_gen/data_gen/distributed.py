@@ -3,23 +3,20 @@ Distributed execution layer using Ray.
 WorkerActor keeps vLLM-backed CAMEL models loaded across tasks.
 """
 
-
-import csv
+import random
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
-from tqdm import tqdm
 import ray
+from tqdm import tqdm
 
 from speech_data_gen.config.config_loader import Config
-from speech_data_gen.data_gen.persona_hub_loader import Persona
-from speech_data_gen.data_gen.model_factory import create_models
-from speech_data_gen.data_gen.worker import process_single_sample
 from speech_data_gen.data_gen.audio_generator import AudioGenerator
+from speech_data_gen.data_gen.model_factory import create_models
+from speech_data_gen.data_gen.persona_hub_loader import Persona
+from speech_data_gen.data_gen.worker import process_single_sample
 from speech_data_gen.logger import get_logger
-
-import random
 
 logger = get_logger(__name__, "distributed.log")
 
@@ -41,7 +38,6 @@ def _create_worker_actor_class():
     class WorkerActor:
         def __init__(self, config_dict: dict):
 
-
             self.config = Config(config_dict)
             self.generator_model, self.judge_model = create_models(self.config)
             self.audio_gen = AudioGenerator(
@@ -59,7 +55,6 @@ def _create_worker_actor_class():
             sample_counter: int,
             source_file: str,
         ) -> Optional[str]:
-
 
             persona = Persona.from_dict(persona_dict)
             return process_single_sample(
@@ -84,15 +79,14 @@ def run_distributed_pipeline(
     config: Config,
 ) -> List[str]:
 
-
     ray_cfg = config.ray_cfg
     num_workers = ray_cfg.get("num_workers", 4)
     max_concurrent = ray_cfg.get("max_concurrent_tasks", 20)
-    target_languages = config.languages['targets']
+    target_languages = config.languages["targets"]
 
     # Get entity_type to seed_role mapping from config
     entity_type_mapping = config.personas_cfg.get("entity_type_mapping", {})
-    
+
     # Group personas by their seed_role for quick lookup
     personas_by_seed_role: Dict[str, List[Persona]] = {}
     for p in personas:
@@ -100,22 +94,29 @@ def run_distributed_pipeline(
         if seed_role not in personas_by_seed_role:
             personas_by_seed_role[seed_role] = []
         personas_by_seed_role[seed_role].append(p)
-    
+
     logger.info("Personas grouped by seed_role: %s", list(personas_by_seed_role.keys()))
 
     WorkerActor = _create_worker_actor_class()
     actors = [WorkerActor.remote(config.raw) for _ in range(num_workers)]
     logger.info("Created %d WorkerActors", num_workers)
 
-
-    ledger_path = config.paths.get("generated_registry", "data/generated/generated_entities.csv")
+    ledger_path = config.paths.get(
+        "generated_registry", "data/generated/generated_entities.csv"
+    )
     if Path(ledger_path).exists():
         df = pd.read_csv(ledger_path, dtype=str, keep_default_na=False)
         pair_set = set(zip(df["named_entity"], df["language_1"]))
-        logger.info("Loaded %d already-generated (entity, lang) pairs from %s", len(pair_set), ledger_path)
+        logger.info(
+            "Loaded %d already-generated (entity, lang) pairs from %s",
+            len(pair_set),
+            ledger_path,
+        )
     else:
         pair_set = set()
-        logger.info("No generation ledger at %s — generating all entities.", ledger_path)
+        logger.info(
+            "No generation ledger at %s — generating all entities.", ledger_path
+        )
 
     tasks_spec = []
     counter = 0
@@ -131,7 +132,10 @@ def run_distributed_pipeline(
 
         logger.debug(
             "Entity '%s' (type: %s) -> persona '%s' (seed_role: %s)",
-            entity, entity_type, persona.name, seed_role
+            entity,
+            entity_type,
+            persona.name,
+            seed_role,
         )
 
         for lang in target_languages:
@@ -142,10 +146,16 @@ def run_distributed_pipeline(
             counter += 1
             # Use a single file per language
             source_file = f"{lang}_en_dataset.jsonl"
-            tasks_spec.append((
-                    item["entity"], item["entity_type"],
-                    persona.to_dict(), lang, counter, source_file,
-                ))
+            tasks_spec.append(
+                (
+                    item["entity"],
+                    item["entity_type"],
+                    persona.to_dict(),
+                    lang,
+                    counter,
+                    source_file,
+                )
+            )
 
     logger.info("Skipped %d (entity, lang) pairs already in ledger", skipped)
 
@@ -192,7 +202,7 @@ def run_sequential_pipeline(
         config=config.raw,
         output_dir=config.paths.get("audio_dir"),
     )
-    target_languages =config.languages['targets']
+    target_languages = config.languages["targets"]
 
     sample_ids: List[str] = []
     counter = 0

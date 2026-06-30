@@ -3,7 +3,6 @@ Audio Generator for Multilingual Content with Named Entities using Qwen3-TTS
 """
 
 import argparse
-import json
 import logging
 import os
 import re
@@ -16,8 +15,8 @@ import yaml
 from pydantic import BaseModel, Field
 
 from speech_data_gen.data_gen.language_pair import LanguagePair
-from speech_data_gen.logger import get_logger
 from speech_data_gen.data_gen.text_sample import TextSample
+from speech_data_gen.logger import get_logger
 
 # Initialize logger
 logger = get_logger(__name__, "audio_generator.log")
@@ -53,9 +52,7 @@ class AudioGenerationRequest(BaseModel):
 class AudioGenerator:
     """Generator for audio from text using Qwen3-TTS"""
 
-    def __init__(
-        self, config: dict, output_dir: Optional[str] = None
-    ):
+    def __init__(self, config: dict, output_dir: Optional[str] = None):
         self.config = config
         self.language_pairs = self._get_language_pairs()
         # self.entity_categories = self._get_entity_categories()
@@ -139,7 +136,8 @@ class AudioGenerator:
             request: AudioGenerationRequest containing text and language
 
         Returns:
-            Generated filename in format: {timestamp}_{language}_{starting_text}.{audio_format}
+            Generated filename in format:
+            {timestamp}_{language}_{starting_text}.{audio_format}
         """
         try:
             # Timestamp (to microseconds) plus a short uuid so concurrent
@@ -160,7 +158,8 @@ class AudioGenerator:
         except Exception as e:
             logger.warning(f"Error generating filename, using fallback: {e}")
             # Simple fallback
-            return f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{request.language.lower()}_audio.{self.audio_format}"
+            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+            return f"{ts}_{request.language.lower()}_audio.{self.audio_format}"
 
     def _ensure_output_path(self, filename: str) -> Path:
         """
@@ -204,17 +203,16 @@ class AudioGenerator:
         try:
             # Generate output filename if not provided
             if not request.output_filename:
-                request.output_filename = self._generate_output_filename(
-                    request
-                )
+                request.output_filename = self._generate_output_filename(request)
 
             # Ensure output directory exists and create full path
             output_path = self._ensure_output_path(request.output_filename)
-            #logger.debug(request)
+            # logger.debug(request)
             # Call TTS generation with proper function parameters
             self._call_tts_generation(
                 text=request.text,
-                voice="Vivian", # does  not use it but for some reason api throws bad request if not set
+                # inbuilt voice unused but throws a bad request if not set
+                voice="Vivian",
                 language=self.language_names[request.language],
                 response_format=self.audio_format,
                 output_path=str(output_path),
@@ -250,7 +248,8 @@ class AudioGenerator:
         x_vector_only: bool = False,
     ) -> None:
         """
-        Call TTS generation with proper function parameters instead of argparse.Namespace
+        Call TTS generation with proper function parameters instead of
+        argparse.Namespace
 
         Args:
             text: Text to synthesize
@@ -273,7 +272,7 @@ class AudioGenerator:
         payload = {
             "model": self.model,
             "input": text,
-            #"voice": voice,
+            # "voice": voice,
             "response_format": response_format,
         }
         logger.debug(f"Task type:{task_type}")
@@ -294,9 +293,7 @@ class AudioGenerator:
             else:
                 # Encode local audio file to base64
                 if not os.path.exists(reference_audio):
-                    logger.warning(
-                        f"Reference audio file not found: {reference_audio}"
-                    )
+                    logger.warning(f"Reference audio file not found: {reference_audio}")
                 else:
                     # Detect MIME type from extension
                     ref_audio_lower = reference_audio.lower()
@@ -314,9 +311,7 @@ class AudioGenerator:
                     with open(reference_audio, "rb") as f:
                         audio_bytes = f.read()
                     audio_b64 = base64.b64encode(audio_bytes).decode("utf-8")
-                    payload["ref_audio"] = (
-                        f"data:{mime_type};base64,{audio_b64}"
-                    )
+                    payload["ref_audio"] = f"data:{mime_type};base64,{audio_b64}"
 
         if ref_text:
             payload["ref_text"] = ref_text
@@ -403,7 +398,9 @@ class AudioGenerator:
                     x_vector_only=x_vector_only,
                     task_type=task_type,
                     max_new_tokens=max_new_tokens,
-                    # output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_full_text.{self.audio_format}"
+                    # output_filename=f"{language_pair.main_lang}_"
+                    # f"{language_pair.entity_lang}_{category}_full_text."
+                    # f"{self.audio_format}"
                 )
 
                 results["full_text_audio"] = self.generate_audio(full_text_request)
@@ -420,20 +417,22 @@ class AudioGenerator:
                     x_vector_only=x_vector_only,
                     task_type=task_type,
                     max_new_tokens=max_new_tokens,
-                    # output_filename=f"{language_pair.main_lang}_{language_pair.entity_lang}_{category}_{sample.named_entity}.{self.audio_format}"
+                    # output_filename=f"{language_pair.main_lang}_"
+                    # f"{language_pair.entity_lang}_{category}_"
+                    # f"{sample.named_entity}.{self.audio_format}"
                 )
 
                 results["named_entity_audio"] = self.generate_audio(entity_request)
 
             logger.info(
-                f"Generated audio for sample in {language_pair.main_lang}-{language_pair.entity_lang} with {category}"
+                f"Generated audio for sample in {language_pair.main_lang}-"
+                f"{language_pair.entity_lang} with {category}"
             )
 
         except Exception as e:
             logger.error(f"Error generating audio for text sample: {e}")
 
         return results
-
 
 
 def main():
@@ -453,13 +452,17 @@ Examples:
     python audio_generator.py --ref-audio /path/to/reference.wav
 
     # Generate audio with advanced voice cloning options
-    python audio_generator.py --ref-audio /path/to/reference.wav --ref-text "Reference transcript" --task-type Base --x-vector-only
+    python audio_generator.py --ref-audio /path/to/reference.wav \
+        --ref-text "Reference transcript" --task-type Base --x-vector-only
 
     # Generate audio for specific JSON file with voice cloning
-    python audio_generator.py --json-file /path/to/samples.json --ref-audio /path/to/reference.wav --task-type CustomVoice
+    python audio_generator.py --json-file /path/to/samples.json \
+        --ref-audio /path/to/reference.wav --task-type CustomVoice
 
     # Generate audio for single text with voice cloning
-    python audio_generator.py --text "Hello world" --language en --output hello.wav --ref-audio /path/to/reference.wav --ref-text "Hello world"
+    python audio_generator.py --text "Hello world" --language en \
+        --output hello.wav --ref-audio /path/to/reference.wav \
+        --ref-text "Hello world"
         """,
     )
 
@@ -547,9 +550,7 @@ Examples:
         help="Path to the samples directory (overrides config)",
     )
 
-    parser.add_argument(
-        "--verbose", action="store_true", help="Enable verbose logging"
-    )
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose logging")
 
     args = parser.parse_args()
 
@@ -593,7 +594,6 @@ Examples:
         else:
             logger.debug("Failed to generate audio")
 
-    
 
 if __name__ == "__main__":
     main()

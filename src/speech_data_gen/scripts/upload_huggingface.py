@@ -11,8 +11,8 @@ Benefits:
 
 import os
 from pathlib import Path
-from huggingface_hub import HfApi, create_repo
 
+from huggingface_hub import HfApi, create_repo
 
 # Configuration
 DATASET_DIR = Path("data/audio_sampled_5k")

@@ -5,16 +5,15 @@ Entity cleaning & English-language filtering.
 
 import json
 import re
-import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from lingua import Language, LanguageDetectorBuilder
 
 from speech_data_gen.config.config_loader import Config
+from speech_data_gen.logger import get_logger
 from speech_data_gen.schema.schemas import CleanedEntity, EntityType
 
-from speech_data_gen.logger import get_logger
 logger = get_logger(__name__, "entity_cleaner.log")
 
 _CANONICAL_TYPES = {e.value for e in EntityType}
@@ -33,8 +32,7 @@ _TYPE_ALIASES: Dict[str, str] = {
 
 def _build_detector():
     return (
-        LanguageDetectorBuilder
-        .from_all_languages()
+        LanguageDetectorBuilder.from_all_languages()
         .with_preloaded_language_models()
         .with_minimum_relative_distance(0.1)
         .build()
@@ -95,8 +93,12 @@ def clean_entities(config: Config) -> List[Dict[str, Any]]:
     seen: set = set()
     cleaned: List[Dict[str, Any]] = []
     stats = {
-        "total": 0, "bad_type": 0, "empty": 0,
-        "duplicate": 0, "not_english": 0, "accepted": 0,
+        "total": 0,
+        "bad_type": 0,
+        "empty": 0,
+        "duplicate": 0,
+        "not_english": 0,
+        "accepted": 0,
     }
 
     with open(raw_path, "r", encoding="utf-8") as fh:

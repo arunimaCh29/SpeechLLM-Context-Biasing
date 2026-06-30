@@ -18,7 +18,9 @@ from speech_data_gen.logger import get_logger
 logger = get_logger(__name__, "merge_intermediate_files.log")
 
 
-def build_config(intermediate_dir: str, output_dir: str, output_dataset: str) -> SimpleNamespace:
+def build_config(
+    intermediate_dir: str, output_dir: str, output_dataset: str
+) -> SimpleNamespace:
     return SimpleNamespace(
         paths={
             "intermediate_dir": intermediate_dir,
@@ -61,7 +63,7 @@ def main() -> None:
         logger.warning("No records were combined — check the intermediate directory.")
         sys.exit(1)
 
-    print(f"Records combined per language:")
+    print("Records combined per language:")
     for lang, count in sorted(counts.items()):
         print(f"  {lang}: {count}")
     print(f"Total: {sum(counts.values())}")

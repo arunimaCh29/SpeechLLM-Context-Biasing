@@ -44,7 +44,7 @@ def _should_clear(value) -> bool:
 
 
 def _clear_fields(record: dict) -> bool:
-    """Blank any audio-path field pointing at data/audio[_trial]. Returns True if changed."""
+    """Blank audio-path fields pointing at data/audio[_trial]; True if changed."""
     changed = False
     for field in FIELDS:
         if _should_clear(record.get(field)):
@@ -72,7 +72,7 @@ def process_json_file(path: Path, apply: bool) -> bool:
 
 
 def process_jsonl_file(path: Path, apply: bool) -> int:
-    """Clear the field on every matching line in a JSONL file. Returns #lines changed."""
+    """Clear the field on every matching line in a JSONL file; returns #changed."""
     try:
         with open(path, "r", encoding="utf-8") as fh:
             lines = fh.readlines()
@@ -142,8 +142,10 @@ def main() -> None:
         for fpath in files:
             if process_json_file(fpath, args.apply):
                 json_changed += 1
-        print(f"intermediate JSON: {json_changed}/{json_total} files "
-              f"{'updated' if args.apply else 'would change'}")
+        print(
+            f"intermediate JSON: {json_changed}/{json_total} files "
+            f"{'updated' if args.apply else 'would change'}"
+        )
     else:
         print(f"intermediate dir not found, skipping: {json_dir}")
 
@@ -154,8 +156,10 @@ def main() -> None:
             print(f"no JSONL files matched: {args.jsonl}")
         for fpath in jsonl_files:
             changed = process_jsonl_file(fpath, args.apply)
-            print(f"  {fpath}: {changed} lines "
-                  f"{'updated' if args.apply else 'would change'}")
+            print(
+                f"  {fpath}: {changed} lines "
+                f"{'updated' if args.apply else 'would change'}"
+            )
 
     if not args.apply:
         print("\nDry run only — re-run with --apply to write changes.")

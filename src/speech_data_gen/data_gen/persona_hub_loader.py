@@ -11,9 +11,9 @@ from typing import Any, Dict, List, Optional
 from camel.personas import PersonaHub
 
 from speech_data_gen.config.config_loader import Config
+from speech_data_gen.logger import get_logger
 from speech_data_gen.schema.schemas import PersonaInfo
 
-from speech_data_gen.logger import get_logger
 logger = get_logger(__name__, "persona_hub.log")
 
 
@@ -73,8 +73,6 @@ def generate_personas_via_camel(model: Any, config: Config) -> List[Persona]:
     personas: List[Persona] = []
 
     try:
-  
-
         hub = PersonaHub(model=model)
 
         for role_cfg in seed_roles_cfg:
@@ -94,7 +92,9 @@ def generate_personas_via_camel(model: Any, config: Config) -> List[Persona]:
             personas.append(base_persona)
 
             if expansion_enabled:
-                logger.info("Expanding persona '%s' via persona_to_persona …", role_name)
+                logger.info(
+                    "Expanding persona '%s' via persona_to_persona …", role_name
+                )
                 try:
                     expanded = hub.persona_to_persona(base)
                     count = 0
@@ -115,22 +115,23 @@ def generate_personas_via_camel(model: Any, config: Config) -> List[Persona]:
         # ── Use PersonaHub's built-in deduplicate ──
         logger.info(
             "Deduplicating %d personas with PersonaHub.deduplicate(threshold=%.2f) …",
-            len(personas), threshold,
+            len(personas),
+            threshold,
         )
         try:
             hub.deduplicate(similarity_threshold=threshold)
 
             deduped_personas = []
             for key, camel_p in hub.personas.items():
-                deduped_personas.append(
-                    _build_persona_from_camel(camel_p, "")
-                )
+                deduped_personas.append(_build_persona_from_camel(camel_p, ""))
 
             if deduped_personas:
                 personas = deduped_personas
                 logger.info("After PersonaHub.deduplicate: %d personas", len(personas))
             else:
-                logger.warning("PersonaHub.deduplicate returned empty — keeping originals")
+                logger.warning(
+                    "PersonaHub.deduplicate returned empty — keeping originals"
+                )
 
         except Exception as exc:
             logger.warning(
@@ -139,14 +140,10 @@ def generate_personas_via_camel(model: Any, config: Config) -> List[Persona]:
             )
 
     except ImportError:
-        logger.error(
-            "camel.personas.PersonaHub not available."
-        )
+        logger.error("camel.personas.PersonaHub not available.")
 
     logger.info("Total personas generated: %d", len(personas))
     return personas
-
-
 
 
 def save_personas_cache(personas: List[Persona], path: str) -> None:

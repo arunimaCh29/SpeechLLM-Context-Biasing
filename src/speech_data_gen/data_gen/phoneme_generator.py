@@ -3,17 +3,14 @@ Phoneme / pronunciation generation using phonemizer.
 Returns PhonemeData Pydantic models.
 """
 
-import logging
 import re
-from typing import List
-
-from speech_data_gen.schema.schemas import PhonemeData
 
 from phonemizer.backend import EspeakBackend
-from phonemizer import phonemize
 from phonemizer.separator import Separator
 
 from speech_data_gen.logger import get_logger
+from speech_data_gen.schema.schemas import PhonemeData
+
 logger = get_logger(__name__, "phoneme_generator.log")
 
 _BACKEND = None
@@ -27,7 +24,7 @@ def _init():
     try:
         _BACKEND = "espeak" if EspeakBackend.is_available() else "segments"
         logger.debug(EspeakBackend.is_available())
-        logger.debug(EspeakBackend.is_supported_language('fr-fr'))
+        logger.debug(EspeakBackend.is_supported_language("fr-fr"))
     except Exception:
         _BACKEND = "segments"
     _INITIALIZED = True
@@ -43,11 +40,10 @@ def generate_phoneme(entity: str, language: str = "en-us") -> PhonemeData:
 
     ipa = ""
     backend_used = _BACKEND or "none"
-    if language == 'fr':
+    if language == "fr":
         language = "fr-fr"
 
     try:
-
         sep = Separator(phone=" ", word=" | ", syllable=".")
         backend = EspeakBackend(language)
         ipa = backend.phonemize(
@@ -64,5 +60,3 @@ def generate_phoneme(entity: str, language: str = "en-us") -> PhonemeData:
     return PhonemeData(
         ipa=ipa, backend=backend_used, language=language, original=entity_clean
     )
-
-

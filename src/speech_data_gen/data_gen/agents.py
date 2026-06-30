@@ -8,18 +8,15 @@ Each agent:
 
 """
 
-import json
-import logging
 import re
 from typing import Any, Optional, Type, TypeVar
 
-from pydantic import BaseModel
-
 from camel.agents import ChatAgent
 from camel.messages import BaseMessage
+from pydantic import BaseModel
 
-from speech_data_gen.schema.schemas import RefinedSentence, JudgeEvaluation, GeneratedSentence
 from speech_data_gen.logger import get_logger
+
 logger = get_logger(__name__, "agents.log")
 
 T = TypeVar("T", bound=BaseModel)
@@ -32,7 +29,8 @@ def _extract_json_object(content: str) -> Optional[str]:
     """Strip <think>…</think> reasoning and return the first balanced {…} object.
 
     The remote reasoning judge sometimes leaves its <think> block inline in the
-    message content, so the raw text is '<think>…</think>{…json…}'. This recovers the trailing JSON object.
+    message content, so the raw text is '<think>…</think>{…json…}'. This recovers
+    the trailing JSON object.
     """
     cleaned = _THINK_RE.sub("", content).strip()
 
@@ -70,7 +68,7 @@ def call_agent_structured(
     response_schema: Type[T],
     agent_name: str = "Agent",
     timeout: int = 600,
-    token_limit: int = 8192 
+    token_limit: int = 8192,
 ) -> tuple[T, str]:
     """
     Create a ChatAgent, send one message, and return structured output.
@@ -114,24 +112,27 @@ def call_agent_structured(
     raw_text = response.msgs[0]
     msg: Optional[T] = response.msgs[0].parsed
 
- 
     if msg is None:
         content = getattr(response.msgs[0], "content", "") or ""
         json_str = _extract_json_object(content)
         if json_str is not None:
             try:
                 msg = response_schema.model_validate_json(json_str)
-                logger.info("[%s] Recovered JSON after stripping <think> tags.", agent_name)
+                logger.info(
+                    "[%s] Recovered JSON after stripping <think> tags.", agent_name
+                )
             except Exception as exc:
                 logger.warning(
                     "[%s] JSON recovery failed after strip: %s | content[:500]=%r",
-                    agent_name, exc, content[:500],
+                    agent_name,
+                    exc,
+                    content[:500],
                 )
         if msg is None:
             raise ValueError(
-                f"[{agent_name}] Unparseable structured output (truncated or no JSON found)."
+                f"[{agent_name}] Unparseable structured output "
+                "(truncated or no JSON found)."
             )
 
     logger.debug("[%s] Structured output parsed successfully.", agent_name)
     return msg, raw_text
-

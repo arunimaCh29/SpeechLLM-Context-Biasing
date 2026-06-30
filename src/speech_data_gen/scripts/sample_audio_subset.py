@@ -41,20 +41,41 @@ def _resolve(p: Path) -> Path:
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Sample N audio entries per language and copy them out")
-    p.add_argument("--metadata", default="data/audio_minimax_6_7/metadata.csv",
-                   help="Input metadata.csv (default: data/audio_minimax_6_7/metadata.csv)")
-    p.add_argument("--audio-dir", default="data/audio_minimax_6_7",
-                   help="Folder holding the wav files (default: data/audio_minimax_6_7)")
-    p.add_argument("--out-dir", default="data/audio_sampled_5k/train",
-                   help="Destination folder for the sampled wavs (default: data/audio_sampled_5k/train)")
-    p.add_argument("--out-metadata", default="data/audio_sampled_5k",
-                   help="Output metadata.csv path (default: <out-dir>/metadata.csv)")
-    p.add_argument("--per-language", type=int, default=5000,
-                   help="How many entries to sample per language (default: 5000)")
-    p.add_argument("--path-prefix", default="train/",
-                   help="Folder prefix written into the file column (default: train/). "
-                        "Use '' to keep files at the repo root.")
+    p = argparse.ArgumentParser(
+        description="Sample N audio entries per language and copy them out"
+    )
+    p.add_argument(
+        "--metadata",
+        default="data/audio_minimax_6_7/metadata.csv",
+        help="Input metadata.csv (default: data/audio_minimax_6_7/metadata.csv)",
+    )
+    p.add_argument(
+        "--audio-dir",
+        default="data/audio_minimax_6_7",
+        help="Folder holding the wav files (default: data/audio_minimax_6_7)",
+    )
+    p.add_argument(
+        "--out-dir",
+        default="data/audio_sampled_5k/train",
+        help="Destination folder for the sampled wavs",
+    )
+    p.add_argument(
+        "--out-metadata",
+        default="data/audio_sampled_5k",
+        help="Output metadata.csv path (default: <out-dir>/metadata.csv)",
+    )
+    p.add_argument(
+        "--per-language",
+        type=int,
+        default=5000,
+        help="How many entries to sample per language (default: 5000)",
+    )
+    p.add_argument(
+        "--path-prefix",
+        default="train/",
+        help="Folder prefix written into the file column (default: train/). "
+        "Use '' to keep files at the repo root.",
+    )
     p.add_argument("--seed", type=int, default=50, help="Random seed (default: 50)")
     return p.parse_args()
 
@@ -66,8 +87,12 @@ def main() -> int:
     metadata = _resolve(Path(args.metadata))
     audio_dir = _resolve(Path(args.audio_dir))
     out_dir = _resolve(Path(args.out_dir))
-    out_metadata = _resolve(Path(args.out_metadata)) if args.out_metadata else out_dir / "metadata.csv"
-    # if a directory (or a path without a file suffix) was given, write metadata.csv inside it
+    out_metadata = (
+        _resolve(Path(args.out_metadata))
+        if args.out_metadata
+        else out_dir / "metadata.csv"
+    )
+  
     if out_metadata.is_dir() or out_metadata.suffix == "":
         out_metadata = out_metadata / "metadata.csv"
 
@@ -94,7 +119,9 @@ def main() -> int:
     for lang, rows in by_lang.items():
         n = min(args.per_language, len(rows))
         if n < args.per_language:
-            print(f"WARNING: {lang}: only {len(rows)} rows available (< {args.per_language} requested)")
+            print(
+                f"WARNING: {lang}:only {len(rows)} rows available"
+            )
         sampled.extend(random.sample(rows, n))
         print(f"{lang}: sampled {n}")
 
@@ -118,7 +145,7 @@ def main() -> int:
         dest_subdir = out_dir / lang
         dest_subdir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dest_subdir / name)
-        # rewrite path to /<prefix>/<lang>/<name> (or /<lang>/<name> when prefix is empty)
+        # rewrite path to /<prefix>/<lang>/<name>
         row["file"] = f"/{prefix}/{lang}/{name}" if prefix else f"/{lang}/{name}"
         kept_rows.append(row)
         copied += 1

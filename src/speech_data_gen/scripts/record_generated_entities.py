@@ -21,10 +21,10 @@ _QUOTE_RE = re.compile(r"^[\'\"`]+|[\'\"`]+$")
 
 
 def _normalise_entity(entity: str) -> str:
-    """Lower-case, strip wrapping quotes, and collapse whitespace.
-    """
+    """Lower-case, strip wrapping quotes, and collapse whitespace."""
     text = _QUOTE_RE.sub("", entity.strip())
     return " ".join(text.lower().split())
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -42,6 +42,7 @@ def parse_args() -> argparse.Namespace:
     )
     return parser.parse_args()
 
+
 def _load_existing(csv_path: Path) -> Set[Tuple[str, str]]:
     """Read pairs already present in the output CSV (so re-runs merge)."""
     pairs: Set[Tuple[str, str]] = set()
@@ -56,7 +57,9 @@ def _load_existing(csv_path: Path) -> Set[Tuple[str, str]]:
     return pairs
 
 
-def scan_intermediate(intermediate_dir: Path, csv_path) -> Tuple[Set[Tuple[str, str]], int, int]:
+def scan_intermediate(
+    intermediate_dir: Path, csv_path
+) -> Tuple[Set[Tuple[str, str]], int, int]:
     """Collect distinct (entity, language) pairs from intermediate sample files.
 
     Returns (pairs, files_scanned, files_skipped).
@@ -68,8 +71,7 @@ def scan_intermediate(intermediate_dir: Path, csv_path) -> Tuple[Set[Tuple[str, 
     with open(csv_path, "w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh)
         writer.writerow(FIELDNAMES)
-        
-            
+
         files = intermediate_dir.glob("*.json")
         for fpath in tqdm(files, desc="Scanning intermediate files"):
             try:
@@ -95,7 +97,6 @@ def scan_intermediate(intermediate_dir: Path, csv_path) -> Tuple[Set[Tuple[str, 
     return scanned, skipped
 
 
-
 def main() -> None:
     args = parse_args()
     intermediate_dir = Path(args.intermediate_dir)
@@ -104,12 +105,11 @@ def main() -> None:
     if not intermediate_dir.is_dir():
         raise SystemExit(f"Intermediate directory not found: {intermediate_dir}")
 
-    #existing = _load_existing(out_path)
+    # existing = _load_existing(out_path)
     scanned, skipped = scan_intermediate(intermediate_dir, out_path)
 
     print(f"Files scanned     : {scanned}")
     print(f"Files skipped     : {skipped} (unreadable / no text)")
-    
 
 
 if __name__ == "__main__":

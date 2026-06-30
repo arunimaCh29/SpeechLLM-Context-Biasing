@@ -22,7 +22,8 @@ pass ``--apply``.
 Usage
 -----
     # preview
-    python -m speech_data_gen.scripts.move_dataset_audio --folder data/generated_minimax_6_7
+    python -m speech_data_gen.scripts.move_dataset_audio \
+        --folder data/generated_minimax_6_7
 
     # actually move files and rewrite the jsonls
     python -m speech_data_gen.scripts.move_dataset_audio \
@@ -119,7 +120,9 @@ def process_file(
                 continue
 
             for field in AUDIO_FIELDS:
-                new_path, status = _relocate(rec.get(field), audio_root, dest_dir, apply)
+                new_path, status = _relocate(
+                    rec.get(field), audio_root, dest_dir, apply
+                )
                 counts[status] += 1
                 if new_path is not None and new_path != rec.get(field):
                     rec[field] = new_path
@@ -135,27 +138,49 @@ def process_file(
         os.replace(tmp, path)  # atomic
         logger.info(
             "%s: moved %d, already-at-dest %d, missing %d, empty %d (rewritten)",
-            path.name, counts["moved"], counts["already-at-dest"], counts["missing"], counts["empty"],
+            path.name,
+            counts["moved"],
+            counts["already-at-dest"],
+            counts["missing"],
+            counts["empty"],
         )
     else:
         logger.info(
             "%s: would move %d, already-at-dest %d, missing %d, empty %d",
-            path.name, counts["moved"], counts["already-at-dest"], counts["missing"], counts["empty"],
+            path.name,
+            counts["moved"],
+            counts["already-at-dest"],
+            counts["missing"],
+            counts["empty"],
         )
 
     return counts
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Move dataset audio to a folder and update JSONL paths")
-    p.add_argument("--folder", default=DEFAULT_FOLDER,
-                   help=f"Folder of dataset jsonl files (default: {DEFAULT_FOLDER})")
-    p.add_argument("--dest", default=DEFAULT_DEST,
-                   help=f"Destination folder for the audio files (default: {DEFAULT_DEST})")
-    p.add_argument("--audio-root", default=str(REPO_ROOT),
-                   help="Base dir for resolving relative audio paths (default: repo root)")
-    p.add_argument("--apply", action="store_true",
-                   help="Actually move files and rewrite the jsonls (default: dry run)")
+    p = argparse.ArgumentParser(
+        description="Move dataset audio to a folder and update JSONL paths"
+    )
+    p.add_argument(
+        "--folder",
+        default=DEFAULT_FOLDER,
+        help=f"Folder of dataset jsonl files (default: {DEFAULT_FOLDER})",
+    )
+    p.add_argument(
+        "--dest",
+        default=DEFAULT_DEST,
+        help=f"Destination folder for the audio files (default: {DEFAULT_DEST})",
+    )
+    p.add_argument(
+        "--audio-root",
+        default=str(REPO_ROOT),
+        help="Base dir for resolving relative audio paths (default: repo root)",
+    )
+    p.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually move files and rewrite the jsonls (default: dry run)",
+    )
     return p.parse_args()
 
 
@@ -178,7 +203,13 @@ def main() -> int:
         raise SystemExit(f"No .jsonl files in {folder}")
 
     mode = "APPLY" if args.apply else "DRY RUN"
-    logger.info("[%s] Moving audio from %d file(s) in %s -> %s", mode, len(files), folder, dest_dir)
+    logger.info(
+        "[%s] Moving audio from %d file(s) in %s -> %s",
+        mode,
+        len(files),
+        folder,
+        dest_dir,
+    )
 
     totals = {"moved": 0, "already-at-dest": 0, "missing": 0, "empty": 0}
     for fp in files:
@@ -187,12 +218,21 @@ def main() -> int:
             totals[k] += v
 
     logger.info(
-        "[%s] Done. moved=%d already-at-dest=%d missing=%d empty=%d across %d file(s). Dest: %s",
-        mode, totals["moved"], totals["already-at-dest"], totals["missing"], totals["empty"],
-        len(files), dest_dir,
+        "[%s] Done. moved=%d already-at-dest=%d missing=%d empty=%d "
+        "across %d file(s). Dest: %s",
+        mode,
+        totals["moved"],
+        totals["already-at-dest"],
+        totals["missing"],
+        totals["empty"],
+        len(files),
+        dest_dir,
     )
     if not args.apply:
-        logger.info("DRY RUN — nothing moved, no jsonl written. Re-run with --apply to perform the move.")
+        logger.info(
+            "DRY RUN — nothing moved, no jsonl written. "
+            "Re-run with --apply to perform the move."
+        )
     return 0
 
 

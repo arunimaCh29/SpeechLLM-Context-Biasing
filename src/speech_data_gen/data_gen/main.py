@@ -9,7 +9,6 @@ Pipeline:
 """
 
 import argparse
-
 import random
 import sys
 from pathlib import Path
@@ -18,20 +17,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from speech_data_gen.config.config_loader import load_config
+from speech_data_gen.data_gen.distributed import (
+    init_ray,
+    run_distributed_pipeline,
+    run_sequential_pipeline,
+)
 from speech_data_gen.data_gen.entity_cleaner import clean_entities
 from speech_data_gen.data_gen.model_factory import create_generator_model
 from speech_data_gen.data_gen.persona_hub_loader import get_or_create_personas
-from speech_data_gen.data_gen.distributed import init_ray, run_distributed_pipeline, run_sequential_pipeline
-from speech_data_gen.data_gen.utils import read_jsonl, generate_run_id, combine_intermediate_by_language
-
+from speech_data_gen.data_gen.utils import (
+    combine_intermediate_by_language,
+    generate_run_id,
+    read_jsonl,
+)
 from speech_data_gen.logger import get_logger
+
 logger = get_logger(__name__, "main.log")
 
 
-
-
 def parse_args():
-    parser = argparse.ArgumentParser(description="Synthetic multilingual NER dataset generator")
+    parser = argparse.ArgumentParser(
+        description="Synthetic multilingual NER dataset generator"
+    )
     parser.add_argument("--config", "-c", default="config/config.yaml")
     parser.add_argument("--skip-cleaning", action="store_true")
     parser.add_argument("--sequential", action="store_true")
@@ -59,7 +66,6 @@ def main():
     if args.max_entities:
         entities = random.sample(entities, args.max_entities)
 
-
     logger.info("Entities: %d", len(entities))
 
     # ── Step 2: Personas ──
@@ -68,7 +74,7 @@ def main():
     personas = get_or_create_personas(generator_model, config)
 
     if args.max_personas:
-        personas = personas[:args.max_personas]
+        personas = personas[: args.max_personas]
 
     logger.info("Personas: %d", len(personas))
     for p in personas:
@@ -76,8 +82,8 @@ def main():
 
     # ── Step 3: Generation pipeline ──
     logger.info("Step 3: Running generation pipeline …")
-    logger.info("  Target languages: %s", config.languages['targets'])
-    logger.info("  Entity types: %s", config.entity_types['allowed'])
+    logger.info("  Target languages: %s", config.languages["targets"])
+    logger.info("  Entity types: %s", config.entity_types["allowed"])
 
     use_ray = config.ray_cfg.get("enabled", True) and not args.sequential
 
@@ -90,7 +96,9 @@ def main():
     else:
         sample_ids = run_sequential_pipeline(entities, personas, config)
 
-    logger.info("Step 4: Combining %d intermediate files into datasets …", len(sample_ids))
+    logger.info(
+        "Step 4: Combining %d intermediate files into datasets …", len(sample_ids)
+    )
     by_lang = combine_intermediate_by_language(config, sample_ids, run_id)
     total_samples = sum(by_lang.values())
 

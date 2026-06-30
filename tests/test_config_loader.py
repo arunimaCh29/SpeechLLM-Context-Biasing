@@ -125,7 +125,9 @@ def test_load_config_parses_and_resolves_env(tmp_path, monkeypatch):
 
 def test_shipped_config_uses_prompts_key_not_agent_prompts():
     data = yaml.safe_load(SHIPPED_CONFIG.read_text(encoding="utf-8"))
-    assert "prompts" in data, "code reads config.prompts → top-level key must be 'prompts'"
+    assert (
+        "prompts" in data
+    ), "code reads config.prompts → top-level key must be 'prompts'"
     assert "agent_prompts" not in data
 
 
