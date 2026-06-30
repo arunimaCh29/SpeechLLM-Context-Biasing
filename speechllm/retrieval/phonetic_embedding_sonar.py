@@ -12,6 +12,8 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
+import torch
+
 import faiss
 
 from speechllm.config.config_loader import load_config

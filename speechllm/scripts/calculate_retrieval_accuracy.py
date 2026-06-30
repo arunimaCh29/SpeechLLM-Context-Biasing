@@ -286,9 +286,9 @@ def plot_roc_curve(
 
 def main():
     # Paths
-    base_dir = "/home/vscode/speech-model-evaluation"
-    retrieval_log_path = os.path.join(base_dir, "data_persona/retrieval/eval_vox3_overlap.jsonl")
-    data_persona_dir = os.path.join(base_dir, "data_persona/generated")
+    base_dir = "/home/vscode/speech-data-gen/"
+    retrieval_log_path = os.path.join(base_dir, "data/split/bias_experiment_multilingual/retrieval_log_bias_19370.jsonl")
+    data_persona_dir = os.path.join(base_dir, "data/split/test")
     output_dir = os.path.join(base_dir, "evaluation_results")
     
     # Create output directory
@@ -321,7 +321,7 @@ def main():
     print(f"Accuracy: {results['accuracy_percentage']:.2f}%")
     
     # Save results to JSON
-    results_output_path = os.path.join(output_dir, "retrieval_accuracy_results_overlap.json")
+    results_output_path = os.path.join(output_dir, "retrieval_accuracy_results_overlap_19370.json")
     with open(results_output_path, 'w') as f:
         # Convert tuples to lists for JSON serialization
         results_json = {
@@ -336,7 +336,7 @@ def main():
     print(f"\nResults saved to: {results_output_path}")
     
     # Draw similarity curve
-    curve_output_path = os.path.join(output_dir, "retrieval_similarity_curve_overlap.png")
+    curve_output_path = os.path.join(output_dir, "retrieval_similarity_curve_overlap_19370.png")
     stats = draw_similarity_curve(
         results['correct_with_scores'],
         curve_output_path,
@@ -353,7 +353,7 @@ def main():
     print(f"Std deviation: {stats['std_score']:.4f}")
     
     # Plot ROC curve
-    roc_output_path = os.path.join(output_dir, "retrieval_roc_curve_overlap.png")
+    roc_output_path = os.path.join(output_dir, "retrieval_roc_curve_overlap_19370.png")
     roc_stats = plot_roc_curve(
         results['all_scores'],
         roc_output_path,

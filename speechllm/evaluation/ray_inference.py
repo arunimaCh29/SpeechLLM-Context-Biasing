@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 import torch
 import ray
-from ray.util import ActorPool
 
 from speechllm.config.config_loader import load_config
 from speechllm.evaluation.jsonl_dataset import load_samples_from_jsonl
@@ -32,7 +31,7 @@ def _get_retriever(retrieval_config: dict, device: str, config_path: Optional[st
     """
     from speechllm.retrieval.phonetic_embedding_sonar import PhoneticEmbeddingRetriever
 
-    faiss_index_path = retrieval_config.get("text_index_path") or retrieval_config.get("faiss_index_path")
+    faiss_index_path =retrieval_config.get("faiss_index_path")
 
     top_k = retrieval_config.get("top_k", 30)
     min_score = retrieval_config.get("min_score", 0.3)
@@ -48,18 +47,42 @@ def _get_retriever(retrieval_config: dict, device: str, config_path: Optional[st
     )
 
 @ray.remote(num_cpus=1)
+class RetrievalActor:
+    """GPU-resident SONAR encoder + projection heads + FAISS, shared by CPU workers.
+
+    Created with ``.options(num_gpus=frac)`` so Ray exposes the GPU to it. A small
+    pool of these serves many CPU-only ``TranscriptionActor`` workers, so the
+    encoder is loaded once per pool member instead of once per worker.
+    """
+
+    def __init__(self, config_path: Optional[str] = None):
+        retrieval_config = load_config(config_path).get("retrieval", {})
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.retriever = _get_retriever(retrieval_config, device, config_path=config_path)
+        logger.info(f"RetrievalActor ready on {device}")
+
+    def retrieve(self, audio_path: str, language_code: str = "en"):
+        """Return the top-k retrieved entities for one utterance."""
+        return self.retriever.retrieve(
+            audio_path, language_code=language_code
+        ).retrieved_entities
+
+
+@ray.remote(num_cpus=1)
 class TranscriptionActor:
     """
     Ray Actor that maintains a persistent SpeechLLMClient.
 
     This actor creates the client once and reuses it for all transcriptions,
-    avoiding the overhead of creating a new client for each task.
+    avoiding the overhead of creating a new client for each task. Retrieval is
+    delegated to a GPU-resident ``RetrievalActor`` so this worker stays CPU-only.
     """
 
     def __init__(
         self,
         config_path: Optional[str] = None,
         context_entities: Optional[str] = None,
+        retrieval_actor=None,
     ):
         """Initialize the actor with a persistent client."""
         # Client created ONCE when actor is initialized
@@ -92,21 +115,17 @@ class TranscriptionActor:
         self.use_context = self.config.get("evaluation", {}).get("use_context", False)
         self.phoneme_prompt = self.config.get("evaluation", {}).get("phoneme_prompt", False)
         self.context_entities = context_entities
-        
-        # Initialize retrieval if configured
+
+        # Retrieval is delegated to a GPU-resident RetrievalActor (this worker is
+        # CPU-only). The handle may be None when retrieval is disabled.
         retrieval_config = self.config.get("retrieval", {})
         self.use_retrieval = retrieval_config.get("use_retrieval", "False")
-        self.retriever = None
-        if self.use_retrieval:
-            # Determine device based on GPU availability
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-            self.retriever = _get_retriever(retrieval_config, device, config_path=config_path)
-            logger.info(f"Initialized retriever with method: {retrieval_config.get('method')}")
-            
+        self.retrieval_actor = retrieval_actor
+        if self.use_retrieval and self.retrieval_actor is not None:
             # Set up retrieval log file
             self.retrieval_log_path = retrieval_config.get("retrieval_log_path", "data/generated/retrieval_log.jsonl")
             Path(self.retrieval_log_path).parent.mkdir(parents=True, exist_ok=True)
-        
+
         # Initialize tool calling configuration
         speechllm_config = self.config.get("speechllm", {})
         
@@ -145,13 +164,14 @@ class TranscriptionActor:
             
             # Retrieve entities from audio if retrieval is configured
             retrieved_entities = None
-            if self.use_retrieval and self.retriever is not None:
+            if self.use_retrieval and self.retrieval_actor is not None:
                 try:
-                    retrieval_result = self.retriever.retrieve(
-                        audio_path_local,
-                        language_code=language_code,
+                    retrieved_entities = ray.get(
+                        self.retrieval_actor.retrieve.remote(
+                            audio_path_local,
+                            language_code,
+                        )
                     )
-                    retrieved_entities = retrieval_result.retrieved_entities
                     logger.debug(f"Sample {sample_id}: Retrieved {len(retrieved_entities)} entities")
                     
                     # Log retrieved entities to file
@@ -275,7 +295,6 @@ class RayInferenceEngine:
         self.config_path = config_path
         self.num_workers = num_workers
         self.num_gpus = num_gpus
-        self._actors: ActorPool = None
         self.context_entities = context_entities
 
         # Load config for timeout and max_tasks settings
@@ -294,21 +313,36 @@ class RayInferenceEngine:
         else:
             logger.info("Using existing Ray cluster")
 
-    def _get_actors_pool(self) -> ActorPool:
-        """Get or create the actor pool."""
-        if self._actors is None:
-            # Create actor pool - each actor has its own persistent client
-            self._actors = ActorPool(
-                [
-                    TranscriptionActor.remote(
-                        config_path=self.config_path,
-                        context_entities=self.context_entities,
-                    )
-                    for _ in range(0,self.num_workers)
-                ]
+        # GPU-resident retrieval pool: SONAR encoder + heads + FAISS loaded once
+        # per pool member and shared by all CPU-only TranscriptionActors. CPU
+        # workers are round-robined across these handles via _new_actor().
+        retrieval_config = self.config.get("retrieval", {})
+        self.use_retrieval = retrieval_config.get("use_retrieval", False)
+        self.num_retrieval_actors = retrieval_config.get("num_retrieval_actors", 2)
+        self._retrieval_actors: List = []
+        self._rr = 0
+        if self.use_retrieval and num_gpus > 0:
+            frac = num_gpus / self.num_retrieval_actors
+            self._retrieval_actors = [
+                RetrievalActor.options(num_gpus=frac).remote(config_path=self.config_path)
+                for _ in range(self.num_retrieval_actors)
+            ]
+            logger.info(
+                f"Created {self.num_retrieval_actors} RetrievalActors "
+                f"({frac:.3f} GPU each)"
             )
-            logger.info(f"Created {self.num_workers} TranscriptionActors")
-        return self._actors
+
+    def _new_actor(self):
+        """Create a CPU-only TranscriptionActor with a round-robin retrieval handle."""
+        retrieval_actor = None
+        if self._retrieval_actors:
+            retrieval_actor = self._retrieval_actors[self._rr % len(self._retrieval_actors)]
+            self._rr += 1
+        return TranscriptionActor.remote(
+            config_path=self.config_path,
+            context_entities=self.context_entities,
+            retrieval_actor=retrieval_actor,
+        )
 
     def _append_result_to_jsonl(
         self,
@@ -357,13 +391,7 @@ class RayInferenceEngine:
         TIMEOUT_S = self.timeout_s
         MAX_TASKS_PER_ACTOR = self.max_tasks_per_actor
 
-        actors = [
-            TranscriptionActor.remote(
-                config_path=self.config_path,
-                context_entities=self.context_entities,
-            )
-            for _ in range(self.num_workers)
-        ]
+        actors = [self._new_actor() for _ in range(self.num_workers)]
 
         actor_task_count = {actor: 0 for actor in actors}
         pending_tasks = {}  # ref -> (actor, sample)
@@ -404,10 +432,7 @@ class RayInferenceEngine:
                 ray.kill(actor)
 
                 # Replace with new actor
-                new_actor = TranscriptionActor.remote(
-                    config_path=self.config_path,
-                    context_entities=self.context_entities,
-                )
+                new_actor = self._new_actor()
 
                 actors.append(new_actor)
                 actor_task_count[new_actor] = 0
@@ -446,10 +471,7 @@ class RayInferenceEngine:
 
                 ray.kill(actor)
 
-                new_actor = TranscriptionActor.remote(
-                    config_path=self.config_path,
-                    context_entities=self.context_entities,
-                )
+                new_actor = self._new_actor()
 
                 actors.append(new_actor)
                 actor_task_count[new_actor] = 0

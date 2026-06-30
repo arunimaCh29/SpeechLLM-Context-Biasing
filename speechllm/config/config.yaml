@@ -41,7 +41,7 @@ speechllm:
   max_tokens: 4168
   top_p: 0.95
   timeout_s: 60
-  max_tasks_per_actor: 50
+  max_tasks_per_actor: 500
 
 
 audio:
@@ -314,7 +314,7 @@ paths:
 evaluation:
   use_context: True
   nwer_threshold: 0.1  # Threshold for collecting high NE-WER entities
-  evaluation_folder: "/home/vscode/speech-data-gen/data/eval_gemma_dataset_vox3_1000" #"data_persona/eval_result_300_vox3"  # Folder to look for evaluation results
+  evaluation_folder: "/home/vscode/speech-data-gen/data/eval_vox3_contrastive_test" #"data_persona/eval_result_300_vox3"  # Folder to look for evaluation results
   phoneme_prompt: False  # Enable phoneme prompts for named entities
   no_json_output: False  # When True, output plain text instead of JSON structure
   prompts:
@@ -440,32 +440,28 @@ dataset:
 
 
 retrieval:
-  use_retrieval: false
-  retrieval_log_path: "data_persona/retrieval/eval_vox3_overlap.jsonl"
+  use_retrieval: true
+  retrieval_log_path: "/home/vscode/speech-data-gen/data/split/retrieval_log/retrieval_log_300.jsonl"
 
-  # BR-ASR-style bias retrieval (projection heads on frozen SONAR + FAISS)
-  bias_mode: text            # text | acoustic | combined
-  quantize: true             # false -> IndexFlatIP baseline
+  # GPU-resident SONAR + projection heads + FAISS pool shared by the CPU-only
+  # transcription workers (see ray_inference.RetrievalActor). Each actor holds one
+  # encoder copy (~4GB on GPU); the single GPU is shared via fractional num_gpus.
+  num_retrieval_actors: 4
+
+  bias_mode: text
+  quantize: false            
   index_factory: "OPQ32_128,IVF{nlist},PQ32"
   nprobe: 16
   combine_weight: 0.5        # build-time fusion weight for the combined index
-  top_k: 30
+  top_k: 5
 
   # Trained projection heads (speech_proj.pt / text_proj.pt)
-  projection_dir: "speech-data-gen/data/generated/retrieval/projection"
+  projection_dir: "/home/vscode/speech-data-gen/data/split/heads_ref_300"
 
-  # Per-mode index paths (bias_mode selects which one is loaded)
-  text_index_path: "speech-data-gen/data/generated/retrieval/bias_text.bin"
-  acoustic_index_path: "speech-data-gen/data/generated/retrieval/bias_acoustic.bin"
-  combined_index_path: "speech-data-gen/data/generated/retrieval/bias_combined.bin"
-
-  # Entity bias list - path to JSON file containing entities with phonemes
-  entity_file: "data_persona/generated/sonar_faiss_index_entities.json"
-
-  faiss_index_path: "data_persona/generated/sonar_faiss_index.bin"
+  faiss_index_path: "/home/vscode/speech-data-gen/data/split/index/sonar_faiss_index.bin"
 
   # SONAR-specific retrieval settings (for phonetic_embedding_sonar.py)
   sonar:
     text_encoder_model: "text_sonar_basic_encoder"
-    index_output_path: "data_persona/generated/sonar_faiss_index.bin"
-    final_k: 30
+    index_output_path: "/home/vscode/speech-data-gen/data/split/index/sonar_faiss_index.bin"
+    final_k: 10

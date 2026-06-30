@@ -23,6 +23,7 @@ from speechllm.retrieval.sonar_model import SonarBiasModel
 logger = get_logger(__name__, "train_contrastive.log")
 
 NEG_PAD = -1
+HARD_NEG_KMAX = 25  # upper bound of the hard_neg_k search space; mine once at this depth and slice per trial
 
 def load_split_cache(cache_root: str, split: str) -> Dict:
     """Load one split's self-contained cache from ``<cache_root>/<split>``.
@@ -76,6 +77,29 @@ def mine_hard_negatives(text_embs: np.ndarray, k: int = 5) -> np.ndarray:
         for slot, j in enumerate(chosen):
             out[i, slot] = int(j)
     return out
+
+
+def load_or_mine_hard_negatives(
+    cache_root: str, text_embs: np.ndarray, k_max: int = HARD_NEG_KMAX
+) -> np.ndarray:
+    """Mine ``(N, k_max)`` hard negatives once and cache to ``<cache_root>/train/hard_negs.npy``.
+
+    Mining lives in frozen SONAR text space and is independent of the training
+    hyperparameters, so every Optuna trial slices the same table (``[:, :hard_neg_k]``)
+    instead of paying the O(n^2) mine again. Cached to disk so a resumed/parallel study
+    skips it entirely.
+    """
+    path = Path(cache_root) / "train" / "hard_negs.npy"
+    if path.exists():
+        cached = np.load(path)
+        if cached.shape[0] == text_embs.shape[0] and cached.shape[1] >= k_max:
+            logger.info(f"Loaded cached hard negatives {cached.shape} from {path}")
+            return cached
+        logger.info(f"Cached hard negatives at {path} stale ({cached.shape}); re-mining at k={k_max}")
+    hn = mine_hard_negatives(text_embs, k=k_max)
+    np.save(path, hn)
+    logger.info(f"Mined + cached hard negatives {hn.shape} to {path}")
+    return hn
 
 
 def export_hard_negatives_jsonl(
@@ -166,6 +190,7 @@ def train(
     seed: int = 0,
     trial: Optional["optuna.Trial"] = None,
     save: bool = True,
+    hard_negs_full: Optional[np.ndarray] = None,
 ) -> Tuple[SonarBiasModel, float]:
     """Train the heads and return ``(model, best_val_recall@5)``.
 
@@ -179,11 +204,15 @@ def train(
 
     in_dim = train_cache["utt"].shape[1]
 
-    # Hard negatives mined once, offline, in frozen SONAR text space
+    # Hard negatives mined once, offline, in frozen SONAR text space. During a search the
+    # caller passes the precomputed (N, k_max) table and each trial just slices it.
     if hard_neg_k > 0:
-        hard_negs = torch.from_numpy(
-            mine_hard_negatives(train_cache["ent_text"], k=hard_neg_k)
-        ).long().to(dev)
+        hn_np = (
+            hard_negs_full[:, :hard_neg_k]
+            if hard_negs_full is not None
+            else mine_hard_negatives(train_cache["ent_text"], k=hard_neg_k)
+        )
+        hard_negs = torch.from_numpy(np.ascontiguousarray(hn_np)).long().to(dev)
     else:
         hard_negs = None
 
@@ -203,7 +232,8 @@ def train(
         in_dim=in_dim, hidden=hidden, out_dim=out_dim, num_layers=num_layers, dropout=dropout
     )
 
-    temp = torch.tensor(float(temp), device=dev, requires_grad=True)
+    init_temp = float(temp)  # tuned starting temperature (temp becomes a learnable param below)
+    temp = torch.tensor(init_temp, device=dev, requires_grad=True)
     opt = torch.optim.AdamW(
         [
             {"params": model.head_parameters(), "weight_decay": weight_decay},
@@ -336,17 +366,27 @@ def train(
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     model.save(str(out))
     train_meta = {
+        # architecture — needed to rebuild the heads
+        "in_dim": in_dim,
         "out_dim": out_dim,
         "hidden": hidden,
         "num_layers": num_layers,
         "dropout": dropout,
-        "in_dim": in_dim,
-        "temp": float(temp.item()),
+        # full tuned training config — everything needed to reproduce this fit
+        "lr": lr,
+        "weight_decay": weight_decay,
+        "batch_size": batch_size,
+        "init_temp": init_temp,
         "hard_neg_k": hard_neg_k,
         "combine_weight": combine_weight,
+        "warmup_ratio": warmup_ratio,
         "epochs": epochs,
         "patience": patience,
         "min_delta": min_delta,
+        "seed": seed,
+        "device": device,
+        # outcome
+        "learned_temp": float(temp.item()),
         "best_recall_at_5": best_r5 if best_state is not None else None,
         "num_train_entities": int(tr.n_entities),
         "num_val_entities": int(va.n_entities),
@@ -434,7 +474,7 @@ def suggest_params(trial: "optuna.Trial") -> Dict:
         "temp": trial.suggest_float("temp", 0.001, 0.01, log=True),
         "batch_size": trial.suggest_categorical("batch_size", [256, 512, 1024]),
         "hard_neg_k": trial.suggest_int("hard_neg_k", 5, 25),
-        "out_dim": trial.suggest_categorical("out_dim", [128, 256, 512]),
+        "out_dim": trial.suggest_categorical("out_dim", [128, 256]),
         "hidden": trial.suggest_categorical("hidden", [128, 256, 512, 1024]),
         "num_layers": trial.suggest_int("num_layers", 1, 2),
         "dropout": trial.suggest_float("dropout", 0.0, 0.5),
@@ -471,8 +511,25 @@ def _cli_hparams(args: argparse.Namespace) -> Dict:
     }
 
 
+def make_storage(url: Optional[str]):
+    """Optuna storage from a URL, with a 60s busy-timeout on SQLite so concurrent workers
+    wait on a locked DB instead of erroring out. Non-SQLite URLs pass straight through."""
+    if url and url.startswith("sqlite"):
+        return optuna.storages.RDBStorage(
+            url=url,
+            engine_kwargs={"connect_args": {"timeout": 60}},
+        )
+    return url
+
+
 def run_optuna(train_cache: Dict, val_cache: Dict, args: argparse.Namespace) -> Dict:
-    """Run the study and return the best hyperparameters (also retrains+saves them)."""
+    """Run the study and return the best hyperparameters.
+
+    Saving is a separate step (--retrain-best) so it runs once, after every worker has
+    finished, on the true global best — never on a single worker's partial view.
+    """
+    # Mine once (or load the disk cache); every trial slices this instead of re-mining.
+    hard_negs_full = load_or_mine_hard_negatives(args.cache_dir, train_cache["ent_text"])
 
     def objective(trial: "optuna.Trial") -> float:
         # save=False: a search trial only needs the metric, not disk artifacts.
@@ -482,6 +539,7 @@ def run_optuna(train_cache: Dict, val_cache: Dict, args: argparse.Namespace) -> 
             out_dir=args.out_dir or "/tmp/_optuna_trial",
             trial=trial,
             save=False,
+            hard_negs_full=hard_negs_full,
             **_fixed_train_kwargs(args),
             **suggest_params(trial),
         )
@@ -490,7 +548,7 @@ def run_optuna(train_cache: Dict, val_cache: Dict, args: argparse.Namespace) -> 
     # MedianPruner stops trials whose recall@5 is worse than the running median.
     study = optuna.create_study(
         study_name=args.study_name,
-        storage=args.storage,            # e.g. sqlite:///optuna.db to resume/parallelise
+        storage=make_storage(args.storage),  # sqlite:///optuna.db to resume/parallelise
         load_if_exists=bool(args.storage),
         direction="maximize",            # objective is held-out recall@5
         pruner=optuna.pruners.MedianPruner(n_warmup_steps=5),
@@ -500,19 +558,30 @@ def run_optuna(train_cache: Dict, val_cache: Dict, args: argparse.Namespace) -> 
     logger.info(
         f"Best trial: recall@5={study.best_value:.4f} with params={study.best_params}"
     )
-
-    # Retrain once with the best params and persist the heads to --out-dir.
-    if args.out_dir:
-        logger.info("Retraining best configuration for saving ...")
-        train(
-            train_cache=train_cache,
-            val_cache=val_cache,
-            out_dir=args.out_dir,
-            save=True,
-            **_fixed_train_kwargs(args),
-            **study.best_params,
-        )
+    logger.info("Search complete. Save the best heads with --retrain-best --out-dir ...")
     return study.best_params
+
+
+def retrain_best(train_cache: Dict, val_cache: Dict, args: argparse.Namespace) -> None:
+    """Load a finished study from storage and retrain+save its best config to --out-dir.
+
+    The single post-search step when many workers ran the search in parallel (workers
+    omit --out-dir, so only this call writes heads)."""
+    if not (args.out_dir and args.storage):
+        raise SystemExit("--retrain-best requires both --out-dir and --storage")
+    study = optuna.load_study(study_name=args.study_name, storage=make_storage(args.storage))
+    logger.info(
+        f"Retraining best config (recall@5={study.best_value:.4f}) params={study.best_params}"
+    )
+    train(
+        train_cache=train_cache,
+        val_cache=val_cache,
+        out_dir=args.out_dir,
+        save=True,
+        hard_negs_full=load_or_mine_hard_negatives(args.cache_dir, train_cache["ent_text"]),
+        **_fixed_train_kwargs(args),
+        **study.best_params,
+    )
 
 
 def parse_args() -> argparse.Namespace:
@@ -542,7 +611,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--device", default="cuda")
     p.add_argument("--seed", type=int, default=50)
     p.add_argument("--export-negs", action="store_true", help="Write hard-negative jsonl for human validation")
-    p.add_argument("--export-only", action="store_true", help="Mine+export negatives, skip training")
+    p.add_argument("--export-only", action="store_true",
+                   help="Mine+cache negatives (writes hard_negs.npy + jsonl), skip training; run once before fanning out workers")
+    p.add_argument("--retrain-best", action="store_true",
+                   help="Load the finished study from --storage and retrain+save its best config to --out-dir")
     # Optuna hyperparameter search
     p.add_argument("--tune", action="store_true",
                    help="Run an Optuna search over hyperparameters, then retrain the best to --out-dir")
@@ -558,14 +630,23 @@ def main() -> int:
     train_cache = load_split_cache(args.cache_dir, "train")
 
     # Hard negatives are mined among TRAIN entities only, so export needs just the train cache.
+    # This also persists the (N, k_max) hard_negs.npy cache that every trial slices, so a
+    # single --export-only call warms the cache before parallel workers fan out.
     if args.export_negs or args.export_only:
-        hn = mine_hard_negatives(train_cache["ent_text"], k=max(1, args.hard_neg_k))
+        hn_full = load_or_mine_hard_negatives(args.cache_dir, train_cache["ent_text"])
         export_path = str(Path(args.cache_dir) / "train" / "hard_negatives.jsonl")
-        export_hard_negatives_jsonl(train_cache["entities"], hn, export_path)
+        export_hard_negatives_jsonl(
+            train_cache["entities"], hn_full[:, : max(1, args.hard_neg_k)], export_path
+        )
         if args.export_only:
             return 0
 
     val_cache = load_split_cache(args.cache_dir, "val")
+
+    # Single post-search step: load the finished study and save its best config's heads.
+    if args.retrain_best:
+        retrain_best(train_cache, val_cache, args)
+        return 0
 
     if args.tune:
         run_optuna(train_cache, val_cache, args)
@@ -574,10 +655,17 @@ def main() -> int:
     if not args.out_dir:
         raise SystemExit("--out-dir is required for training (use --export-only to just mine negatives)")
 
+    hard_negs_full = (
+        load_or_mine_hard_negatives(
+            args.cache_dir, train_cache["ent_text"], k_max=max(HARD_NEG_KMAX, args.hard_neg_k)
+        )
+        if args.hard_neg_k > 0 else None
+    )
     train(
         train_cache=train_cache,
         val_cache=val_cache,
         out_dir=args.out_dir,
+        hard_negs_full=hard_negs_full,
         **_fixed_train_kwargs(args),
         **_cli_hparams(args),
     )
