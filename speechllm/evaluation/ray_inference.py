@@ -8,10 +8,12 @@ multiple workers with GPU acceleration.
 
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import torch
 import ray
+from tqdm import tqdm
 
 from speechllm.config.config_loader import load_config
 from speechllm.evaluation.jsonl_dataset import load_samples_from_jsonl
@@ -301,6 +303,11 @@ class RayInferenceEngine:
         self.config = load_config(config_path)
         self.timeout_s = self.config.get("speechllm", {}).get("timeout_s", 60)
         self.max_tasks_per_actor = self.config.get("speechllm", {}).get("max_tasks_per_actor", 100)
+        # How often the scheduler wakes to reap finished tasks / check deadlines,
+        # and how many times a timed-out sample is retried before it is recorded
+        # as an error (instead of being silently dropped).
+        self.poll_interval_s = self.config.get("speechllm", {}).get("poll_interval_s", 5)
+        self.max_retries = self.config.get("speechllm", {}).get("max_retries", 2)
 
         # Initialize Ray if not already initialized
         if not ray.is_initialized():
@@ -389,107 +396,125 @@ class RayInferenceEngine:
             return []
 
         TIMEOUT_S = self.timeout_s
+        POLL_S = min(self.poll_interval_s, TIMEOUT_S)
         MAX_TASKS_PER_ACTOR = self.max_tasks_per_actor
+        MAX_RETRIES = self.max_retries
 
         actors = [self._new_actor() for _ in range(self.num_workers)]
-
         actor_task_count = {actor: 0 for actor in actors}
-        pending_tasks = {}  # ref -> (actor, sample)
 
+        # ref -> (actor, sample, dispatched_at, attempts). One in-flight task per
+        # actor, so an actor never appears under two refs.
+        pending_tasks: Dict[Any, tuple] = {}
         sample_iter = iter(samples)
 
         successful = 0
         failed = 0
         completed = 0
 
-        # Initial scheduling
+        def dispatch(actor, sample, attempts):
+            """Launch a transcription task, recording when and on which attempt."""
+            ref = actor.transcribe.remote(sample=sample)
+            pending_tasks[ref] = (actor, sample, time.monotonic(), attempts)
+
+        def replace_actor(actor):
+            """Kill ``actor``, drop it from tracking, and return a fresh one."""
+            ray.kill(actor)
+            if actor in actors:
+                actors.remove(actor)
+            actor_task_count.pop(actor, None)
+            fresh = self._new_actor()
+            actors.append(fresh)
+            actor_task_count[fresh] = 0
+            return fresh
+
+        # Initial scheduling: one sample per actor.
         for actor in actors:
             try:
-                sample = next(sample_iter)
+                dispatch(actor, next(sample_iter), attempts=0)
             except StopIteration:
                 break
 
-            ref = actor.transcribe.remote(sample=sample)
-            pending_tasks[ref] = (actor, sample)
-
+        pbar = tqdm(total=total_samples, desc="Transcribing", unit="sample")
         while pending_tasks:
+            # Wake every POLL_S to reap finished work and check deadlines, instead
+            # of blocking a full TIMEOUT_S when nothing has finished yet.
             done, _ = ray.wait(
                 list(pending_tasks.keys()),
-                timeout=TIMEOUT_S,
+                timeout=POLL_S,
                 num_returns=1,
             )
 
-            if not done:
-                # Timeout: assume one task is stuck
-                stuck_ref = list(pending_tasks.keys())[0]
-                actor, sample = pending_tasks.pop(stuck_ref)
+            # (a) Reap a finished task: record result, recycle the actor if it has
+            #     hit its task cap, then hand it the next input sample.
+            if done:
+                ref = done[0]
+                actor, sample, _, _ = pending_tasks.pop(ref)
 
-                logger.warning(
-                    f"Timeout reached. Restarting actor for sample {sample.get('sample_id')}"
-                )
+                try:
+                    result_data = ray.get(ref)
+                    self._append_result_to_jsonl(result_data, output_path)
+                    if result_data.get("error") is None:
+                        successful += 1
+                    else:
+                        failed += 1
+                except Exception as e:
+                    logger.error(f"Error retrieving result: {e}")
+                    failed += 1
 
-                # Kill stuck actor
-                ray.kill(actor)
-
-                # Replace with new actor
-                new_actor = self._new_actor()
-
-                actors.append(new_actor)
-                actor_task_count[new_actor] = 0
-
-                failed += 1
                 completed += 1
+                actor_task_count[actor] += 1
 
+                if actor_task_count[actor] >= MAX_TASKS_PER_ACTOR:
+                    logger.info("Recycling actor to avoid memory or GPU issues")
+                    actor = replace_actor(actor)
+
+                try:
+                    dispatch(actor, next(sample_iter), attempts=0)
+                except StopIteration:
+                    pass
+
+                pbar.update(1)
                 if progress_callback:
                     progress_callback(completed, total_samples)
 
-                continue
-
-            ref = done[0]
-            actor, sample = pending_tasks.pop(ref)
-
-            try:
-                result_data = ray.get(ref)
-
-                self._append_result_to_jsonl(result_data, output_path)
-
-                if result_data.get("error") is None:
-                    successful += 1
+            # (b) Kill only tasks past their OWN deadline and RETRY the sample on a
+            #     fresh actor; record an error only after MAX_RETRIES. This stops
+            #     the tail stragglers from each burning a full TIMEOUT_S and being
+            #     dropped, and it kills the actually-overdue task (not an arbitrary
+            #     one).
+            now = time.monotonic()
+            overdue = [
+                (ref, meta)
+                for ref, meta in pending_tasks.items()
+                if now - meta[2] > TIMEOUT_S
+            ]
+            for ref, (actor, sample, _, attempts) in overdue:
+                pending_tasks.pop(ref, None)
+                fresh = replace_actor(actor)
+                if attempts + 1 <= MAX_RETRIES:
+                    logger.warning(
+                        f"Timeout on sample {sample.get('sample_id')} "
+                        f"(attempt {attempts + 1}/{MAX_RETRIES}); retrying"
+                    )
+                    dispatch(fresh, sample, attempts + 1)
                 else:
+                    logger.error(
+                        f"Sample {sample.get('sample_id')} failed after "
+                        f"{MAX_RETRIES} retries; recording error"
+                    )
+                    sample.setdefault("predicted", "")
+                    sample.setdefault("predicted_language", "unknown")
+                    sample.setdefault("audio_duration_ms", 0.0)
+                    sample["error"] = f"timeout after {MAX_RETRIES} retries"
+                    self._append_result_to_jsonl(sample, output_path)
                     failed += 1
+                    completed += 1
+                    pbar.update(1)
+                    if progress_callback:
+                        progress_callback(completed, total_samples)
 
-            except Exception as e:
-                logger.error(f"Error retrieving result: {e}")
-                failed += 1
-
-            completed += 1
-            actor_task_count[actor] += 1
-
-            # Recycle actor if needed
-            if actor_task_count[actor] >= MAX_TASKS_PER_ACTOR:
-                logger.info("Recycling actor to avoid memory or GPU issues")
-
-                ray.kill(actor)
-
-                new_actor = self._new_actor()
-
-                actors.append(new_actor)
-                actor_task_count[new_actor] = 0
-                actor = new_actor
-
-            # Assign next task
-            try:
-                next_sample = next(sample_iter)
-                new_ref = actor.transcribe.remote(sample=next_sample)
-                pending_tasks[new_ref] = (actor, next_sample)
-            except StopIteration:
-                pass
-
-            if progress_callback:
-                progress_callback(completed, total_samples)
-
-            logger.info(f"Completed {completed}/{total_samples}")
-
+        pbar.close()
         logger.info(f"Finished: {successful} successful, {failed} failed")
 
         results = []

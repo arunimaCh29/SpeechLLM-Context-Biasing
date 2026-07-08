@@ -225,15 +225,20 @@ class WEREvaluator:
 
 
 def get_statistics(results: List[EvaluationResult]) -> Dict[str, Any]:
-    """Calculate aggregate statistics."""
+    """Calculate aggregate statistics.
+    """
     if not results:
         return {}
 
-    ne_agg = NEWERAggregator.from_results(results)
+    # Only successfully-decoded samples contribute to the metrics.
+    valid = [r for r in results if r.error is None and r.predicted]
+    failed_count = len(results) - len(valid)
+
+    ne_agg = NEWERAggregator.from_results(valid)
 
     # Aggregate WER counts
     total_sub, total_ins, total_del, total_words = 0, 0, 0, 0
-    for r in results:
+    for r in valid:
         if r.wer_measure and "wer" in r.wer_measure:
             total_sub += r.wer_measure.get("substitutions", 0)
             total_ins += r.wer_measure.get("insertions", 0)
@@ -242,7 +247,7 @@ def get_statistics(results: List[EvaluationResult]) -> Dict[str, Any]:
                 for t in r.wer_measure["truth"]:
                     total_words += len(t)
 
-    wers = [r.wer for r in results if r.predicted and r.wer >= 0]
+    wers = [r.wer for r in valid if r.wer >= 0]
 
     stats = {
         "avg_wer": float(np.mean(wers)) if wers else 0.0,
@@ -256,7 +261,9 @@ def get_statistics(results: List[EvaluationResult]) -> Dict[str, Any]:
         "total_ins": total_ins,
         "total_del": total_del,
         "total_ref_words": total_words,
-        "sample_count": len(results),
+        "sample_count": len(valid),
+        "failed_count": failed_count,
+        "total_count": len(results),
     }
 
     stats.update({f"ne_{k}": v for k, v in ne_agg.summary().items()})
@@ -307,6 +314,11 @@ def print_evaluation_summary(summary: Dict[str, Any]) -> None:
         logger.info(f"\n--- {lang_code.upper()} ---")
         if stats:
             logger.info(f"  Samples:     {stats.get('sample_count', 0)}")
+            if stats.get("failed_count"):
+                logger.info(
+                    f"  Failed (excluded): {stats.get('failed_count', 0)} "
+                    f"of {stats.get('total_count', 0)}"
+                )
             logger.info(f"  Avg WER:     {stats.get('avg_wer', 0):.4f}")
             logger.info(f"  Median WER:  {stats.get('median_wer', 0):.4f}")
             logger.info(f"  Min WER:     {stats.get('min_wer', 0):.4f}")
@@ -324,6 +336,11 @@ def print_evaluation_summary(summary: Dict[str, Any]) -> None:
         logger.info("OVERALL")
         logger.info("=" * 70)
         logger.info(f"  Total Samples: {stats.get('sample_count', 0)}")
+        if stats.get("failed_count"):
+            logger.info(
+                f"  Failed (excluded): {stats.get('failed_count', 0)} "
+                f"of {stats.get('total_count', 0)}"
+            )
         logger.info(f"  Avg WER:       {stats.get('avg_wer', 0):.4f}")
         logger.info(f"  Median WER:    {stats.get('median_wer', 0):.4f}")
         logger.info(f"  Min WER:       {stats.get('min_wer', 0):.4f}")

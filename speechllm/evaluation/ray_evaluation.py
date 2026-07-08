@@ -11,6 +11,7 @@ import os
 from typing import Any, Dict, List, Optional
 
 import ray
+from tqdm import tqdm
 
 from speechllm.evaluation.jsonl_dataset import load_samples_from_jsonl
 from speechllm.evaluation.wer_ne import (
@@ -72,6 +73,13 @@ def evaluate_sample_remote(
         error=None,
     )
     
+
+    incoming_error = sample.get("error")
+    if incoming_error or not predicted:
+        result.error = incoming_error or "No prediction"
+        logger.warning(f"Sample {sample_id}: rejected from metrics ({result.error})")
+        return result
+
     # Early validation: fail fast with clear error for empty ground truth
     if not ground_truth:
         logger.warning(f"Sample {sample_id}: Empty ground truth, skipping evaluation")
@@ -208,6 +216,7 @@ class RayEvaluationEngine:
         completed = 0
 
         # Process in batches with streaming writes
+        pbar = tqdm(total=total_samples, desc="Evaluating", unit="sample")
         for batch_start in range(0, total_samples, batch_size):
             batch_end = min(batch_start + batch_size, total_samples)
             batch = samples[batch_start:batch_end]
@@ -236,11 +245,12 @@ class RayEvaluationEngine:
                     failed += 1
 
             completed += len(batch_results)
+            pbar.update(len(batch_results))
 
             if progress_callback:
                 progress_callback(completed, total_samples)
 
-            logger.info(f"Evaluated {completed}/{total_samples} samples")
+        pbar.close()
 
         # Print final statistics
         if output_path:

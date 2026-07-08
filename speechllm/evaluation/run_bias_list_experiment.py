@@ -96,10 +96,10 @@ def write_size_config(
 
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description="Retrieval bias-list-size experiment")
-    ap.add_argument("--bias-lists-dir", default="/home/vscode/speech-data-gen/data/split/bias_lists")
+    ap.add_argument("--bias-lists-dir", default="/home/vscode/speech-data-gen/data/split/bias_lists_multilingual")
     ap.add_argument("--test-input", default="/home/vscode/speech-data-gen/data/split/test",
                     help="Test JSONL file or dir passed to run_ray_evaluation --input")
-    ap.add_argument("--projection-dir", default="/home/vscode/speech-data-gen/data/split/heads_ref_300",
+    ap.add_argument("--projection-dir", default="/home/vscode/speech-data-gen/data/split/heads_ref_300_fix",
                     help="Trained heads (text_proj.pt/speech_proj.pt) for index build + query")
     ap.add_argument("--base-config", default="speechllm/config/config.yaml")
     ap.add_argument("--index-root", default="/home/vscode/speech-data-gen/data/split/index",
@@ -107,7 +107,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--eval-root", default=None,
                     help="Per-size eval outputs under <eval-root>/bias_<label>/ "
                          "(default: evaluation.evaluation_folder from base config)")
-    ap.add_argument("--work-dir", default="/home/vscode/speech-data-gen/data/split/bias_experiment",
+    ap.add_argument("--work-dir", default="/home/vscode/speech-data-gen/data/split/bias_experiment_multilingual_full",
                     help="Where generated per-size configs are written")
     ap.add_argument("--no-quantize", action="store_true", default=None,
                     help="Force flat IndexFlatIP (default: follow retrieval.quantize in base config)")
@@ -135,7 +135,7 @@ def main() -> int:
     with open(args.base_config, encoding="utf-8") as f:
         base_cfg = yaml.safe_load(f)
     eval_root = args.eval_root or base_cfg.get("evaluation", {}).get(
-        "evaluation_folder", "/home/vscode/speech-data-gen/data/split/bias_list_eval"
+        "evaluation_folder", "/home/vscode/speech-data-gen/data/split/bias_list_eval_full"
     )
     quantize = base_cfg.get("retrieval", {}).get("quantize", False)
     no_quantize = (not quantize) if args.no_quantize is None else args.no_quantize

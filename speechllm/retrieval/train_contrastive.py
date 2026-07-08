@@ -185,7 +185,7 @@ def train(
     dropout: float = 0.0,
     warmup_ratio: float = 0.1,
     patience: int = 5,
-    min_delta: float = 0.001,
+    min_delta: float = 0.0001,
     device: str = "cuda",
     seed: int = 0,
     trial: Optional["optuna.Trial"] = None,
@@ -334,10 +334,10 @@ def train(
             epochs_no_improve += 1
 
         # Optuna: report recall@5 (the objective) and let the pruner cut lagging trials.
-        if trial is not None:
+        '''if trial is not None:
             trial.report(r5, epoch)
             if trial.should_prune():
-                raise optuna.TrialPruned()
+                raise optuna.TrialPruned()'''
 
         if epoch % 5 == 0:
             logger.info(
@@ -472,13 +472,13 @@ def suggest_params(trial: "optuna.Trial") -> Dict:
         "lr": trial.suggest_float("lr", 1e-4, 5e-3, log=True),
         "weight_decay": trial.suggest_float("weight_decay", 1e-6, 1e-4, log=True),
         "temp": trial.suggest_float("temp", 0.001, 0.01, log=True),
-        "batch_size": trial.suggest_categorical("batch_size", [256, 512, 1024]),
-        "hard_neg_k": trial.suggest_int("hard_neg_k", 5, 25),
-        "out_dim": trial.suggest_categorical("out_dim", [128, 256]),
-        "hidden": trial.suggest_categorical("hidden", [128, 256, 512, 1024]),
-        "num_layers": trial.suggest_int("num_layers", 1, 2),
+        "batch_size": 1024,
+        "hard_neg_k": trial.suggest_int("hard_neg_k", 10, 25),
+        "out_dim": 256,
+        "hidden": 512,
+        "num_layers": 1,
         "dropout": trial.suggest_float("dropout", 0.0, 0.5),
-        "combine_weight": trial.suggest_float("combine_weight", 0.1, 0.9),
+        "combine_weight": 0.5, # trial.suggest_float("combine_weight", 0.1, 0.9),
         "warmup_ratio": trial.suggest_float("warmup_ratio", 0.0, 0.3),
     }
 

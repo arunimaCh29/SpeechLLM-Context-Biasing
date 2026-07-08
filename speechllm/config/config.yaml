@@ -40,7 +40,7 @@ speechllm:
   temperature: 0.0
   max_tokens: 4168
   top_p: 0.95
-  timeout_s: 60
+  timeout_s: 180
   max_tasks_per_actor: 500
 
 
@@ -312,9 +312,9 @@ paths:
 
 
 evaluation:
-  use_context: True
+  use_context: false
   nwer_threshold: 0.1  # Threshold for collecting high NE-WER entities
-  evaluation_folder: "/home/vscode/speech-data-gen/data/eval_vox3_contrastive_test" #"data_persona/eval_result_300_vox3"  # Folder to look for evaluation results
+  evaluation_folder: "/home/vscode/speech-data-gen/data/eval_vox3_contrastive_test_b" #"data_persona/eval_result_300_vox3"  # Folder to look for evaluation results
   phoneme_prompt: False  # Enable phoneme prompts for named entities
   no_json_output: False  # When True, output plain text instead of JSON structure
   prompts:
@@ -440,7 +440,7 @@ dataset:
 
 
 retrieval:
-  use_retrieval: true
+  use_retrieval: false
   retrieval_log_path: "/home/vscode/speech-data-gen/data/split/retrieval_log/retrieval_log_300.jsonl"
 
   # GPU-resident SONAR + projection heads + FAISS pool shared by the CPU-only
