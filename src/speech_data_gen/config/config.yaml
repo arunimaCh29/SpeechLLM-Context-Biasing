@@ -22,8 +22,8 @@ models:
 tts_server:
   base_url: "http://10.116.25.40:30610"
   api_key: "EMPTY"
-  model: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
-  speech_samples_dir: data/audio_trial1"
+  model: "k2-fsa/OmniVoice"
+  speech_samples_dir: data/audio_trial_voxtral
   task_type: "Base"                   
   max_new_tokens: 4096                
   reference_audio: null
@@ -252,7 +252,7 @@ paths:
   raw_entities: "data/entities/named_entities.jsonl"
   cleaned_entities: "data/cleaned/cleaned_entities.jsonl"
   output_dir: "data/generated_minimax"
-  audio_dir: "data/audio_minimax"
+  audio_dir: "data/audio_trial_voxtral"
   persona_cache: "data/cache/personas.json"
   output_dataset: "data/generated_minimax/final_dataset.jsonl"
   intermediate_dir: "data/generated_minimax/intermediate"

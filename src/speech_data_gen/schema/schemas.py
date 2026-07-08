@@ -87,6 +87,12 @@ class EntityType(str, Enum):
     LOC = "LOC"
     ORG = "ORG"
     PERSON = "PERSON"
+    # MSNER coarse NER categories (per the paper's fine->coarse grouping)
+    WHEN = "WHEN"
+    QUANT = "QUANT"
+    PLACE = "PLACE"
+    NORP = "NORP"
+    LAW = "LAW"
 
 
 class TargetLanguage(str, Enum):

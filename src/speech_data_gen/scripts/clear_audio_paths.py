@@ -43,17 +43,28 @@ def _should_clear(value) -> bool:
     return isinstance(value, str) and bool(value) and bool(_AUDIO_PATH_RE.search(value))
 
 
-def _clear_fields(record: dict) -> bool:
-    """Blank audio-path fields pointing at data/audio[_trial]; True if changed."""
+def _clear_fields(record: dict, clear_all: bool = False) -> bool:
+    """Blank audio-path fields; True if changed.
+
+    By default only clears values pointing at data/audio[_trial]. With
+    ``clear_all`` set, blanks both fields whenever they hold a non-empty
+    string, regardless of the path (used when repointing a split at a new
+    TTS run).
+    """
     changed = False
     for field in FIELDS:
-        if _should_clear(record.get(field)):
+        value = record.get(field)
+        if clear_all:
+            should = isinstance(value, str) and bool(value)
+        else:
+            should = _should_clear(value)
+        if should:
             record[field] = ""
             changed = True
     return changed
 
 
-def process_json_file(path: Path, apply: bool) -> bool:
+def process_json_file(path: Path, apply: bool, clear_all: bool = False) -> bool:
     """Clear the fields in a single-object JSON file. Returns True if it changed."""
     try:
         with open(path, "r", encoding="utf-8") as fh:
@@ -62,7 +73,7 @@ def process_json_file(path: Path, apply: bool) -> bool:
         print(f"  ! skipping unreadable file {path.name}: {exc}")
         return False
 
-    if not _clear_fields(record):
+    if not _clear_fields(record, clear_all):
         return False
 
     if apply:
@@ -71,7 +82,7 @@ def process_json_file(path: Path, apply: bool) -> bool:
     return True
 
 
-def process_jsonl_file(path: Path, apply: bool) -> int:
+def process_jsonl_file(path: Path, apply: bool, clear_all: bool = False) -> int:
     """Clear the field on every matching line in a JSONL file; returns #changed."""
     try:
         with open(path, "r", encoding="utf-8") as fh:
@@ -92,7 +103,7 @@ def process_jsonl_file(path: Path, apply: bool) -> int:
         except json.JSONDecodeError:
             out_lines.append(line)
             continue
-        if _clear_fields(record):
+        if _clear_fields(record, clear_all):
             changed += 1
             out_lines.append(json.dumps(record, ensure_ascii=False) + "\n")
         else:
@@ -124,6 +135,13 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Write changes. Without this flag the script only reports (dry run).",
     )
+    parser.add_argument(
+        "--all",
+        dest="clear_all",
+        action="store_true",
+        help="Blank both audio-path fields regardless of value (not just "
+        "data/audio[_trial]). Use when repointing a split at a new TTS run.",
+    )
     return parser.parse_args()
 
 
@@ -140,7 +158,7 @@ def main() -> None:
         files = sorted(json_dir.glob("*.json"))
         json_total = len(files)
         for fpath in files:
-            if process_json_file(fpath, args.apply):
+            if process_json_file(fpath, args.apply, args.clear_all):
                 json_changed += 1
         print(
             f"intermediate JSON: {json_changed}/{json_total} files "
@@ -155,7 +173,7 @@ def main() -> None:
         if not jsonl_files:
             print(f"no JSONL files matched: {args.jsonl}")
         for fpath in jsonl_files:
-            changed = process_jsonl_file(fpath, args.apply)
+            changed = process_jsonl_file(fpath, args.apply, args.clear_all)
             print(
                 f"  {fpath}: {changed} lines "
                 f"{'updated' if args.apply else 'would change'}"
