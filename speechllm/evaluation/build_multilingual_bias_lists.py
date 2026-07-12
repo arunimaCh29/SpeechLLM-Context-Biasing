@@ -165,7 +165,7 @@ def main() -> int:
         default="/home/vscode/speech-data-gen/data/entities_new",
         help="Directory with entities_<lang>.jsonl and named_entities.jsonl",
     )
-    ap.add_argument("--out-dir", default="/home/vscode/speech-data-gen/data/split/bias_lists_multilingual_full", help="default: <split-root>/bias_lists_multilingual_full")
+    ap.add_argument("--out-dir", default="/home/vscode/speech-data-gen/data/msner/bias_lists_multilingual_full", help="default: <split-root>/bias_lists_multilingual_full")
     ap.add_argument(
         "--languages",
         nargs="+",
@@ -190,7 +190,7 @@ def main() -> int:
     out_dir = args.out_dir or os.path.join(split_root, "bias_lists_multilingual")
     os.makedirs(out_dir, exist_ok=True)
 
-    test_iter = _iter_test(os.path.join(split_root, "test"))
+    test_iter = _iter_test(split_root) #_iter_test(os.path.join(split_root, "test"))
 
     multiling_iters: Dict[str, Iterator[Dict]] = {}
     for lang in args.languages:

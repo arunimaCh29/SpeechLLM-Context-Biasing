@@ -4,7 +4,7 @@ Script to calculate entity retrieval accuracy.
 
 This script:
 1. Reads the retrieval_log.jsonl file to get retrieved entities for each sample_id
-2. Reads the data_persona jsonl files to get the  actual named entity for each sample_id
+2. Reads the data jsonl files to get the  actual named entity for each sample_id
 3. Calculates what percentage of sample_ids had the original named entity in the list of retrieved_entities
 4. Draws a curve of the entities that were correct with the similarity score
 5. Plots ROC curve for finding the best similarity score threshold
@@ -287,100 +287,93 @@ def plot_roc_curve(
 def main():
     # Paths
     base_dir = "/home/vscode/speech-data-gen/"
-    retrieval_log_path = os.path.join(base_dir, "data/split/bias_experiment_multilingual/retrieval_log_bias_19370.jsonl")
-    data_persona_dir = os.path.join(base_dir, "data/split/test")
-    output_dir = os.path.join(base_dir, "evaluation_results")
+    retrieval_log_dir = os.path.join(base_dir, "data/msner/bias_experiment_multilingual_full/")
+    data_persona_dir = os.path.join(base_dir, "data/msner")
+    output_dir = os.path.join(base_dir, "evaluation_bias_experiment_multilingual_full_msner")
     
     # Create output directory
     os.makedirs(output_dir, exist_ok=True)
+
+    print(f"\nLoading data entities from: {data_persona_dir}")
+    entity_data = load_data_persona_entities(data_persona_dir)
     
     print("=" * 60)
     print("Entity Retrieval Accuracy Calculator")
     print("=" * 60)
+
+    if not os.path.exists(retrieval_log_dir):
+        print('retrieval log path does not exist')
     
-    # Load retrieval log
-    print(f"\nLoading retrieval log from: {retrieval_log_path}")
-    retrieval_data = load_retrieval_log(retrieval_log_path)
-    print(f"Loaded {len(retrieval_data)} retrieval entries")
+    for file in Path(retrieval_log_dir).glob('*.jsonl'):
+        print(f"\nLoading retrieval log from: {file}")
+        retrieval_data = load_retrieval_log(file)
+        print(f"Loaded {len(retrieval_data)} retrieval entries")
     
-    # Load data_persona entities
-    print(f"\nLoading data_persona entities from: {data_persona_dir}")
-    entity_data = load_data_persona_entities(data_persona_dir)
+        results = calculate_accuracy(retrieval_data, entity_data)
     
-    # Calculate accuracy
-    print("\nCalculating accuracy...")
-    results = calculate_accuracy(retrieval_data, entity_data)
-    
-    # Print results
-    print("\n" + "=" * 60)
-    print("RESULTS")
-    print("=" * 60)
-    print(f"Total samples: {results['total_samples']}")
-    print(f"Correct retrievals: {results['correct_retrievals']}")
-    print(f"Incorrect retrievals: {results['incorrect_retrievals']}")
-    print(f"Accuracy: {results['accuracy_percentage']:.2f}%")
-    
-    # Save results to JSON
-    results_output_path = os.path.join(output_dir, "retrieval_accuracy_results_overlap_19370.json")
-    with open(results_output_path, 'w') as f:
-        # Convert tuples to lists for JSON serialization
-        results_json = {
-            'total_samples': results['total_samples'],
-            'correct_retrievals': results['correct_retrievals'],
-            'incorrect_retrievals': results['incorrect_retrievals'],
-            'accuracy_percentage': results['accuracy_percentage'],
-            'correct_with_scores': [[sid, score] for sid, score in results['correct_with_scores']],
-            'incorrect_samples': results['incorrect_samples']
-        }
-        json.dump(results_json, f, indent=2)
-    print(f"\nResults saved to: {results_output_path}")
-    
-    # Draw similarity curve
-    curve_output_path = os.path.join(output_dir, "retrieval_similarity_curve_overlap_19370.png")
-    stats = draw_similarity_curve(
-        results['correct_with_scores'],
-        curve_output_path,
-        title=f"Entity Retrieval Accuracy: {results['accuracy_percentage']:.2f}%"
-    )
-    
-    print("\n" + "=" * 60)
-    print("SIMILARITY SCORE STATISTICS")
-    print("=" * 60)
-    print(f"Mean similarity score: {stats['mean_score']:.4f}")
-    print(f"Median similarity score: {stats['median_score']:.4f}")
-    print(f"Min similarity score: {stats['min_score']:.4f}")
-    print(f"Max similarity score: {stats['max_score']:.4f}")
-    print(f"Std deviation: {stats['std_score']:.4f}")
-    
-    # Plot ROC curve
-    roc_output_path = os.path.join(output_dir, "retrieval_roc_curve_overlap_19370.png")
-    roc_stats = plot_roc_curve(
-        results['all_scores'],
-        roc_output_path,
-        title=f"ROC Curve - AUC: {results['accuracy_percentage']:.2f}%"
-    )
-    
-    print("\n" + "=" * 60)
-    print("ROC CURVE STATISTICS")
-    print("=" * 60)
-    print(f"AUC Score: {roc_stats['auc']:.4f}")
-    print(f"Optimal threshold: {roc_stats['optimal_threshold']:.4f}")
-    print(f"TPR at optimal threshold: {roc_stats['optimal_tpr']:.4f}")
-    print(f"FPR at optimal threshold: {roc_stats['optimal_fpr']:.4f}")
-    
-    # Print some incorrect examples
-    if results['incorrect_samples']:
+        print(f"Total samples: {results['total_samples']}")
+        print(f"Correct retrievals: {results['correct_retrievals']}")
+        print(f"Incorrect retrievals: {results['incorrect_retrievals']}")
+        print(f"Accuracy: {results['accuracy_percentage']:.2f}%")
+        file_name = Path(file).stem.split('_')[3]
+
+        
+        results_output_path = os.path.join(output_dir, f"retrieval_accuracy_results_overlap_{file_name}.json")
+        with open(results_output_path, 'w') as f:
+            # Convert tuples to lists for JSON serialization
+            results_json = {
+                'total_samples': results['total_samples'],
+                'correct_retrievals': results['correct_retrievals'],
+                'incorrect_retrievals': results['incorrect_retrievals'],
+                'accuracy_percentage': results['accuracy_percentage'],
+                'correct_with_scores': [[sid, score] for sid, score in results['correct_with_scores']],
+                'incorrect_samples': results['incorrect_samples']
+            }
+            json.dump(results_json, f, indent=2)
+        print(f"\nResults saved to: {results_output_path}")
+        
+        # Draw similarity curve
+        curve_output_path = os.path.join(output_dir, f"retrieval_similarity_curve_overlap_{file_name}.png")
+        stats = draw_similarity_curve(
+            results['correct_with_scores'],
+            curve_output_path,
+            title=f"Entity Retrieval Accuracy: {results['accuracy_percentage']:.2f}%"
+        )
+        
         print("\n" + "=" * 60)
-        print("SAMPLE INCORRECT RETRIEVALS (first 5)")
+        print("SIMILARITY SCORE STATISTICS")
         print("=" * 60)
-        for i, inc in enumerate(results['incorrect_samples'][:5]):
-            print(f"\n{i+1}. Sample ID: {inc['sample_id']}")
-            print(f"   Actual entity: {inc['actual_entity']}")
-            print(f"   Top retrieved: {inc['retrieved_entities']}")
-    
-    print("\n" + "=" * 60)
-    print("COMPLETE")
-    print("=" * 60)
+        print(f"Mean similarity score: {stats['mean_score']:.4f}")
+        print(f"Median similarity score: {stats['median_score']:.4f}")
+        print(f"Min similarity score: {stats['min_score']:.4f}")
+        print(f"Max similarity score: {stats['max_score']:.4f}")
+        print(f"Std deviation: {stats['std_score']:.4f}")
+        
+        # Plot ROC curve
+        roc_output_path = os.path.join(output_dir, f"retrieval_roc_curve_overlap_{file_name}.png")
+        roc_stats = plot_roc_curve(
+            results['all_scores'],
+            roc_output_path,
+            title=f"ROC Curve - AUC: {results['accuracy_percentage']:.2f}%"
+        )
+        
+        print("\n" + "=" * 60)
+        print("ROC CURVE STATISTICS")
+        print("=" * 60)
+        print(f"AUC Score: {roc_stats['auc']:.4f}")
+        print(f"Optimal threshold: {roc_stats['optimal_threshold']:.4f}")
+        print(f"TPR at optimal threshold: {roc_stats['optimal_tpr']:.4f}")
+        print(f"FPR at optimal threshold: {roc_stats['optimal_fpr']:.4f}")
+        
+        # Print some incorrect examples
+        if results['incorrect_samples']:
+            print("\n" + "=" * 60)
+            print("SAMPLE INCORRECT RETRIEVALS (first 5)")
+            print("=" * 60)
+            for i, inc in enumerate(results['incorrect_samples'][:5]):
+                print(f"\n{i+1}. Sample ID: {inc['sample_id']}")
+                print(f"   Actual entity: {inc['actual_entity']}")
+                print(f"   Top retrieved: {inc['retrieved_entities']}")
 
 
 if __name__ == "__main__":
