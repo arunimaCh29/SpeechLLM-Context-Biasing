@@ -190,8 +190,11 @@ class PhoneticEmbeddingRetriever:
             logger.info(f"Loading FAISS index from {self.faiss_index_path}")
             self.faiss_index = faiss.read_index(self.faiss_index_path)
             return
-        
-        logger.warning(" Index not initialized or loaded")
+
+        raise FileNotFoundError(
+            f"FAISS index not found at '{self.faiss_index_path}'. Build it with "
+            "speechllm/retrieval/build_sonar_index.py before running retrieval."
+        )
 
     def _encode_audio(self, audio_path: str, language_code: str = "de") -> np.ndarray:
         """
@@ -215,6 +218,8 @@ class PhoneticEmbeddingRetriever:
         self,
         audio_path: str,
         language_code: str = "en",
+        transcript: Optional[str] = None,
+        entity: Optional[str] = None,
     ) -> RetrievalResult:
         """
         Retrieve entities using overlapping windows across the full audio.
@@ -236,7 +241,9 @@ class PhoneticEmbeddingRetriever:
                 waveform = resampler(waveform)
 
             y_mono = waveform.mean(dim=0).numpy()
-            segments, _ = self.segmenter.process(audio_path, y=y_mono)
+            segments, _ = self.segmenter.process(
+                audio_path, y=y_mono, transcript=transcript, entity=entity, language_code=language_code
+            )
             logger.info(f"Overlapping window segmentation created {len(segments)} segments")
 
             # Per-window top-K search; max-pool scores across windows per entity
@@ -296,9 +303,13 @@ class PhoneticEmbeddingRetriever:
         self,
         audio_path: str,
         language_code: str = "en",
+        transcript: Optional[str] = None,
+        entity: Optional[str] = None,
     ) -> RetrievalResult:
         """Retrieve relevant entities from audio using overlapping window segmentation."""
-        return self._retrieve_with_segments(audio_path, language_code=language_code)
+        return self._retrieve_with_segments(
+            audio_path, language_code=language_code, transcript=transcript, entity=entity
+        )
 
     def save_index(self, index_path: Optional[str] = None):
         """Save FAISS index to file."""

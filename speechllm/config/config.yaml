@@ -312,7 +312,7 @@ paths:
 
 
 evaluation:
-  use_context: True
+  use_context: false
   nwer_threshold: 0.1  # Threshold for collecting high NE-WER entities
   evaluation_folder: "/home/vscode/speech-data-gen/data/eval_gemma_dataset_vox3_1000" #"data_persona/eval_result_300_vox3"  # Folder to look for evaluation results
   phoneme_prompt: False  # Enable phoneme prompts for named entities
@@ -440,29 +440,32 @@ dataset:
 
 
 retrieval:
-  use_retrieval: false
-  retrieval_log_path: "data_persona/retrieval/eval_vox3_overlap.jsonl"
+  use_retrieval: true
+  retrieval_log_path: "/home/vscode/speech-data-gen/data/split/overlap_segmentation_multisegment/retrieval/eval_vox3_overlap.jsonl"
 
   # Entity bias list - path to JSON file containing entities with phonemes
-  entity_file: "data_persona/generated/sonar_faiss_index_entities.json"
+  entity_file: "/home/vscode/speech-data-gen/data/split/overlap_segmentation_baseline/sonar_faiss_index_entities.json"
 
-  faiss_index_path: "data_persona/generated/sonar_faiss_index.bin"
+  faiss_index_path: "/home/vscode/speech-data-gen/data/split/overlap_segmentation_baseline/sonar_faiss_index.bin"
 
   # Segment settings for long audio
-  use_segments: false
+  use_segments: true
   segment_duration: 5.0
   auto_segment_threshold: 5.0
+  num_retrieval_actors: 6
 
   # Overlapping window segmentation settings
   mel_pause_segmenter:
     sr: 16000
     overlap_window_size: 5.0
     overlap_duration: 2.0
-    segment_stats_log: "evaluation_results/segment_stats_overlap.jsonl"
+    segment_stats_log: "/home/vscode/speech-data-gen/data/split/overlap_segmentation_multisegment/segment_stats_overlap.jsonl"
+    baseline_forced_alignment: false
+    alignment_device: "cuda"
 
   # SONAR-specific retrieval settings (for phonetic_embedding_sonar.py)
   sonar:
     text_encoder_model: "text_sonar_basic_encoder"
-    index_output_path: "data_persona/generated/sonar_faiss_index.bin"
+    index_output_path: "/home/vscode/speech-data-gen/data/split/overlap_segmentation_multisegment/sonar_faiss_index.bin"
     window_k: 15
     final_k: 30

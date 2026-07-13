@@ -286,10 +286,10 @@ def plot_roc_curve(
 
 def main():
     # Paths
-    base_dir = "/home/vscode/speech-model-evaluation"
-    retrieval_log_path = os.path.join(base_dir, "data_persona/retrieval/eval_vox3_overlap.jsonl")
-    data_persona_dir = os.path.join(base_dir, "data_persona/generated")
-    output_dir = os.path.join(base_dir, "evaluation_results")
+    base_dir = "/home/vscode/speech-data-gen"
+    retrieval_log_path = os.path.join(base_dir, "data/split/overlap_segmentation_baseline/retrieval/eval_vox3_overlap.jsonl")
+    data_persona_dir = os.path.join(base_dir, "data/split/test/")
+    output_dir = os.path.join(base_dir, "data/split/overlap_segmentation_baseline/")
     
     # Create output directory
     os.makedirs(output_dir, exist_ok=True)

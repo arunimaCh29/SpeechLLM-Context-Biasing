@@ -245,18 +245,11 @@ def run_inference(
         context_entities=context_entities,
     )
 
-    # Progress callback
-    def progress_callback(completed: int, total: int):
-        logger.info(
-            f"Progress: {completed}/{total} samples ({100 * completed / total:.1f}%)"
-        )
-
     # Run inference
     num_processed = inference_engine.transcribe(
         input_path=input_path,
         output_path=output_path,
         max_samples=max_samples,
-        progress_callback=progress_callback,
     )
 
     # Shutdown Ray
@@ -296,18 +289,11 @@ def run_evaluation(
         num_workers=num_workers,
     )
 
-    # Progress callback
-    def progress_callback(completed: int, total: int):
-        logger.info(
-            f"Progress: {completed}/{total} samples ({100 * completed / total:.1f}%)"
-        )
-
     # Run evaluation
     num_evaluated = evaluation_engine.evaluate(
         input_path=input_path,
         output_path=output_path,
         max_samples=max_samples,
-        progress_callback=progress_callback,
     )
 
     # Load and aggregate results
