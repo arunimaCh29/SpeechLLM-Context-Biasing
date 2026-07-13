@@ -440,7 +440,7 @@ dataset:
 
 
 retrieval:
-  use_retrieval: false
+  use_retrieval: true
   retrieval_log_path: "/home/vscode/speech-data-gen/data/split/retrieval_log/retrieval_log_300.jsonl"
 
   # GPU-resident SONAR + projection heads + FAISS pool shared by the CPU-only

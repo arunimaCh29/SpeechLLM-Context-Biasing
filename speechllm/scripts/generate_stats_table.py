@@ -10,13 +10,13 @@ import json
 import re
 from pathlib import Path
 
-STATS_DIR = Path("/home/vscode/speech-data-gen/data/stats/msner")
+STATS_DIR = Path("/home/vscode/speech-data-gen/data/stats/omnivoice")
 ONLY_EN_DIR = STATS_DIR / "only_en"
-OUTPUT = STATS_DIR / "stats_table.md"
+OUTPUT = STATS_DIR / "stats_table_omnivoice.md"
 
 # Folder holding retrieval accuracy results, one JSON per bias-list number.
 RETRIEVAL_DIR = Path(
-    "/home/vscode/speech-data-gen/evaluation_bias_experiment_multilingual_full_msner"
+    "/home/vscode/speech-data-gen/evaluation_bias_experiment_multilingual_full_omnivoice"
 )
 RETRIEVAL_PREFIX = "retrieval_accuracy_results_overlap_"
 

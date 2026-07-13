@@ -287,9 +287,9 @@ def plot_roc_curve(
 def main():
     # Paths
     base_dir = "/home/vscode/speech-data-gen/"
-    retrieval_log_dir = os.path.join(base_dir, "data/msner/bias_experiment_multilingual_full/")
-    data_persona_dir = os.path.join(base_dir, "data/msner")
-    output_dir = os.path.join(base_dir, "evaluation_bias_experiment_multilingual_full_msner")
+    retrieval_log_dir = os.path.join(base_dir, "data/split_voxtral/bias_experiment_multilingual_full/")
+    data_persona_dir = os.path.join(base_dir, "data/split_voxtral/test")
+    output_dir = os.path.join(base_dir, "evaluation_bias_experiment_multilingual_full_omnivoice")
     
     # Create output directory
     os.makedirs(output_dir, exist_ok=True)
