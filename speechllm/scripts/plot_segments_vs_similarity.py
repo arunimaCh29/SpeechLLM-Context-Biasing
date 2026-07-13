@@ -20,10 +20,10 @@ import matplotlib.ticker as ticker
 from collections import defaultdict
 
 BASE_DIR = "/home/vscode/speech-data-gen"
-RETRIEVAL_RESULTS = os.path.join(BASE_DIR, "data/split/overlap_segmentation_baseline/retrieval_accuracy_results_overlap.json")
-EVAL_LOG = os.path.join(BASE_DIR, "data/split/overlap_segmentation_baseline/retrieval/eval_vox3_overlap.jsonl")
-SEGMENT_STATS = os.path.join(BASE_DIR, "data/split/overlap_segmentation_baseline/segment_stats_overlap.jsonl")
-OUTPUT_PATH = os.path.join(BASE_DIR, "data/split/overlap_segmentation_baseline/segments_vs_similarity_overlap.png")
+RETRIEVAL_RESULTS = os.path.join(BASE_DIR, "data/msner/overlap_segmentation_msner/retrieval_accuracy_results_overlap.json")
+EVAL_LOG = os.path.join(BASE_DIR, "data/msner/overlap_segmentation_msner/retrieval/eval_vox3_overlap.jsonl")
+SEGMENT_STATS = os.path.join(BASE_DIR, "data/msner/overlap_segmentation_msner/segment_stats_overlap.jsonl")
+OUTPUT_PATH = os.path.join(BASE_DIR, "data/msner/overlap_segmentation_msner/segments_vs_similarity_overlap.png")
 
 
 def load_correct_scores(path: str) -> list[tuple[str, float]]:
