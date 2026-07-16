@@ -18,6 +18,7 @@ SONAR_SPEECH_ENCODERS = {
     "fr": "sonar_speech_encoder_fra",  # French
     "it": "sonar_speech_encoder_ita",  # Italian
     "es": "sonar_speech_encoder_spa",  # Spanish
+    "en": "sonar_speech_encoder_eng"
 }
 
 def download_model(encoder_name: str, language: str):

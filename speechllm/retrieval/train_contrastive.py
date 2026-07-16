@@ -473,12 +473,12 @@ def suggest_params(trial: "optuna.Trial") -> Dict:
         "weight_decay": trial.suggest_float("weight_decay", 1e-6, 1e-4, log=True),
         "temp": trial.suggest_float("temp", 0.001, 0.01, log=True),
         "batch_size": 1024,
-        "hard_neg_k": trial.suggest_int("hard_neg_k", 10, 25),
+        "hard_neg_k": trial.suggest_int("hard_neg_k", 15, 25),
         "out_dim": 256,
         "hidden": 512,
         "num_layers": 1,
         "dropout": trial.suggest_float("dropout", 0.0, 0.5),
-        "combine_weight": 0.5, # trial.suggest_float("combine_weight", 0.1, 0.9),
+        "combine_weight": trial.suggest_float("combine_weight", 0.1, 0.9),
         "warmup_ratio": trial.suggest_float("warmup_ratio", 0.0, 0.3),
     }
 

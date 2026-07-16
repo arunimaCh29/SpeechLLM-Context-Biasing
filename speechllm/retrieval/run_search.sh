@@ -5,13 +5,13 @@
 # CUDA context, and RNG state. See train_contrastive.py.
 set -euo pipefail
 
-CACHE_DIR=/home/vscode/speech-data-gen/data/split/embedding_cache
-OUT_DIR=/home/vscode/speech-data-gen/data/split/heads_ref_300_fix_we
+CACHE_DIR=/home/vscode/speech-data-gen/data/split/embedding_cache_with_monolingual/
+OUT_DIR=/home/vscode/speech-data-gen/data/split/heads_ref_300_fix_monolingual
 DB=/home/vscode/speech-data-gen/data/split/optuna.db
 STORAGE="sqlite:///${DB}"
-STUDY=optuna_retrieval_refactor_300_fix_we
+STUDY=optuna_retrieval_refactor_300_fix_monolingual
 WORKERS=8
-TRIALS_PER_WORKER=38          # 8 x 38 = 304 >= 300 (each worker runs its own n_trials)
+TRIALS_PER_WORKER=48          # 8 x 38 = 304 >= 300 (each worker runs its own n_trials)
 EPOCHS=25
 SEED=50                        # fixed across workers: deterministic objective per config
 SCRIPT="$(dirname "$0")/train_contrastive.py"

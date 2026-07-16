@@ -41,6 +41,7 @@ SONAR_SPEECH_ENCODERS = {
     "fr": "sonar_speech_encoder_fra",  # French
     "it": "sonar_speech_encoder_ita",  # Italian
     "es": "sonar_speech_encoder_spa",  # Spanish
+    "en": "sonar_speech_encoder_eng"
 }
 DEFAULT_SONAR_ENCODER = "sonar_speech_encoder_deu"
 
