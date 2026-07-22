@@ -67,17 +67,6 @@ def sort_bias_tokens(tokens):
                                          if t in BIAS_ORDER else len(BIAS_ORDER), t))
 
 
-def bias_size_value(token):
-    """Numeric x position for a bias token. "base" is plotted at 3.4k entities.
-
-    The base list is the 3377 unique test entities, so placing it just below
-    5k keeps the log axis honest instead of inventing a zero.
-    """
-    if token == "base":
-        return 3.4
-    return float(token.rstrip("k"))
-
-
 def read_stat_file(path):
     """Read one stat JSON into {wer, ne_em, ne_cer, samples, failed}.
 
@@ -243,20 +232,42 @@ def load_stats_table(path):
     return rows
 
 
-def bias_series(rows, metric):
-    """Pull (sizes, values) for one metric out of ``bias_*`` rows of a table.
+def bias_row_series(rows):
+    """Pull [(token, metrics)] out of the ``bias_*`` rows of a parsed table.
 
     ``rows`` is the mapping returned by :func:`load_stats_table`. Rows that are
-    not bias-list runs, and rows missing the metric, are skipped.
+    not bias-list runs are skipped, and the English-only and phoneme variants
+    are left out so one token maps to one run.
     """
-    tokens = [t for t in (bias_token(name) for name in rows) if t]
-    tokens = sort_bias_tokens(sorted(set(tokens)))
-    sizes, values = [], []
+    tokens = sort_bias_tokens({t for t in (bias_token(n) for n in rows) if t})
+    out = []
     for token in tokens:
         key = next((n for n in rows if bias_token(n) == token
                     and not n.endswith("_en") and not n.endswith("_phoneme")), None)
-        if key is None or rows[key].get(metric) is None:
+        if key is not None:
+            out.append((token, rows[key]))
+    return out
+
+
+def load_per_language(path):
+    """Read one stat JSON into {language: metric dict}.
+
+    The per-file blocks of a stat file are one evaluation JSONL per language,
+    so ``base_name`` is the language code. Used for the per-language figure,
+    where an aggregate would hide that the bias slot behaves differently in
+    each language.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return {}
+    with open(path, encoding="utf-8") as f:
+        blob = json.load(f)
+    out = {}
+    for entry in blob.get("files", []):
+        stats = entry.get("statistics", {})
+        if not stats.get("sample_count"):
             continue
-        sizes.append(bias_size_value(token))
-        values.append(rows[key][metric])
-    return sizes, values
+        out[entry.get("base_name", "")] = {
+            name: stats.get(key, 0.0) * 100.0 for name, key in METRIC_KEYS.items()
+        } | {"samples": stats["sample_count"]}
+    return out
