@@ -41,7 +41,7 @@ def _get_retriever(retrieval_config: dict, device: str, config_path: Optional[st
         min_score=min_score,
     )
 
-@ray.remote(num_cpus=1)
+@ray.remote(num_cpus=0)
 class RetrievalActor:
     """GPU-resident SONAR encoder + projection heads + FAISS, shared by CPU workers.
 
