@@ -213,14 +213,14 @@ class SpeechLLMClient:
                 logger.debug(f"Raw response content: {raw_content}")
                 
                 # Ultravox model returns content with special tags that need to be cleaned
-                '''if raw_content and "ultravox" in self.model.lower():
+                if raw_content and "ultravox" in self.model.lower():
                     # Remove text between <think> and </think> tags
                     
                     cleaned_content = re.sub(r'<think>.*?</think>', '', raw_content, flags=re.DOTALL)
                     # Remove \n from the remaining text
                     cleaned_content = cleaned_content.replace('\\n', '').replace('\n', '')
-                    logger.debug(f"Cleaned ultravox content: {cleaned_content}")
-                    return AudioTranscription(text=cleaned_content, language="NA")'''
+                    #logger.debug(f"Cleaned ultravox content: {cleaned_content}")
+                    return AudioTranscription(text=cleaned_content, language="NA")
                 
                 if raw_content and "qwen3-asr" in  self.model.lower():
                     cleaned_content = re.sub(r'language.*?<asr_text>', '', raw_content, flags=re.DOTALL)

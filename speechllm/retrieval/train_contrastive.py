@@ -29,18 +29,34 @@ def load_split_cache(cache_root: str, split: str) -> Dict:
     """Load one split's self-contained cache from ``<cache_root>/<split>``.
 
     ``entity_idx`` is row-aligned to ``utt`` and indexes this split's own ``ent_text`` /
-    ``ent_audio`` tables
+    ``ent_audio`` tables. ``audio_group_idx`` is also row-aligned to ``utt``: rows that
+    share the same underlying audio (a multi-entity sentence) share the same group id,
+    even though they have different ``entity_idx`` (see embedding_cache.py). Caches
+    built before ``audio_group`` existed fall back to a unique id per row (no grouping,
+    i.e. today's behavior) with a warning.
     """
     d = Path(cache_root) / split
     with open(d / "meta.json", encoding="utf-8") as f:
         meta = json.load(f)
     entity_idx = np.array([s["entity_idx"] for s in meta["samples"]], dtype=np.int64)
+    if meta["samples"] and "audio_group" in meta["samples"][0]:
+        groups = [s["audio_group"] for s in meta["samples"]]
+        _, audio_group_idx = np.unique(groups, return_inverse=True)
+        audio_group_idx = audio_group_idx.astype(np.int64)
+    else:
+        logger.warning(
+            f"{d / 'meta.json'} has no 'audio_group' field (stale cache) -- "
+            "same-audio rows will NOT be excluded from each other's in-batch negatives. "
+            "Run patch_meta_audio_group.py to backfill it."
+        )
+        audio_group_idx = np.arange(len(meta["samples"]), dtype=np.int64)
     return {
         "meta": meta,
         "utt": np.load(d / "utt.npy"),
         "ent_text": np.load(d / "ent_text.npy"),
         "ent_audio": np.load(d / "ent_audio.npy"),
         "entity_idx": entity_idx,
+        "audio_group_idx": audio_group_idx,
         "entities": meta["entities"],
     }
 
@@ -53,6 +69,7 @@ class _Split:
         self.ent_text = torch.from_numpy(cache["ent_text"]).float().to(dev)
         self.ent_audio = torch.from_numpy(cache["ent_audio"]).float().to(dev)
         self.entity_idx = torch.from_numpy(cache["entity_idx"]).long().to(dev)
+        self.audio_group = torch.from_numpy(cache["audio_group_idx"]).long().to(dev)
         self.hard_negs = hard_negs  # (N_entities, k) local ids, or None
         self.n = self.utt.shape[0]
         self.n_entities = self.ent_text.shape[0]
@@ -256,9 +273,14 @@ def train(
     def run_batch(split: _Split, idx: torch.Tensor) -> torch.Tensor:
         a = speech_proj(split.utt[idx])                      # (B, d)
         ei = split.entity_idx[idx]                           # (B,) local entity ids
+        ag = split.audio_group[idx]                          # (B,) local audio-group ids
         pos_t = text_proj(split.ent_text[ei])                # (B, d)
         pos_a = speech_proj(split.ent_audio[ei])             # (B, d)
-        same = (ei.unsqueeze(0) == ei.unsqueeze(1)) & (~torch.eye(len(idx), dtype=torch.bool, device=dev))
+        not_self = ~torch.eye(len(idx), dtype=torch.bool, device=dev)
+        # Rows from the same multi-entity audio must not be each other's negatives: they
+        # share the same anchor utterance, so a different row's entity is not a genuine
+        # negative for it (see embedding_cache.py's audio_group / train_meta docs).
+        same = ((ei.unsqueeze(0) == ei.unsqueeze(1)) | (ag.unsqueeze(0) == ag.unsqueeze(1))) & not_self
 
         hn_t = hn_a = None
         if split.hard_negs is not None:
@@ -316,9 +338,17 @@ def train(
             speech_proj, text_proj, va.utt, val_ids, va.ent_text, va.entity_idx, dev, ks=(5, 10)
         )
         r5, r10 = recalls[5], recalls[10]
+        multi_at_least_one, multi_entity_level = multi_entity_recall_at_ks(
+            speech_proj, text_proj, va.utt, val_ids, va.ent_text, va.entity_idx, va.audio_group,
+            dev, ks=(5, 10)
+        )
         history.append(
             {"epoch": epoch, "train_loss": avg, "val_loss": val_loss,
-             "recall@5": r5, "recall@10": r10}
+             "recall@5": r5, "recall@10": r10,
+             "multi_entity_at_least_one@5": multi_at_least_one[5],
+             "multi_entity_at_least_one@10": multi_at_least_one[10],
+             "multi_entity_entity_level@5": multi_entity_level[5],
+             "multi_entity_entity_level@10": multi_entity_level[10]}
         )
 
         # Track the best (highest recall@5) heads.
@@ -334,15 +364,16 @@ def train(
             epochs_no_improve += 1
 
         # Optuna: report recall@5 (the objective) and let the pruner cut lagging trials.
-        '''if trial is not None:
+        if trial is not None:
             trial.report(r5, epoch)
             if trial.should_prune():
-                raise optuna.TrialPruned()'''
+                raise optuna.TrialPruned()
 
         if epoch % 5 == 0:
             logger.info(
                 f"epoch {epoch:3d} | train loss {avg:.4f} | val loss {val_loss:.4f} "
-                f"| val recall@5 {r5:.3f} | recall@10 {r10:.3f} | lr {sched.get_last_lr()[0]:.2e}"
+                f"| val recall@5 {r5:.3f} | recall@10 {r10:.3f} | lr {sched.get_last_lr()[0]:.2e} "
+                f"| multi-entity @5: >=1 {multi_at_least_one[5]:.3f} / own {multi_entity_level[5]:.3f}"
             )
 
         if patience > 0 and epochs_no_improve >= patience:
@@ -466,17 +497,82 @@ def recall_at_ks(
     }
 
 
+@torch.no_grad()
+def multi_entity_recall_at_ks(
+    speech_proj: ProjectionHead,
+    text_proj: ProjectionHead,
+    utt: torch.Tensor,
+    sample_ids: torch.Tensor,
+    index_ent_text: torch.Tensor,
+    gold_local: torch.Tensor,
+    audio_group: torch.Tensor,
+    device: torch.device,
+    ks: Tuple[int, ...] = (5, 10),
+) -> Tuple[Dict[int, float], Dict[int, float]]:
+    """Recall@k restricted to rows whose audio has more than one distinct gold entity
+    (a multi-entity sentence), in two views of the same top-k predictions:
+      - "at least one": per audio-group, was ANY of its entities in the top-k?
+      - "entity level": per row, was THIS row's own entity in the top-k?
+    Rows that share an ``audio_group`` share the same query embedding (same underlying
+    audio), so a gap between the two views is direct evidence the head favors one
+    entity per utterance over the others.
+    """
+    speech_proj.eval()
+    text_proj.eval()
+    q = speech_proj(utt[sample_ids.to(device)])          # (M, d)
+    keys = text_proj(index_ent_text)                     # (N_index, d)
+    sims = q @ keys.T                                    # (M, N_index)
+    gold = gold_local.to(device)
+    kmax = min(max(ks), keys.shape[0])
+    topk = sims.topk(kmax, dim=1).indices                # (M, kmax)
+    hits = topk == gold.unsqueeze(1)                     # (M, kmax) bool
+
+    ag = audio_group.to(device)
+    uniq_groups, inverse = torch.unique(ag, return_inverse=True)
+    n_groups = uniq_groups.shape[0]
+    group_min = torch.full((n_groups,), torch.iinfo(torch.int64).max, dtype=torch.long, device=device)
+    group_max = torch.full((n_groups,), -1, dtype=torch.long, device=device)
+    group_min.scatter_reduce_(0, inverse, gold, reduce="amin", include_self=True)
+    group_max.scatter_reduce_(0, inverse, gold, reduce="amax", include_self=True)
+    is_multi_group = group_min != group_max              # (n_groups,) bool: >1 distinct entity
+    row_in_multi = is_multi_group[inverse]                # (M,) bool
+
+    at_least_one: Dict[int, float] = {}
+    entity_level: Dict[int, float] = {}
+    for k in ks:
+        hit_row = hits[:, : min(k, kmax)].any(dim=1).float()  # (M,)
+
+        group_hit = torch.zeros(n_groups, device=device)
+        group_hit.scatter_reduce_(0, inverse, hit_row, reduce="amax", include_self=True)
+        multi_group_hit = group_hit[is_multi_group]
+        at_least_one[k] = float(multi_group_hit.mean().item()) if multi_group_hit.numel() else float("nan")
+
+        multi_row_hit = hit_row[row_in_multi]
+        entity_level[k] = float(multi_row_hit.mean().item()) if multi_row_hit.numel() else float("nan")
+
+    return at_least_one, entity_level
+
+
+# Constants shared by every search trial but not tuned by Optuna, so they never land
+# in trial.params / study.best_params. Defined once and spliced into both suggest_params
+# and retrain_best so the final retrain can never silently diverge from the search
+# (see retrain_best: batch_size used to fall back to train()'s signature default).
+SEARCH_CONSTANTS: Dict = {
+    "batch_size": 1024,
+    "num_layers": 1,
+}
+
+
 def suggest_params(trial: "optuna.Trial") -> Dict:
     """One sample from the search space. Edit ranges here to taste."""
     return {
+        **SEARCH_CONSTANTS,
         "lr": trial.suggest_float("lr", 1e-4, 5e-3, log=True),
         "weight_decay": trial.suggest_float("weight_decay", 1e-6, 1e-4, log=True),
         "temp": trial.suggest_float("temp", 0.001, 0.01, log=True),
-        "batch_size": 1024,
         "hard_neg_k": trial.suggest_int("hard_neg_k", 15, 25),
-        "out_dim": 256,
-        "hidden": 512,
-        "num_layers": 1,
+        "out_dim": trial.suggest_categorical("out_dim", [256,512]),
+        "hidden": trial.suggest_categorical("hidden", [512,1024]),
         "dropout": trial.suggest_float("dropout", 0.0, 0.5),
         "combine_weight": trial.suggest_float("combine_weight", 0.1, 0.9),
         "warmup_ratio": trial.suggest_float("warmup_ratio", 0.0, 0.3),
@@ -580,6 +676,7 @@ def retrain_best(train_cache: Dict, val_cache: Dict, args: argparse.Namespace) -
         save=True,
         hard_negs_full=load_or_mine_hard_negatives(args.cache_dir, train_cache["ent_text"]),
         **_fixed_train_kwargs(args),
+        **SEARCH_CONSTANTS,
         **study.best_params,
     )
 
@@ -590,7 +687,7 @@ def parse_args() -> argparse.Namespace:
                    help="Per-split cache root from embedding_cache.py (contains train/ and val/)")
     p.add_argument("--out-dir", default=None, help="Where to write the trained heads")
     p.add_argument("--epochs", type=int, default=20)
-    p.add_argument("--batch-size", type=int, default=128)
+    p.add_argument("--batch-size", type=int, default=1024)
     p.add_argument("--temp", type=float, default=0.01,
                    help="Initial temperature; becomes a learnable parameter clamped to [0.01, 1.0] during training")
     p.add_argument("--lr", type=float, default=1e-3)
@@ -606,7 +703,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--warmup-ratio", type=float, default=0.1)
     p.add_argument("--patience", type=int, default=0,
                    help="Early-stop after this many epochs with no recall@5 improvement (0 disables)")
-    p.add_argument("--min-delta", type=float, default=0,
+    p.add_argument("--min-delta", type=float, default=0.002,
                    help="Minimum recall@5 increase to count as an improvement")
     p.add_argument("--device", default="cuda")
     p.add_argument("--seed", type=int, default=50)

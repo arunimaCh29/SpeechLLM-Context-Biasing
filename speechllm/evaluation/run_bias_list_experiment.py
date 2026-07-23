@@ -35,6 +35,7 @@ import sys
 from pathlib import Path
 
 import yaml
+from ruamel.yaml import YAML
 
 
 def _run(cmd: list) -> None:
@@ -60,6 +61,28 @@ def discover_bias_lists(bias_lists_dir: str) -> dict:
     return out
 
 
+def write_config_copy(base_config: str, out_path: str, overrides: dict) -> None:
+    """Load base_config round-trip, set overrides in place, write to out_path.
+
+    ruamel round-trip mode preserves comments, quoting and the block-scalar
+    prompts. ``overrides`` maps a nested key path (tuple) to its new value.
+    """
+    ruamel = YAML()
+    ruamel.preserve_quotes = True
+    ruamel.width = 1_000_000
+    ruamel.indent(mapping=2, sequence=4, offset=2)
+    with open(base_config, encoding="utf-8") as f:
+        cfg = ruamel.load(f)
+    for path, value in overrides.items():
+        node = cfg
+        for key in path[:-1]:
+            node = node[key]
+        node[path[-1]] = value
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        ruamel.dump(cfg, f)
+
+
 def write_size_config(
     base_config: str,
     out_path: str,
@@ -76,22 +99,15 @@ def write_size_config(
     ``num_retrieval_actors`` sizes the GPU-resident SONAR/FAISS pool that the
     CPU-only transcription workers share (see ``ray_inference.RetrievalActor``).
     """
-    with open(base_config, encoding="utf-8") as f:
-        cfg = yaml.safe_load(f)
-
-    retrieval = cfg.setdefault("retrieval", {})
-    retrieval["use_retrieval"] = True
-    retrieval["faiss_index_path"] = index_bin
-    retrieval["projection_dir"] = projection_dir
-    retrieval["retrieval_log_path"] = retrieval_log_path
-    retrieval["num_retrieval_actors"] = num_retrieval_actors
-    retrieval.setdefault("sonar", {})["index_output_path"] = index_bin
-
-    cfg.setdefault("evaluation", {})["use_context"] = False
-
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as f:
-        yaml.safe_dump(cfg, f, sort_keys=False, allow_unicode=True)
+    write_config_copy(base_config, out_path, {
+        ("retrieval", "use_retrieval"): True,
+        ("retrieval", "faiss_index_path"): index_bin,
+        ("retrieval", "projection_dir"): projection_dir,
+        ("retrieval", "retrieval_log_path"): retrieval_log_path,
+        ("retrieval", "num_retrieval_actors"): num_retrieval_actors,
+        ("retrieval", "sonar", "index_output_path"): index_bin,
+        ("evaluation", "use_context"): False,
+    })
 
 
 def parse_args() -> argparse.Namespace:
@@ -109,6 +125,8 @@ def parse_args() -> argparse.Namespace:
                          "(default: evaluation.evaluation_folder from base config)")
     ap.add_argument("--work-dir", default="/home/vscode/speech-data-gen/data/split/bias_experiment_multilingual_full",
                     help="Where generated per-size configs are written")
+    ap.add_argument("--sizes", nargs="+", default=None,
+                    help="Subset of bias-list labels to run (e.g. base 5k 50k); default: all discovered")
     ap.add_argument("--no-quantize", action="store_true", default=None,
                     help="Force flat IndexFlatIP (default: follow retrieval.quantize in base config)")
     # run_ray_evaluation passthrough
@@ -141,6 +159,14 @@ def main() -> int:
     no_quantize = (not quantize) if args.no_quantize is None else args.no_quantize
 
     bias_lists = discover_bias_lists(args.bias_lists_dir)
+    if args.sizes:
+        missing = [s for s in args.sizes if s not in bias_lists]
+        if missing:
+            raise SystemExit(
+                f"Requested sizes {missing} not in {args.bias_lists_dir}; "
+                f"available: {sorted(bias_lists)}"
+            )
+        bias_lists = {label: bias_lists[label] for label in args.sizes}
     print(f"Bias lists: {bias_lists}")
     print(f"Eval root: {eval_root} | quantize={not no_quantize}")
 

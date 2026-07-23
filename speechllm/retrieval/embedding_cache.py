@@ -12,7 +12,12 @@ For each split it writes ``<out_dir>/<split>/``:
     - ``utt.npy``       (N_samples,  1024)  SONAR speech enc on the full-utterance clip
     - ``ent_text.npy``  (N_entities, 1024)  SONAR text  enc on the entity name (eng_Latn)
     - ``ent_audio.npy`` (N_entities, 1024)  SONAR speech enc on the entity anchor clip
-    - ``meta.json``     {"entities": [...], "samples": [{sample_id, entity_idx}...]}
+    - ``meta.json``     {"entities": [...], "samples": [{sample_id, entity_idx, audio_group}...]}
+
+``audio_group`` is the resolved ``full_text_audio_path`` for the row's utterance clip:
+rows from a multi-entity sentence share the same audio and therefore the same
+``audio_group``, even though they have different ``entity_idx``. Training uses this to
+stop treating a same-audio row as an in-batch negative of another (see train_contrastive.py).
 
 Entities are de-duplicated **within the split** and ``entity_idx`` is **local** to
 the split. Because dataset splits are entity-disjoint this is exact, and every
@@ -128,6 +133,7 @@ def _collect_rows(
                 "sample_id": s.get("sample_id", ""),
                 "entity_idx": entity_index[name],
                 "utt_audio_path": utt_path,
+                "audio_group": utt_path,  # rows sharing this audio must not be in-batch negatives of each other
                 "language_1": lang,
             }
         )
@@ -221,7 +227,11 @@ def build_split_cache(
             for e in entities
         ],
         "samples": [
-            {"sample_id": r["sample_id"], "entity_idx": r["entity_idx"]}
+            {
+                "sample_id": r["sample_id"],
+                "entity_idx": r["entity_idx"],
+                "audio_group": r["audio_group"],
+            }
             for r in sample_rows
         ],
     }

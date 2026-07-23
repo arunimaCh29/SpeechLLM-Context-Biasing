@@ -15,7 +15,8 @@ Assembly order (this is what makes the lists balanced):
 
 Because every list is `test + prefix(pool)`, the lists are nested supersets
 (5k ⊂ 10k ⊂ max) and each one contains all test entities and balanced
-multilingual proportions.
+multilingual proportions. A ``base`` list (the test core only, no padding) is
+always written alongside the sized lists.
 
 De-duplication is global by casefolded name; priority for a shared name follows
 the assembly order (test > de > es > fr > it > english).
@@ -165,7 +166,7 @@ def main() -> int:
         default="/home/vscode/speech-data-gen/data/entities_new",
         help="Directory with entities_<lang>.jsonl and named_entities.jsonl",
     )
-    ap.add_argument("--out-dir", default="/home/vscode/speech-data-gen/data/msner/bias_lists_multilingual_full", help="default: <split-root>/bias_lists_multilingual_full")
+    ap.add_argument("--out-dir", default="/home/vscode/speech-data-gen/data/split/bias_lists_multilingual_full_final", help="default: <split-root>/bias_lists_multilingual_full")
     ap.add_argument(
         "--languages",
         nargs="+",
@@ -239,12 +240,12 @@ def main() -> int:
         kept.append(n)
 
     manifest = {"pool_size": len(pool), "test_core": n_test, "lists": {}}
-    for n in kept:
+    targets = [("base", n_test)] + [(_size_label(n), n) for n in kept]
+    for label, n in targets:
         sliced = pool[:n]
         tiers_slice = tier_of[:n]
         breakdown = {t: tiers_slice.count(t) for t in tiers}
         assert breakdown[TEST_TIER] == n_test, "test core not fully included"
-        label = _size_label(n)
         out_path = os.path.join(out_dir, f"bias_list_{label}.jsonl")
         with open(out_path, "w", encoding="utf-8") as f:
             for rec in sliced:

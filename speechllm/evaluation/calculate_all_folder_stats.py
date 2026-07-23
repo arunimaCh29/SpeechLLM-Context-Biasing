@@ -7,6 +7,7 @@ from pathlib import Path
 
 from speechllm.evaluation.calculate_folder_stats import (
     calculate_folder_statistics,
+    find_jsonl_files,
     save_statistics,
 )
 
@@ -42,12 +43,17 @@ def main():
         sys.exit(1)
 
     output_dir = Path(args.output)
+    processed = 0
     for subfolder in subfolders:
+        if not find_jsonl_files(subfolder):
+            print(f"Skipping (no evaluation_results_*.jsonl): {subfolder}")
+            continue
         print(f"Processing evaluation folder: {subfolder}")
         stats = calculate_folder_statistics(subfolder)
         save_statistics(stats, output_dir / f"{subfolder.name}.json")
+        processed += 1
 
-    print(f"Done: {len(subfolders)} folders processed, results in {output_dir}")
+    print(f"Done: {processed} folders processed, results in {output_dir}")
 
 
 if __name__ == "__main__":

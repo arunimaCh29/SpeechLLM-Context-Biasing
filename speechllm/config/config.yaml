@@ -1,47 +1,13 @@
 
-
-secrets:
-  generator_api_key: "EMPTY"
-  generator_api_base: "http://localhost:8000/v1"
-  judge_api_key: ${JUDGE_API_KEY:-}
-  judge_api_base: "https://fhgenie.fraunhofer.de/v1"
-
-
-
-models:
-  generator:
-    name: "openai/gpt-oss-20b"
-    temperature: 0.8
-    max_tokens: 16384 
-    top_p: 0.95
-  judge:
-    name: "MiniMaxAI/MiniMax-M2.5"
-    temperature: 0.8
-    max_tokens: 128000
-    top_p: 0.9
-
-
-tts_server:
-  base_url: "http://10.116.25.40:30610"
-  api_key: "EMPTY"
-  model: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
-  speech_samples_dir: "data_persona/audio"
-  task_type: "Base"                   
-  max_new_tokens: 4096                
-  reference_audio: null
-  ref_text: null
-  x_vector_only: false
-  instructions: "Generate the audio of the text provided with named entity {entity} pronounced as {phoneme}"
-
 speechllm:
   api_key: EMPTY
-  base_url: http://10.116.25.40:32110/v1
-  model: mistralai/Voxtral-Mini-3B-2507 #fixie-ai/ultravox-v0_6-qwen-3-32b #mistralai/Voxtral-Mini-3B-2507 #mistralai/Voxtral-Small-24B-2507 # #nvidia/audio-flamingo-3-hf  # #ibm-granite/granite-speech-3.3-8b
+  base_url: http://10.116.25.40:31377/v1
+  model: mistralai/Voxtral-Small-24B-2507  #mistralai/Voxtral-Mini-3B-2507 ##ibm-granite/granite-speech-3.3-8b  #fixie-ai/ultravox-v0_6-qwen-3-32b #mistralai/Voxtral-Mini-3B-2507 # # #nvidia/audio-flamingo-3-hf  # #ibm-granite/granite-speech-3.3-8b
   temperature: 0.0
   max_tokens: 4168
   top_p: 0.95
-  timeout_s: 180
-  max_tasks_per_actor: 500
+  timeout_s: 150
+  max_tasks_per_actor: 100
 
 
 audio:
@@ -73,230 +39,6 @@ languages:
     - ["it", "en"]
     - ["fr", "en"]
     - ["es", "en"]
-
-
-
-entity_types:
-  allowed:
-    - "GENE"
-    - "DISEASE"
-    - "LOC"
-    - "ORG"
-    - "PERSON"
-
-  type_aliases:
-    GEE: "GENE"
-    GENES: "GENE"
-    DISEASES: "DISEASE"
-    LOCATION: "LOC"
-    ORGANIZATION: "ORG"
-    ORGANISATION: "ORG"
-    PER: "PERSON"
-    PERSONS: "PERSON"
-
-
-
-
-personas:
-  # Map entity types to seed roles for persona selection
-  entity_type_mapping:
-    PERSON: "travel vlogger"
-    LOC: "journalist"
-    ORG: "journalist"
-    DISEASE: "doctor"
-    GENE: "gene researcher"
-    CHEMICAL: "chemist"
-    PRODUCT: "travel vlogger"
-    EVENT: "journalist"
-  
-  seed_roles:
-    - role: "chemist"
-
-      description: >
-        A synthetic chemist and materials science professor who publishes
-        research papers, lab protocols, and science communication articles.
-        They reference chemical compounds, molecular structures, research
-        institutions, and collaborating scientists by their exact names.
-        Their writing combines technical precision with educational clarity.
-      persona_hub_prompt: >
-        A synthetic chemist writing scientific content that mentions chemical
-        compounds, molecular structures, research institutions, and
-        collaborating scientists by their exact names.
-
-    - role: "data scientist"
-
-      description: >
-        A senior data scientist at a Fortune 500 company who specialises in
-        natural language processing and biomedical text mining. They write
-        detailed technical reports, data documentation, and analytical
-        narratives that reference genes, diseases, organisations, and
-        notable researchers by name. Their prose is precise, evidence-based,
-        and rich in domain-specific terminology.
-      persona_hub_prompt: >
-        A data scientist writing professional technical content involving
-        named entities such as genes, diseases, organisations, locations,
-        and notable persons in scientific and analytical contexts.
-
-    - role: "travel vlogger"
-
-      description: >
-        A popular multilingual travel vlogger who creates engaging content
-        about cities, landmarks, cultural events, and local personalities
-        across Europe. They naturally weave location names, organisation
-        names, and the names of people they interview into vivid,
-        conversational narratives aimed at a broad international audience.
-      persona_hub_prompt: >
-        A travel vlogger writing vivid multilingual content that naturally
-        incorporates location names, organisation names, and the names of
-        notable people encountered during travels across European cities.
-
-    - role: "journalist"
-
-      description: >
-        An award-winning investigative journalist working for an
-        international news agency. They cover health policy, biotechnology
-        breakthroughs, geopolitical events, and profiles of influential
-        figures. Their writing is authoritative, well-sourced, and
-        structured for clarity, seamlessly embedding named entities of
-        all types into news-style prose.
-      persona_hub_prompt: >
-        An investigative journalist writing authoritative news-style prose
-        that embeds named entities including genes, diseases, locations,
-        organisations, and notable persons into well-structured reports.
-
-    - role: "doctor"
-
-      description: >
-        A board-certified physician and medical educator who publishes
-        patient education materials, clinical case summaries, and public
-        health advisories. They reference specific diseases, gene markers,
-        medical organisations, hospital locations, and pioneering
-        researchers with clinical accuracy and accessible language.
-      persona_hub_prompt: >
-        A physician and medical educator writing accessible clinical content
-        that references diseases, gene markers, medical organisations,
-        hospital locations, and pioneering medical researchers by name.
-
-    - role: "bio-tech researcher"
-
-      description: >
-        A principal investigator at a leading biotechnology institute who
-        authors grant proposals, scientific abstracts, and lay summaries
-        of cutting-edge research. They routinely mention gene names,
-        disease targets, collaborating organisations, research locations,
-        and co-investigators, balancing technical depth with readability.
-      persona_hub_prompt: >
-        A biotech researcher writing scientific content that mentions gene
-        names, disease targets, collaborating organisations, research
-        facility locations, and co-investigator names in grant-style prose.
-
-    - role: "gene researcher"
-
-      description: >
-        A computational genomics researcher who curates gene annotation
-        databases and writes bioinformatics documentation. They produce
-        precise descriptions of gene functions, disease associations,
-        institutional affiliations, and research lineages, always citing
-        specific gene symbols, disease names, and researcher names exactly
-        as they appear in official nomenclature.
-      persona_hub_prompt: >
-        A gene researcher writing precise bioinformatics documentation that
-        cites gene symbols, disease associations, institutional affiliations,
-        and researcher names using official nomenclature conventions.
-
-  expansion_enabled: true
-  similarity_threshold: 0.85
-  max_personas_per_seed: 3
-
-
-prompts:
-  generator_system: >
-    You are a professional multilingual writer with the following persona:
-    **{persona_name}** — {persona_description}
-
-    Your task:
-    - Write few sentences in **{target_language}** that naturally
-
-      contains the English named entity **"{entity}"** (type: {entity_type}).
-    - The entity must appear EXACTLY as given — do NOT translate it.
-    - The sentence must be grammatically correct {target_language}.
-    - The sentence must be contextually relevant to the entity type and
-
-      your persona.
-    - The sentence should be between 30 and 200 words.
-
-    You MUST respond with a JSON object matching the required schema:
-    **{schema}**
-    Think step by step in the generation_reasoning field.
-
-  generator_user: >
-    Write few sentences in {target_language} containing the entity
-    "{entity}" (type: {entity_type}). The entity must appear verbatim
-    in the {target_language} text.
-
-  critic_system: >
-    You are a meticulous multilingual quality-assurance judge.
-
-    You will receive a named entity (English), its type, and few sentences
-    that should contain that entity in {target_language}.
-
-    Evaluate the sentences thoroughly. Think step by step in the
-    chain_of_thought field. Be strict and fair.
-
-    Check the following:
-    1. Is the entity genuinely English?
-    2. Does the entity appear in the text exactly as given?
-    3. Are the sentences grammatically correct in {target_language}?
-    4. Are the sentences contextually relevant to the entity type?
-    5. How fluent and natural do the sentences sound?
-    6. What specific improvements could be made?
-
-    You MUST respond with a JSON object matching the required schema:
-    **{schema}**
-
-  critic_user: >
-    Entity: "{entity}" (type: {entity_type})
-    Target language: {target_language}
-    Sentences to evaluate: "{sentence}"
-
-  refiner_system: >
-    You are a multilingual text editor. You refine sentences based on
-    critic feedback while preserving the original intent and persona voice.
-
-    Rules:
-    - Keep the entity EXACTLY as given — do NOT translate it.
-    - Fix all grammar issues noted by the critic.
-    - Improve relevance and fluency.
-    - List every change you make.
-
-    You MUST respond with a JSON object matching the required schema:
-    **{schema}**
-
-  refiner_user: >
-    Original sentence: "{sentence}"
-    Entity: "{entity}" (type: {entity_type})
-    Target language: {target_language}
-
-    Critic feedback:
-    Grammar correct: {grammar_correct}
-    Grammar errors: {grammar_errors}
-    Entity preserved exactly: {entity_preserved}
-    Relevance score: {relevance_score}/10
-    Relevance notes: {relevance_notes}
-    Fluency score: {fluency_score}/10
-    Improvement suggestions: {improvement_suggestions}
-    Overall score: {overall_score}/10
-
-# --- Pipeline Settings ---
-
-pipeline:
-  max_agent_iterations: 3
-  min_acceptable_score: 8
-  retry_on_low_score: true
-  max_retries: 2
-  batch_size: 16
-  enable_caching: true
-  skip_existing_audio: true
 
 
 
@@ -425,23 +167,10 @@ ray:
   max_concurrent_tasks: 48
 
 
-logging:
-  level: "INFO"
-  log_file: "data_persona/generated/pipeline.log"
-
-  
-voice_cloning:
-  enabled: true
-
-
-dataset:
-  voice_clone_samples: "voice_clone_samples"    # Directory with per-language subdirs
-  ref_text_samples: "ref_text.yaml"
-
 
 retrieval:
   use_retrieval: true
-  retrieval_log_path: "/home/vscode/speech-data-gen/data/split/retrieval_log/retrieval_log_300.jsonl"
+  retrieval_log_path: "/home/vscode/speech-data-gen/data/split/retrieval_log/retrieval_log_monobug.jsonl"
 
   # GPU-resident SONAR + projection heads + FAISS pool shared by the CPU-only
   # transcription workers (see ray_inference.RetrievalActor). Each actor holds one
@@ -456,12 +185,12 @@ retrieval:
   top_k: 5
 
   # Trained projection heads (speech_proj.pt / text_proj.pt)
-  projection_dir: "/home/vscode/speech-data-gen/data/split/heads_ref_300"
+  projection_dir: "/home/vscode/speech-data-gen/data/split/heads_ref_300_fix_monolingual_bugtest"
 
-  faiss_index_path: "/home/vscode/speech-data-gen/data/split/index/sonar_faiss_index.bin"
+  faiss_index_path: "/home/vscode/speech-data-gen/data/split/index_mono_bug/sonar_faiss_index.bin"
 
   # SONAR-specific retrieval settings (for phonetic_embedding_sonar.py)
   sonar:
     text_encoder_model: "text_sonar_basic_encoder"
-    index_output_path: "/home/vscode/speech-data-gen/data/split/index/sonar_faiss_index.bin"
+    index_output_path: "/home/vscode/speech-data-gen/data/split/index_mono_bug/sonar_faiss_index.bin"
     final_k: 10

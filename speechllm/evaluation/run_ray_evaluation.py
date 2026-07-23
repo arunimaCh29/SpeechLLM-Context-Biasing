@@ -50,6 +50,7 @@ from speechllm.evaluation.entity_utils import (
     format_context_entities,
     get_entity_phoneme_dict_from_results,
     format_context_entities_with_phoneme,
+    load_sample_phoneme_context_from_log,
 )
 from speechllm.logger import get_logger
 
@@ -170,6 +171,16 @@ def parse_args() -> argparse.Namespace:
     )
 
     parser.add_argument(
+        "--sample-context-log",
+        type=str,
+        default=None,
+        help="Retrieval-log JSONL (retrieval_log_bias_<label>.jsonl). When set, "
+        "each sample's retrieved entities+phonemes are injected as its per-sample "
+        "context (replaces the eval-folder high-NE-WER context). Requires "
+        "evaluation.use_context=true in the config.",
+    )
+
+    parser.add_argument(
         "--num-workers", type=int, default=4, help="Number of Ray workers (default: 4)"
     )
 
@@ -213,6 +224,7 @@ def run_inference(
     num_gpus: int,
     batch_size: int,
     context_entities: Optional[str] = None,
+    sample_context_map: Optional[dict] = None,
 ) -> int:
     """
     Run inference phase: transcribe audio files.
@@ -243,6 +255,7 @@ def run_inference(
         num_workers=num_workers,
         num_gpus=num_gpus,
         context_entities=context_entities,
+        sample_context_map=sample_context_map,
     )
 
     # Run inference 
@@ -337,6 +350,22 @@ def main():
     if phoneme_prompt:
         logger.info(f"phoneme_prompt is enabled")
 
+    # Per-sample context replayed from a retrieval log. When present, it drives
+    # each sample's context directly and the eval-folder high-NE-WER lookup below
+    # is skipped (the two are mutually exclusive sources of context).
+    sample_context_map = None
+    if args.sample_context_log:
+        if not use_context:
+            logger.warning(
+                "--sample-context-log set but evaluation.use_context is false; "
+                "per-sample context will be ignored by the inference actor"
+            )
+        sample_context_map = load_sample_phoneme_context_from_log(args.sample_context_log)
+        logger.info(
+            f"Loaded per-sample context for {len(sample_context_map)} samples "
+            f"from {args.sample_context_log}"
+        )
+
     # Create output directory
     os.makedirs(args.output_dir, exist_ok=True)
 
@@ -400,7 +429,7 @@ def main():
                 )
 
             file_context_entities = None
-            if use_context and os.path.isdir(eval_folder):
+            if use_context and sample_context_map is None and os.path.isdir(eval_folder):
                 # Evaluation files are named: evaluation_results_{base_name}_{model_name}.jsonl
                 sanitized_model = model_name.replace("/", "_").replace(":", "_")
                 expected_eval_filename = f"evaluation_results_{base_name}_{sanitized_model}.jsonl"
@@ -448,6 +477,7 @@ def main():
                     num_gpus=args.num_gpus,
                     batch_size=args.batch_size,
                     context_entities=file_context_entities,
+                    sample_context_map=sample_context_map,
                 )
 
                 total_inference += num_inference

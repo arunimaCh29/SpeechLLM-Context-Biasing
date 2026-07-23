@@ -52,6 +52,7 @@ matplotlib = "^3.10.9"
 optuna = "^4.9.0"
 umap-learn = "^0.5.12"
 plotly = "^6.8.0"
+ruamel-yaml = "^0.19.1"
 
 [tool.poetry.group.dev.dependencies]
 ipykernel = "^7.1.0"

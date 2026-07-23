@@ -113,6 +113,40 @@ def get_entity_phoneme_dict_from_results(result_file: str, threshold: float = 0.
     return entity_phoneme_dict
 
 
+def load_sample_phoneme_context_from_log(log_path: str) -> Dict[str, str]:
+    """Map sample_id -> phoneme-annotated entity string from a retrieval log.
+
+    Reads a ``retrieval_log_bias_<label>.jsonl`` produced during a retrieval-bias
+    decode (each line: ``sample_id``, ``retrieved_entities`` with ``name`` and
+    ``phonemes``) and formats every sample's retrieved entities as
+    ``"name: phonemes"`` comma-joined, matching the live-retrieval phoneme-prompt
+    formatting in ``ray_inference.TranscriptionActor.transcribe`` so a replayed
+    log and a live-retrieval phoneme run are directly comparable.
+
+    Returns:
+        Dict mapping sample_id to its formatted entity string. Samples with no
+        logged entities are simply absent from the dict.
+    """
+    sample_context: Dict[str, str] = {}
+    with open(log_path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError as e:
+                logger.warning(f"Failed to parse line in {log_path}: {e}")
+                continue
+            sample_id = entry.get("sample_id")
+            entities = entry.get("retrieved_entities") or []
+            if not sample_id or not entities:
+                continue
+            lines = [f"{e['name']}: {e.get('phonemes', '')}" for e in entities]
+            sample_context[sample_id] = ",".join(lines)
+    return sample_context
+
+
 def format_context_entities_with_phoneme(entity_phoneme_dict: Dict[str, str]) -> str:
     """
     Format entity:phoneme dictionary into a string for context prompts with phoneme.

@@ -198,9 +198,13 @@ class TranscriptionActor:
                 except Exception as e:
                     logger.warning(f"Sample {sample_id}: Entity retrieval failed: {e}")
             
-            # Determine which entities to use: retrieved or context_entities
+            # Determine which entities to use: per-sample override (e.g. replayed
+            # from a retrieval log), the global context string, or live retrieval.
             entities_to_use = None
-            if self.use_context and self.context_entities:
+            sample_context_entities = sample.get("context_entities")
+            if self.use_context and sample_context_entities:
+                entities_to_use = sample_context_entities
+            elif self.use_context and self.context_entities:
                 # Use pre-provided context entities
                 entities_to_use = self.context_entities
             elif retrieved_entities:
@@ -283,6 +287,7 @@ class RayInferenceEngine:
         num_workers: int = 4,
         num_gpus: int = 0,
         context_entities: Optional[str] = None,
+        sample_context_map: Optional[Dict[str, str]] = None,
     ):
         """
         Initialize the Ray inference engine.
@@ -293,11 +298,15 @@ class RayInferenceEngine:
             use_camel: Whether to use Camel AI ChatAgent
             num_workers: Number of Ray workers
             num_gpus: Number of GPUs to use (0 for CPU only)
+            context_entities: Single context string applied to every sample
+            sample_context_map: Per-sample_id context override (takes precedence
+                over context_entities); e.g. entities replayed from a retrieval log
         """
         self.config_path = config_path
         self.num_workers = num_workers
         self.num_gpus = num_gpus
         self.context_entities = context_entities
+        self.sample_context_map = sample_context_map or {}
 
         # Load config for timeout and max_tasks settings
         self.config = load_config(config_path)
@@ -385,6 +394,18 @@ class RayInferenceEngine:
             )
         elif samples is None:
             raise ValueError("Either input_path or samples must be provided")
+
+        if self.sample_context_map:
+            matched = 0
+            for sample in samples:
+                ctx = self.sample_context_map.get(sample.get("sample_id"))
+                if ctx:
+                    sample["context_entities"] = ctx
+                    matched += 1
+            logger.info(
+                f"Injected per-sample context for {matched}/{len(samples)} samples "
+                f"from sample_context_map ({len(self.sample_context_map)} entries)"
+            )
 
         total_samples = len(samples)
         logger.info(f"Processing {total_samples} samples with {self.num_workers} workers")

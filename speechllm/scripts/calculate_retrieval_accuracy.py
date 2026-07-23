@@ -10,6 +10,7 @@ This script:
 5. Plots ROC curve for finding the best similarity score threshold
 """
 
+import argparse
 import json
 import os
 import glob
@@ -51,7 +52,11 @@ def load_data_persona_entities(data_persona_dir: str) -> Dict[str, dict]:
                         'entity_category': entry.get('entity_category', ''),
                         'text': entry.get('text', ''),
                         'language_1': entry.get('language_1', ''),
-                        'language_2': entry.get('language_2', '')
+                        'language_2': entry.get('language_2', ''),
+                        # Groups rows that share one underlying utterance (a
+                        # multi-entity sentence has one row per gold entity, all
+                        # with the same audio path and hence the same retrieval).
+                        'audio_group': entry.get('full_text_audio_path') or sample_id,
                     }
     
     print(f"Loaded {len(entity_data)} entities from data_persona")
@@ -142,6 +147,47 @@ def calculate_accuracy(
         'correct_with_scores': correct_with_scores,
         'incorrect_samples': incorrect_samples,
         'all_scores': all_scores  # For ROC curve: (label, score)
+    }
+
+
+def calculate_audio_level_accuracy(
+    retrieval_data: Dict[str, dict],
+    entity_data: Dict[str, dict]
+) -> Dict:
+    """Score per underlying utterance instead of per gold entity: an audio counts
+    as correct if ANY of its gold entities is in the (shared) retrieved list.
+
+    A multi-entity sentence contributes one row per gold entity, all sharing the
+    same retrieval (see entity_data's 'audio_group'). This view isolates whether
+    retrieval works on the utterance at all, independent of the projection heads
+    never having been trained on more than one entity per sentence, so a low
+    entity-level score cannot be blamed on real-speech transfer alone. It is
+    strictly looser than entity-level accuracy (calculate_accuracy) and does not
+    imply every entity in a multi-entity sentence would be biased correctly.
+    """
+    audio_hits: Dict[str, bool] = {}
+    audio_entities: Dict[str, list] = {}
+
+    for sample_id, retrieval_entry in retrieval_data.items():
+        if sample_id not in entity_data:
+            continue
+        info = entity_data[sample_id]
+        audio_key = info['audio_group']
+        actual_entity = info['named_entity']
+        retrieved_entities = retrieval_entry.get('retrieved_entities', [])
+        is_found, _ = check_entity_in_retrieved(actual_entity, retrieved_entities)
+        audio_hits[audio_key] = audio_hits.get(audio_key, False) or is_found
+        audio_entities.setdefault(audio_key, []).append(actual_entity)
+
+    total_audios = len(audio_hits)
+    correct_audios = sum(1 for hit in audio_hits.values() if hit)
+    accuracy = (correct_audios / total_audios * 100) if total_audios > 0 else 0
+
+    return {
+        'total_audios': total_audios,
+        'correct_audios': correct_audios,
+        'incorrect_audios': total_audios - correct_audios,
+        'audio_level_accuracy_percentage': accuracy,
     }
 
 
@@ -285,11 +331,25 @@ def plot_roc_curve(
 
 
 def main():
-    # Paths
-    base_dir = "/home/vscode/speech-data-gen/"
-    retrieval_log_dir = os.path.join(base_dir, "data/split/bias_experiment_multilingual_full_mono/")
-    data_persona_dir = os.path.join(base_dir, "data/split/test")
-    output_dir = os.path.join(base_dir, "evaluation_bias_experiment_test_mono")
+    ap = argparse.ArgumentParser(description="Entity retrieval accuracy from retrieval logs")
+    ap.add_argument("--retrieval-log-dir",
+                    default="/home/vscode/speech-data-gen/data/split/bias_experiment_multilingual_full_mono_bug/",
+                    help="Directory with retrieval_log_*.jsonl files")
+    ap.add_argument("--test-input", default="/home/vscode/speech-data-gen/data/split/test",
+                    help="Directory with test JSONL files holding the gold entities")
+    ap.add_argument("--output-dir",
+                    default="/home/vscode/speech-data-gen/evaluation_bias_experiment_test_split_mono_bug")
+    # Audio-level (at-least-one-entity-per-audio) scoring is MSNER-only: the heads
+    # are never trained on multi-entity sentences, so this isolates real-speech
+    # transfer from that untrained capability. Other eval sets are single-entity
+    # by construction, so entity-level accuracy already IS audio-level there.
+    ap.add_argument("--msner", action=argparse.BooleanOptionalAction, default=True)
+    args = ap.parse_args()
+
+    retrieval_log_dir = args.retrieval_log_dir
+    data_persona_dir = args.test_input
+    output_dir = args.output_dir
+    msner = args.msner
     
     # Create output directory
     os.makedirs(output_dir, exist_ok=True)
@@ -310,25 +370,38 @@ def main():
         print(f"Loaded {len(retrieval_data)} retrieval entries")
     
         results = calculate_accuracy(retrieval_data, entity_data)
-    
+
         print(f"Total samples: {results['total_samples']}")
         print(f"Correct retrievals: {results['correct_retrievals']}")
         print(f"Incorrect retrievals: {results['incorrect_retrievals']}")
-        print(f"Accuracy: {results['accuracy_percentage']:.2f}%")
+        print(f"Accuracy (entity-level): {results['accuracy_percentage']:.2f}%")
+
+        results_json = {
+            'total_samples': results['total_samples'],
+            'correct_retrievals': results['correct_retrievals'],
+            'incorrect_retrievals': results['incorrect_retrievals'],
+            'accuracy_percentage': results['accuracy_percentage'],
+            'correct_with_scores': [[sid, score] for sid, score in results['correct_with_scores']],
+            'incorrect_samples': results['incorrect_samples'],
+        }
+
+        if msner:
+            audio_results = calculate_audio_level_accuracy(retrieval_data, entity_data)
+            print(f"Total audios: {audio_results['total_audios']}")
+            print(f"Accuracy (at least one entity per audio): "
+                  f"{audio_results['audio_level_accuracy_percentage']:.2f}%")
+            results_json.update({
+                'total_audios': audio_results['total_audios'],
+                'correct_audios': audio_results['correct_audios'],
+                'incorrect_audios': audio_results['incorrect_audios'],
+                'audio_level_accuracy_percentage': audio_results['audio_level_accuracy_percentage'],
+            })
+
         file_name = Path(file).stem.split('_')[3]
 
-        
         results_output_path = os.path.join(output_dir, f"retrieval_accuracy_results_overlap_{file_name}.json")
         with open(results_output_path, 'w') as f:
             # Convert tuples to lists for JSON serialization
-            results_json = {
-                'total_samples': results['total_samples'],
-                'correct_retrievals': results['correct_retrievals'],
-                'incorrect_retrievals': results['incorrect_retrievals'],
-                'accuracy_percentage': results['accuracy_percentage'],
-                'correct_with_scores': [[sid, score] for sid, score in results['correct_with_scores']],
-                'incorrect_samples': results['incorrect_samples']
-            }
             json.dump(results_json, f, indent=2)
         print(f"\nResults saved to: {results_output_path}")
         

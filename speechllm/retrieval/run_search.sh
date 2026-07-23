@@ -6,10 +6,10 @@
 set -euo pipefail
 
 CACHE_DIR=/home/vscode/speech-data-gen/data/split/embedding_cache_with_monolingual/
-OUT_DIR=/home/vscode/speech-data-gen/data/split/heads_ref_300_fix_monolingual
+OUT_DIR=/home/vscode/speech-data-gen/data/split/heads_ref_300_fix_monolingual_bugtest
 DB=/home/vscode/speech-data-gen/data/split/optuna.db
 STORAGE="sqlite:///${DB}"
-STUDY=optuna_retrieval_refactor_300_fix_monolingual
+STUDY=optuna_retrieval_fix_monolingual_bug
 WORKERS=8
 TRIALS_PER_WORKER=48          # 8 x 38 = 304 >= 300 (each worker runs its own n_trials)
 EPOCHS=25
