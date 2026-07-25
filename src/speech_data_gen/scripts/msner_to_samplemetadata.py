@@ -35,7 +35,7 @@ Output
 ------
   {output_dir}/{lang}_en_dataset_msner.jsonl   # one SampleMetadata per line, per language
   {output_dir}/msner_dataset.jsonl             # combined across languages
-  {output_dir}/audio/{lang}/{audio_id}.wav     # decoded 16 kHz mono PCM_16 WAV
+  {output_dir}/audio/{lang}/{audio_id}.wav     # decoded 24 kHz mono PCM_16 WAV
 
 Usage
 -----
@@ -51,6 +51,7 @@ import sys
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+import librosa
 import soundfile as sf
 from datasets import Audio, load_dataset
 from tqdm import tqdm
@@ -66,6 +67,9 @@ LANGUAGES = ("de", "es", "fr","it")
 
 # Gold OntoNotes annotation column (BIO, token-aligned with sentence.split()).
 ANNOTATION_FIELD = "raw_entities"
+
+# Output WAV sample rate (MSNER/VoxPopuli source audio is 16 kHz).
+TARGET_SR = 24000
 
 # MSNER fine raw_entities label (BIO prefix stripped) -> the paper's coarse category.
 # Fine types the paper leaves uncategorised ("-": facility, event, work of art,
@@ -152,7 +156,7 @@ def _extract_entities(tokens: List[str], tags: List[str]) -> List[Tuple[str, str
 
 
 def _save_audio(audio: dict, dest: Path, max_duration: Optional[float]) -> bool:
-    """Decode an (undecoded) audio field and write it as 16 kHz mono PCM_16 WAV.
+    """Decode an (undecoded) audio field and write it as 24 kHz mono PCM_16 WAV.
 
     ``audio`` is the raw ``Audio(decode=False)`` payload ({"bytes", "path"}); we decode
     with soundfile to avoid the datasets/torchcodec audio backend. Returns success.
@@ -177,10 +181,12 @@ def _save_audio(audio: dict, dest: Path, max_duration: Optional[float]) -> bool:
 
     if data.ndim > 1:
         data = data.mean(axis=1)
+    if sr != TARGET_SR:
+        data = librosa.resample(data, orig_sr=sr, target_sr=TARGET_SR)
 
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        sf.write(str(dest), data, sr, subtype="PCM_16")
+        sf.write(str(dest), data, TARGET_SR, subtype="PCM_16")
         return True
     except Exception as exc:  # noqa: BLE001 - log and skip a bad clip
         logger.warning("Write failed %s: %s", dest.name, exc)

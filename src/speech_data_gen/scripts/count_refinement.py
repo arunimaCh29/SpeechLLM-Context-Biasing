@@ -35,7 +35,7 @@ def sample_iterations(history):
         step = turn.get("step") or ""
         if step.startswith("refinement") or (isinstance(it, int) and it > 1):
             did_refine = True
-            # print(history)
+           
     return max_iter, did_refine
 
 
@@ -63,11 +63,14 @@ def analyze(directory):
         if not isinstance(history, list):
             missing += 1
             continue
-
+        
         max_iter, did_refine = sample_iterations(history)
         iter_hist[max_iter] = iter_hist.get(max_iter, 0) + 1
         max_iter_seen = max(max_iter_seen, max_iter)
         if did_refine:
+            if refined < 10:
+                if data.get('persona', {}).get('name').find("Elena") and data.get('language_1') == "de":
+                    print(history)
             refined += 1
 
     return total, refined, missing, iter_hist, max_iter_seen
