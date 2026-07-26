@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.python-version
+secrets.txt
+.ruff_cache/
+.pytest_cache/
