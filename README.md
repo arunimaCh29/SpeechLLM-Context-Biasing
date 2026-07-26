@@ -49,10 +49,32 @@ speech-data-gen/
 ├── tests/                # pytest suite
 ├── voice_clone_samples/  # per-language reference audio (de/es/fr/it)
 ├── ref_text.yaml         # reference-clip transcripts
+├── index.html            # dataset & results explorer (see below)
+├── survey.html           # listener evaluation survey (Formstr + HF audio)
 ├── ARCHITECTURE.md
 ├── USAGE.md
 └── pyproject.toml
 ```
+
+## Dataset & results explorer
+
+`index.html` is a dependency-free page for demoing the corpus and the
+contextual-biasing results: browse generated samples with their audio, personas,
+IPA and judge verdicts; read model transcriptions against the reference with a
+word-level diff; chart the bias-list-size sweep; and diff two decode conditions
+on the same utterance.
+
+```bash
+poetry run python src/speech_data_gen/scripts/build_webapp_manifest.py
+python3 -m http.server 8000
+# open http://localhost:8000/index.html
+```
+
+The manifest step scans `data/split/` for splits, experiment conditions and
+stats, and writes `webapp_manifest.json`. Re-run it whenever new experiments
+land. The page must be **served**, not opened via `file://`, because it fetches
+the JSONL and audio over HTTP; split files reach 634 MB, so records are streamed
+and capped rather than loaded whole.
 
 ## Author
 

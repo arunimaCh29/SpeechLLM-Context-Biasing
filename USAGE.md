@@ -199,6 +199,21 @@ All live in `src/speech_data_gen/scripts/` and most run via
 | `download_voxpopuli_samples.py` | download per-language reference clips for voice cloning |
 | `upload_huggingface.py` | upload an audio dataset folder to the Hugging Face Hub |
 
+### Demo webapp
+| Script | Purpose |
+|--------|---------|
+| `build_webapp_manifest.py` | scan splits, experiment conditions and stats into `webapp_manifest.json` for `index.html` |
+
+```bash
+poetry run python src/speech_data_gen/scripts/build_webapp_manifest.py
+python3 -m http.server 8000   # then open http://localhost:8000/index.html
+```
+
+Options: `--root` to scan a checkout other than this one, `--out` to write the
+manifest elsewhere, `--no-line-counts` to skip the `wc -l` pass over the split
+files. The page reads data over HTTP, so it has to be served from the repo root
+rather than opened as a local file.
+
 Run any script with `--help` for its full option list.
 
 ## Development

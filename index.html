@@ -3,1091 +3,1650 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Formstr Survey</title>
+    <title>speech-data-gen — dataset &amp; results explorer</title>
     <style>
-      *,
-      *::before,
-      *::after {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
+      :root {
+        color-scheme: light;
+        --surface-0: #f4f3f0;
+        --surface-1: #fcfcfb;
+        --surface-2: #f0efec;
+        --border: #dcdbd6;
+        --border-strong: #c3c2b7;
+        --text-primary: #0b0b0b;
+        --text-secondary: #52514e;
+        --text-muted: #7a7973;
+        --accent: #2a78d6;
+        --good: #1baf7a;
+        --bad: #e34948;
+        --warn: #eda100;
+        --series-1: #2a78d6;
+        --series-2: #eb6834;
+        --series-3: #1baf7a;
+        --series-4: #eda100;
+        --series-5: #e87ba4;
+        --series-6: #008300;
+        --ins-bg: #d8f0e5;
+        --del-bg: #fadcdc;
+        --sub-bg: #fbeccc;
+        --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
       }
-
-      body {
-        font-family:
-          system-ui,
-          -apple-system,
-          BlinkMacSystemFont,
-          "Segoe UI",
-          sans-serif;
-        background: #f3f4f6;
-        min-height: 100vh;
-        color: #111827;
-      }
-
-      .container {
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 2.5rem 1.25rem 4rem;
-      }
-
-      /* ── Progress ─────────────────────────────────────── */
-      .progress-header {
-        margin-bottom: 1.75rem;
-      }
-
-      .progress-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        margin-bottom: 0.5rem;
-      }
-
-      .progress-title {
-        font-size: 0.8rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.07em;
-        color: #6b7280;
-      }
-
-      .progress-label {
-        font-size: 0.8rem;
-        color: #6b7280;
-      }
-
-      .progress-bar-track {
-        height: 6px;
-        background: #e5e7eb;
-        border-radius: 999px;
-        overflow: hidden;
-      }
-
-      .progress-bar-fill {
-        height: 100%;
-        background: linear-gradient(90deg, #7c3aed, #a855f7);
-        border-radius: 999px;
-        transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-
-      /* ── Card ─────────────────────────────────────────── */
-      #form-card {
-        background: #ffffff;
-        border-radius: 16px;
-        padding: 2rem;
-        box-shadow:
-          0 1px 3px rgba(0, 0, 0, 0.06),
-          0 4px 16px rgba(0, 0, 0, 0.06);
-      }
-
-      /* ── Loading / messages ───────────────────────────── */
-      .loading {
-        text-align: center;
-        padding: 3rem 0;
-        color: #9ca3af;
-        font-size: 0.95rem;
-      }
-
-      .loading::after {
-        content: "";
-        display: inline-block;
-        width: 1em;
-        height: 1em;
-        border: 2px solid #e5e7eb;
-        border-top-color: #7c3aed;
-        border-radius: 50%;
-        animation: spin 0.8s linear infinite;
-        vertical-align: middle;
-        margin-left: 0.5rem;
-      }
-
-      @keyframes spin {
-        to {
-          transform: rotate(360deg);
+      @media (prefers-color-scheme: dark) {
+        :root:where(:not([data-theme="light"])) {
+          color-scheme: dark;
+          --surface-0: #111110;
+          --surface-1: #1a1a19;
+          --surface-2: #232322;
+          --border: #383835;
+          --border-strong: #52514e;
+          --text-primary: #ffffff;
+          --text-secondary: #c3c2b7;
+          --text-muted: #97968d;
+          --accent: #3987e5;
+          --good: #199e70;
+          --bad: #e66767;
+          --warn: #c98500;
+          --series-1: #3987e5;
+          --series-2: #d95926;
+          --series-3: #199e70;
+          --series-4: #c98500;
+          --series-5: #d55181;
+          --series-6: #008300;
+          --ins-bg: #143a2b;
+          --del-bg: #46201f;
+          --sub-bg: #3d3115;
         }
       }
-
-      .status-msg {
-        padding: 0.75rem 1rem;
-        border-radius: 8px;
-        font-size: 0.9rem;
-        margin-bottom: 1rem;
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --surface-0: #111110;
+        --surface-1: #1a1a19;
+        --surface-2: #232322;
+        --border: #383835;
+        --border-strong: #52514e;
+        --text-primary: #ffffff;
+        --text-secondary: #c3c2b7;
+        --text-muted: #97968d;
+        --accent: #3987e5;
+        --good: #199e70;
+        --bad: #e66767;
+        --warn: #c98500;
+        --series-1: #3987e5;
+        --series-2: #d95926;
+        --series-3: #199e70;
+        --series-4: #c98500;
+        --series-5: #d55181;
+        --series-6: #008300;
+        --ins-bg: #143a2b;
+        --del-bg: #46201f;
+        --sub-bg: #3d3115;
       }
 
-      .status-msg.error {
-        background: #fef2f2;
-        color: #b91c1c;
-        border: 1px solid #fca5a5;
-      }
-
-      .status-msg.info {
-        background: #ede9fe;
-        color: #5b21b6;
-        border: 1px solid #c4b5fd;
-      }
-
-      /* ── SDK form overrides ───────────────────────────── */
-      #submit-container {
-        display: none !important;
-      }
-
-      .form-section {
-        margin-bottom: 1.5rem;
-      }
-
-      .form-section:last-of-type {
-        margin-bottom: 0;
-      }
-
-      .form-name {
-        font-size: 1.4rem;
-        font-weight: 700;
-        margin-bottom: 0.375rem;
-        line-height: 1.3;
-      }
-
-      .form-description {
-        font-size: 0.9rem;
-        color: #6b7280;
-        line-height: 1.6;
-      }
-
-      .section-title {
-        font-size: 1rem;
-        font-weight: 600;
-        margin-bottom: 1rem;
-        color: #374151;
-      }
-
-      .section-description {
-        font-size: 0.875rem;
-        color: #6b7280;
-        margin-bottom: 1rem;
-      }
-
-      /* Text fields */
-      form label {
-        display: block;
-        font-size: 0.9rem;
-        font-weight: 500;
-        color: #374151;
-        margin-bottom: 0.35rem;
-      }
-
-      form input[type="text"],
-      form textarea {
-        width: 100%;
-        padding: 0.6rem 0.875rem;
-        border: 1.5px solid #d1d5db;
-        border-radius: 8px;
-        font-size: 0.95rem;
-        color: #111827;
-        outline: none;
-        transition:
-          border-color 0.15s,
-          box-shadow 0.15s;
-        margin-bottom: 1rem;
-      }
-
-      form input[type="text"]:focus,
-      form textarea:focus {
-        border-color: #7c3aed;
-        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
-      }
-
-      form input[type="text"]:disabled {
-        background: #f9fafb;
-        border-color: #e5e7eb;
-        color: #9ca3af;
-        cursor: not-allowed;
-        font-size: 0.8rem;
-        font-style: italic;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      /* ── Action row ───────────────────────────────────── */
-      .action-row {
-        margin-top: 1.75rem;
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-        gap: 1rem;
-      }
-
-      .next-btn {
-        padding: 0.65rem 1.75rem;
-        background: #7c3aed;
-        color: #fff;
-        border: none;
-        border-radius: 8px;
-        font-size: 0.95rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition:
-          background 0.15s,
-          opacity 0.15s;
-        line-height: 1;
-      }
-
-      .next-btn:hover:not(:disabled) {
-        background: #6d28d9;
-      }
-
-      .next-btn:disabled {
-        opacity: 0.55;
-        cursor: not-allowed;
-      }
-
-      /* ── Done screen ──────────────────────────────────── */
-      .done-card {
-        text-align: center;
-        padding: 2.5rem 1rem;
-      }
-
-      .done-icon {
-        font-size: 3.5rem;
-        margin-bottom: 1rem;
-      }
-
-      .done-title {
-        font-size: 1.75rem;
-        font-weight: 700;
-        margin-bottom: 0.6rem;
-      }
-
-      .done-sub {
-        color: #6b7280;
-        font-size: 0.95rem;
-      }
-
-      .done-actions {
-        margin-top: 1.5rem;
-      }
-
-      .done-close {
-        margin-top: 1rem;
-        color: #9ca3af;
-        font-size: 0.85rem;
-      }
-
-      /* ── Language picker ─────────────────────────────── */
-      .lang-picker-title {
-        font-size: 1.25rem;
-        font-weight: 700;
-        margin-bottom: 0.375rem;
-      }
-
-      .lang-picker-sub {
-        font-size: 0.9rem;
-        color: #6b7280;
-        margin-bottom: 1.5rem;
-      }
-
-      .lang-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.75rem;
-      }
-
-      .lang-btn {
-        padding: 1rem;
-        border: 2px solid #e5e7eb;
-        border-radius: 10px;
-        background: #fff;
-        font-size: 1rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition:
-          border-color 0.15s,
-          background 0.15s,
-          color 0.15s;
-        text-align: center;
-      }
-
-      .lang-btn:hover {
-        border-color: #7c3aed;
-        background: #faf5ff;
-        color: #7c3aed;
-      }
-
-      /* ── Audio player ────────────────────────────────── */
-      .audio-block {
-        margin: 1.25rem 0 1.5rem;
-      }
-      .audio-block audio {
-        width: 100%;
-        border-radius: 8px;
-      }
-
-      /* ── Grid field ──────────────────────────────────── */
-      .grid-field {
-        margin-bottom: 1.25rem;
-      }
-
-      .grid-wrapper {
-        overflow-x: auto;
-      }
-
-      .grid-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.875rem;
-      }
-
-      .grid-table th {
-        text-align: center;
-        padding: 0.4rem 0.6rem;
-        color: #6b7280;
-        font-weight: 600;
-        border-bottom: 1.5px solid #e5e7eb;
-      }
-
-      .grid-table td {
-        text-align: center;
-        padding: 0.45rem 0.5rem;
-        border-bottom: 1px solid #f3f4f6;
-      }
-
-      .grid-table td.grid-row-label {
-        text-align: left;
-        color: #374151;
-        font-weight: 500;
-        padding-left: 0;
-        min-width: 140px;
-      }
-
-      .grid-table input[type="radio"] {
-        accent-color: #7c3aed;
-        width: 1rem;
-        height: 1rem;
-        cursor: pointer;
-      }
-
-      /* Option / radio groups */
-      .option-group {
-        margin-bottom: 1.25rem;
-      }
-
-      .option-label {
-        font-size: 0.9rem;
-        font-weight: 500;
-        color: #374151;
-        margin-bottom: 0.6rem;
-      }
-
-      .option-group label {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        padding: 0.55rem 0.75rem;
-        border: 1.5px solid #e5e7eb;
-        border-radius: 8px;
-        cursor: pointer;
-        font-size: 0.9rem;
-        font-weight: 400;
-        color: #374151;
-        margin-bottom: 0.4rem;
-        transition:
-          border-color 0.15s,
-          background 0.15s;
-      }
-
-      .option-group label:hover {
-        border-color: #a78bfa;
-        background: #faf5ff;
-      }
-
-      .option-group input[type="radio"] {
-        accent-color: #7c3aed;
-        width: 1rem;
-        height: 1rem;
-        flex-shrink: 0;
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
         margin: 0;
-      }
-
-      /* ── Disclaimer ──────────────────────────────────── */
-      .disclaimer-section {
-        padding-bottom: 1.5rem;
-        margin-bottom: 1.5rem;
-        border-bottom: 1px solid #e5e7eb;
-      }
-      .survey-description {
-        margin-bottom: 0.25rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 1px solid #e5e7eb;
-      }
-      .disclaimer-heading {
-        font-size: 0.7rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #9ca3af;
-        margin-bottom: 0.6rem;
-      }
-      .disclaimer {
-        font-size: 0.9rem;
-        color: #374151;
-        line-height: 1.7;
-        white-space: pre-line;
-      }
-
-      /* ── Spinner for submitting state ─────────────────── */
-      .spinner {
-        display: inline-block;
-        width: 1em;
-        height: 1em;
-        border: 2px solid rgba(255, 255, 255, 0.4);
-        border-top-color: #fff;
-        border-radius: 50%;
-        animation: spin 0.7s linear infinite;
-        vertical-align: middle;
-        margin-right: 0.4rem;
-      }
-
-      /* ── Footer ───────────────────────────────────────── */
-      .form-footer {
-        margin-top: 1.5rem;
-        padding-top: 1rem;
-        border-top: 1px solid #e5e7eb;
-        text-align: center;
-        font-size: 0.8rem;
-        color: #9ca3af;
-      }
-      .form-footer a {
-        color: #7c3aed;
-        text-decoration: none;
-      }
-      .form-footer a:hover {
-        text-decoration: underline;
-      }
-
-      /* ── Markdown list styling ─────────────────────────── */
-      .form-body p ul,
-      .form-body p ol {
-        margin: 0.5rem 0 0.5rem 1.5rem;
-        padding-left: 0.5rem;
-      }
-      .form-body p li {
-        margin-bottom: 0.25rem;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--surface-0);
+        color: var(--text-primary);
+        font-size: 14px;
         line-height: 1.5;
       }
+      h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.25; }
+      h2 { font-size: 1.05rem; }
+      h3 { font-size: 0.9rem; }
+      a { color: var(--accent); }
+
+      header.top {
+        position: sticky; top: 0; z-index: 30;
+        background: var(--surface-1);
+        border-bottom: 1px solid var(--border);
+        padding: 0.75rem 1.25rem 0;
+      }
+      .top-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+      .top-row h1 { font-size: 1rem; letter-spacing: -0.01em; }
+      .subtitle { color: var(--text-muted); font-size: 0.78rem; }
+      .spacer { flex: 1 1 auto; }
+      .tabs { display: flex; gap: 0.25rem; margin-top: 0.75rem; overflow-x: auto; }
+      .tab {
+        appearance: none; border: 0; background: none; cursor: pointer;
+        font: inherit; color: var(--text-secondary);
+        padding: 0.5rem 0.8rem; border-bottom: 2px solid transparent;
+        white-space: nowrap;
+      }
+      .tab:hover { color: var(--text-primary); }
+      .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+      main { padding: 1.25rem; max-width: 1600px; margin: 0 auto; }
+      .panel { display: none; }
+      .panel.active { display: block; }
+
+      .card {
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+      }
+      .card > header { display: flex; align-items: baseline; gap: 0.6rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+      .card > header .hint { color: var(--text-muted); font-size: 0.78rem; }
+
+      .controls { display: flex; gap: 0.6rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 0.85rem; }
+      .field { display: flex; flex-direction: column; gap: 0.2rem; }
+      .field > label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+      select, input[type="text"], input[type="number"], input[type="search"] {
+        font: inherit; padding: 0.4rem 0.55rem;
+        background: var(--surface-1); color: var(--text-primary);
+        border: 1px solid var(--border-strong); border-radius: 6px;
+      }
+      input[type="search"] { min-width: 15rem; }
+      button {
+        font: inherit; cursor: pointer; padding: 0.42rem 0.8rem;
+        background: var(--surface-2); color: var(--text-primary);
+        border: 1px solid var(--border-strong); border-radius: 6px;
+      }
+      button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      button.primary:hover:not(:disabled) { color: #fff; filter: brightness(1.08); }
+      button.ghost { background: none; }
+
+      .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; }
+      .stat {
+        background: var(--surface-2); border: 1px solid var(--border);
+        border-radius: 8px; padding: 0.7rem 0.8rem;
+      }
+      .stat .k { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+      .stat .v { font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 0.15rem; }
+      .stat .s { font-size: 0.72rem; color: var(--text-muted); }
+
+      table { border-collapse: collapse; width: 100%; font-size: 0.82rem; }
+      th, td { text-align: left; padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+      th {
+        color: var(--text-muted); font-weight: 600; font-size: 0.7rem;
+        text-transform: uppercase; letter-spacing: 0.05em;
+        position: sticky; top: 0; background: var(--surface-1);
+      }
+      td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+      tbody tr:hover { background: var(--surface-2); }
+      .scroll-x { overflow-x: auto; }
+      .scroll-y { max-height: 32rem; overflow-y: auto; }
+
+      .chip {
+        display: inline-block; padding: 0.05rem 0.4rem; border-radius: 999px;
+        font-size: 0.7rem; font-weight: 600; border: 1px solid var(--border-strong);
+        color: var(--text-secondary); background: var(--surface-2); white-space: nowrap;
+      }
+      .chip.good { color: var(--good); border-color: var(--good); }
+      .chip.bad { color: var(--bad); border-color: var(--bad); }
+      .chip.warn { color: var(--warn); border-color: var(--warn); }
+      .mono { font-family: var(--mono); font-size: 0.8rem; }
+      .muted { color: var(--text-muted); }
+      .entity-hl { background: var(--sub-bg); border-radius: 3px; padding: 0 0.15rem; font-weight: 600; }
+
+      .sample {
+        border: 1px solid var(--border); border-radius: 9px;
+        background: var(--surface-1); margin-bottom: 0.7rem;
+      }
+      .sample > summary { cursor: pointer; padding: 0.65rem 0.85rem; list-style: none; }
+      .sample > summary::-webkit-details-marker { display: none; }
+      .sample-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+      .sample-text { margin-top: 0.4rem; color: var(--text-secondary); }
+      .sample-body {
+        padding: 0.7rem 0.85rem 0.85rem;
+        border-top: 1px solid var(--border);
+      }
+      .kv { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.8rem; font-size: 0.82rem; }
+      .kv dt { color: var(--text-muted); }
+      .kv dd { margin: 0; }
+      .audio-row { display: flex; gap: 1rem; flex-wrap: wrap; margin: 0.6rem 0; }
+      .audio-cell { flex: 1 1 18rem; }
+      .audio-cell .k { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+      audio { width: 100%; height: 34px; margin-top: 0.2rem; }
+      pre.block {
+        background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
+        padding: 0.6rem 0.7rem; overflow-x: auto; white-space: pre-wrap;
+        font-family: var(--mono); font-size: 0.76rem; max-height: 22rem; overflow-y: auto;
+      }
+      details.sub > summary { cursor: pointer; color: var(--accent); font-size: 0.8rem; margin-top: 0.5rem; }
+
+      .diff { font-size: 0.85rem; line-height: 1.75; }
+      .lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+      .tok-sub { background: var(--sub-bg); border-radius: 3px; padding: 0 0.15rem; }
+      .tok-del { background: var(--del-bg); border-radius: 3px; padding: 0 0.15rem; text-decoration: line-through; }
+      .tok-ins { background: var(--ins-bg); border-radius: 3px; padding: 0 0.15rem; }
+      .diff-key { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.4rem; font-size: 0.7rem; }
+
+      .banner {
+        border-radius: 8px; padding: 0.7rem 0.9rem; margin-bottom: 1rem;
+        border: 1px solid var(--border-strong); background: var(--surface-2);
+        font-size: 0.84rem;
+      }
+      .banner.error { border-color: var(--bad); }
+      .banner code { font-family: var(--mono); background: var(--surface-0); padding: 0.05rem 0.3rem; border-radius: 4px; }
+
+      .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1rem; }
+      .chart-box { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem; }
+      .chart-box > header { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+      .chart-box h3 { font-size: 0.85rem; }
+      .chart-box .unit { font-size: 0.72rem; color: var(--text-muted); }
+      .legend { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-secondary); }
+      .legend .item { display: flex; align-items: center; gap: 0.3rem; }
+      .swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; display: inline-block; }
+      /* cap the up-scale so a chart in a full-width card keeps 10px axis text
+         readable instead of ballooning with the viewBox */
+      svg.chart { display: block; width: 100%; max-width: 780px; height: auto; overflow: visible; }
+      svg.chart .grid { stroke: var(--border); stroke-width: 1; }
+      svg.chart .axis { stroke: var(--border-strong); stroke-width: 1; }
+      svg.chart text { fill: var(--text-secondary); font-size: 10px; font-family: inherit; }
+      svg.chart text.dlabel { fill: var(--text-primary); font-size: 10px; font-weight: 600; }
+
+      .tooltip {
+        position: fixed; z-index: 100; pointer-events: none; opacity: 0;
+        background: var(--surface-1); border: 1px solid var(--border-strong);
+        border-radius: 6px; padding: 0.4rem 0.55rem; font-size: 0.75rem;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16); transition: opacity 0.08s; max-width: 20rem;
+      }
+      .tooltip .t-title { font-weight: 600; margin-bottom: 0.2rem; }
+      .tooltip .t-row { display: flex; align-items: center; gap: 0.35rem; }
+      .tooltip .t-row .val { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+      .progress { height: 4px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 0.5rem; }
+      .progress > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width 0.15s; }
+      .checkbox-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; }
+      .checkbox-row label { display: flex; align-items: center; gap: 0.3rem; font-size: 0.82rem; }
+      .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+      @media (max-width: 800px) { .side-by-side { grid-template-columns: 1fr; } }
+      .hidden { display: none !important; }
     </style>
   </head>
-
   <body>
-    <div class="container">
-      <div class="progress-header" id="progress-header" style="display: none">
-        <div class="progress-row">
-          <span class="progress-title">Progress</span>
-          <span class="progress-label" id="progress-label"
-            >0 / 10 responses submitted</span
-          >
-        </div>
-        <div class="progress-bar-track">
-          <div
-            class="progress-bar-fill"
-            id="progress-fill"
-            style="width: 0%"
-          ></div>
-        </div>
+    <header class="top">
+      <div class="top-row">
+        <h1>speech-data-gen</h1>
+        <span class="subtitle">multilingual code-switched entity corpus &amp; contextual-biasing results</span>
+        <span class="spacer"></span>
+        <a class="subtitle" href="survey.html" title="Listener evaluation survey">listener survey →</a>
+        <span id="manifestStatus" class="subtitle">loading manifest…</span>
+        <button id="themeToggle" class="ghost" title="Toggle light / dark">◐</button>
       </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab" role="tab" data-panel="overview" aria-selected="true">Overview</button>
+        <button class="tab" role="tab" data-panel="dataset" aria-selected="false">Dataset browser</button>
+        <button class="tab" role="tab" data-panel="transcriptions" aria-selected="false">Transcriptions &amp; evaluation</button>
+        <button class="tab" role="tab" data-panel="results" aria-selected="false">Results</button>
+        <button class="tab" role="tab" data-panel="compare" aria-selected="false">Compare conditions</button>
+      </nav>
+    </header>
 
-      <div id="form-card"></div>
-    </div>
+    <main>
+      <div id="manifestBanner"></div>
 
-    <script type="module">
-      import { FormstrSDK } from "https://esm.sh/@formstr/sdk";
-      import {
-        SimplePool,
-        nip19,
-        nip44,
-      } from "https://esm.sh/nostr-tools@2.3.2";
-      import { marked } from "https://esm.sh/marked@12.0.0";
+      <!-- Overview -->
+      <section class="panel active" id="panel-overview">
+        <div class="card">
+          <header><h2>What this corpus is</h2></header>
+          <p class="muted" style="max-width: 64rem">
+            Each sample is a sentence spoken in a <strong>matrix language</strong> (de / es / fr / it, plus an
+            en&#8209;en control) that embeds an <strong>English named entity</strong> verbatim. Sentences are written by a
+            persona&#8209;conditioned generator agent, screened by an LLM judge, and synthesised to speech. Every sample
+            ships two audio files, the full utterance and the isolated entity, plus the entity's IPA transcription.
+            The evaluation side measures how well speech&#8209;LLM backbones transcribe those entities, unbiased and
+            under contextual biasing.
+          </p>
+          <div class="stat-row" id="overviewStats" style="margin-top: 0.9rem"></div>
+        </div>
 
-      // Parse markdown string to HTML
-      function parseMarkdown(text) {
-        if (!text) return "";
-        return marked.parse(text);
+        <div class="card">
+          <header><h2>Splits</h2><span class="hint">line counts and sizes recorded by the manifest builder</span></header>
+          <div class="scroll-x"><table id="splitsTable"></table></div>
+        </div>
+
+        <div class="card">
+          <header>
+            <h2>Backbones evaluated</h2>
+            <span class="hint">corpus test split, aggregated over every language pair</span>
+          </header>
+          <div class="scroll-x"><table id="modelsTable"></table></div>
+        </div>
+      </section>
+
+      <!-- Dataset browser -->
+      <section class="panel" id="panel-dataset">
+        <div class="card">
+          <header>
+            <h2>Browse generated samples</h2>
+            <span class="hint">split files reach 634&nbsp;MB, so records stream in up to the cap instead of loading whole</span>
+          </header>
+          <div class="controls">
+            <div class="field"><label for="dsSplit">Split</label><select id="dsSplit"></select></div>
+            <div class="field"><label for="dsPair">Language pair</label><select id="dsPair"></select></div>
+            <div class="field"><label for="dsLimit">Max records</label>
+              <select id="dsLimit">
+                <option>100</option><option selected>300</option><option>1000</option><option>3000</option>
+              </select>
+            </div>
+            <div class="field"><label for="dsSearch">Filter while streaming</label>
+              <input type="search" id="dsSearch" placeholder="entity, sample_id or text substring" />
+            </div>
+            <button id="dsLoad" class="primary">Load</button>
+            <button id="dsStop" disabled>Stop</button>
+            <span id="dsStatus" class="subtitle"></span>
+          </div>
+          <div class="progress"><i id="dsProgress"></i></div>
+        </div>
+
+        <div class="charts hidden" id="dsCharts">
+          <div class="chart-box">
+            <header><h3>Entity categories</h3><span class="unit">samples loaded</span></header>
+            <div id="dsCatChart"></div>
+          </div>
+          <div class="chart-box">
+            <header><h3>Judge overall score</h3><span class="unit">samples loaded</span></header>
+            <div id="dsScoreChart"></div>
+          </div>
+        </div>
+
+        <div class="card hidden" id="dsFilterCard">
+          <div class="controls" style="margin: 0">
+            <div class="field"><label for="dsCat">Category</label><select id="dsCat"></select></div>
+            <div class="field"><label for="dsMinScore">Min judge score</label>
+              <input type="number" id="dsMinScore" min="0" max="10" step="1" value="0" style="width: 6rem" />
+            </div>
+            <div class="field"><label for="dsSort">Sort</label>
+              <select id="dsSort">
+                <option value="id">sample_id</option>
+                <option value="score-desc">judge score, high to low</option>
+                <option value="score-asc">judge score, low to high</option>
+                <option value="len">text length</option>
+              </select>
+            </div>
+            <span id="dsShown" class="subtitle"></span>
+          </div>
+        </div>
+
+        <div id="dsList"></div>
+        <div style="text-align: center; margin: 1rem 0">
+          <button id="dsMore" class="hidden">Show more</button>
+        </div>
+      </section>
+
+      <!-- Transcriptions & evaluation -->
+      <section class="panel" id="panel-transcriptions">
+        <div class="card">
+          <header>
+            <h2>Model transcriptions vs reference</h2>
+            <span class="hint">reads <code class="mono">evaluation_results_*.jsonl</code> from the experiment tree</span>
+          </header>
+          <div class="controls">
+            <div class="field"><label for="trModel">Model</label><select id="trModel"></select></div>
+            <div class="field"><label for="trCond">Condition</label><select id="trCond"></select></div>
+            <div class="field"><label for="trPair">Language pair</label><select id="trPair"></select></div>
+            <div class="field"><label for="trLimit">Max records</label>
+              <select id="trLimit">
+                <option>200</option><option selected>500</option><option>2000</option><option value="0">all</option>
+              </select>
+            </div>
+            <div class="field"><label for="trFilter">Show</label>
+              <select id="trFilter">
+                <option value="all">all samples</option>
+                <option value="miss">entity missed only</option>
+                <option value="hit">entity exact match only</option>
+                <option value="err">WER above zero only</option>
+                <option value="fail">failed or empty only</option>
+              </select>
+            </div>
+            <div class="field"><label for="trSearch">Search</label>
+              <input type="search" id="trSearch" placeholder="entity or sample_id" />
+            </div>
+            <button id="trLoad" class="primary">Load</button>
+            <button id="trStop" disabled>Stop</button>
+            <span id="trStatus" class="subtitle"></span>
+          </div>
+          <div class="progress"><i id="trProgress"></i></div>
+        </div>
+
+        <div class="card hidden" id="trStatsCard">
+          <header>
+            <h2>Loaded subset</h2>
+            <span class="hint">computed over the records actually streamed in, not the whole file</span>
+          </header>
+          <div class="stat-row" id="trStats"></div>
+        </div>
+
+        <div class="card hidden" id="trLangCard">
+          <header>
+            <h2>Per-language totals for this condition</h2>
+            <span class="hint">from the stats JSON, covering every sample in the file</span>
+          </header>
+          <div class="scroll-x"><table id="trLangTable"></table></div>
+        </div>
+
+        <div id="trList"></div>
+        <div style="text-align: center; margin: 1rem 0">
+          <button id="trMore" class="hidden">Show more</button>
+        </div>
+      </section>
+
+      <!-- Results -->
+      <section class="panel" id="panel-results">
+        <div class="card">
+          <header><h2>Bias-list size sweep</h2><span class="hint">pick the backbones to plot</span></header>
+          <div class="checkbox-row" id="resModels"></div>
+          <div class="controls" style="margin: 0.8rem 0 0">
+            <div class="field"><label for="resView">View</label>
+              <select id="resView"><option value="chart">charts</option><option value="table">data tables</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="charts" id="resCharts"></div>
+
+        <div class="card">
+          <header>
+            <h2>Condition comparison</h2>
+            <span class="hint">unbiased baseline vs prompt context vs retrieval biasing on the test-entity list</span>
+          </header>
+          <div id="resCondChart"></div>
+        </div>
+
+        <div class="card">
+          <header>
+            <h2>All conditions, all backbones</h2>
+            <span class="hint">corpus-level aggregate recomputed from the per-language totals</span>
+          </header>
+          <div class="scroll-x scroll-y"><table id="resTable"></table></div>
+        </div>
+
+        <div class="card">
+          <header><h2>Per-language breakdown</h2></header>
+          <div class="controls" style="margin-bottom: 0.6rem">
+            <div class="field"><label for="resLangModel">Model</label><select id="resLangModel"></select></div>
+            <div class="field"><label for="resLangCond">Condition</label><select id="resLangCond"></select></div>
+          </div>
+          <div class="scroll-x"><table id="resLangTable"></table></div>
+        </div>
+
+        <div class="card">
+          <header><h2>Raw stats_table.md</h2><span class="hint">as written by run_all_experiments.py</span></header>
+          <div class="controls" style="margin-bottom: 0.6rem">
+            <div class="field"><label for="resRawModel">Model</label><select id="resRawModel"></select></div>
+          </div>
+          <pre class="block" id="resRaw">select a model</pre>
+        </div>
+      </section>
+
+      <!-- Compare -->
+      <section class="panel" id="panel-compare">
+        <div class="card">
+          <header>
+            <h2>Same utterance, two conditions</h2>
+            <span class="hint">joins on <code class="mono">sample_id</code> and ranks by what biasing changed</span>
+          </header>
+          <div class="side-by-side">
+            <div>
+              <h3 style="margin-bottom: 0.4rem">Condition A</h3>
+              <div class="controls">
+                <div class="field"><label for="cmpModelA">Model</label><select id="cmpModelA"></select></div>
+                <div class="field"><label for="cmpCondA">Condition</label><select id="cmpCondA"></select></div>
+              </div>
+            </div>
+            <div>
+              <h3 style="margin-bottom: 0.4rem">Condition B</h3>
+              <div class="controls">
+                <div class="field"><label for="cmpModelB">Model</label><select id="cmpModelB"></select></div>
+                <div class="field"><label for="cmpCondB">Condition</label><select id="cmpCondB"></select></div>
+              </div>
+            </div>
+          </div>
+          <div class="controls">
+            <div class="field"><label for="cmpPair">Language pair</label><select id="cmpPair"></select></div>
+            <div class="field"><label for="cmpLimit">Max records</label>
+              <select id="cmpLimit"><option>200</option><option selected>500</option><option>2000</option></select>
+            </div>
+            <div class="field"><label for="cmpSort">Rank by</label>
+              <select id="cmpSort">
+                <option value="fixed">B fixed the entity</option>
+                <option value="broke">B broke the entity</option>
+                <option value="cer">entity CER change</option>
+                <option value="wer">WER change</option>
+                <option value="id">sample_id</option>
+              </select>
+            </div>
+            <button id="cmpLoad" class="primary">Compare</button>
+            <span id="cmpStatus" class="subtitle"></span>
+          </div>
+          <div class="progress"><i id="cmpProgress"></i></div>
+        </div>
+
+        <div class="card hidden" id="cmpSummaryCard">
+          <div class="stat-row" id="cmpSummary"></div>
+        </div>
+        <div id="cmpList"></div>
+        <div style="text-align: center; margin: 1rem 0">
+          <button id="cmpMore" class="hidden">Show more</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+      "use strict";
+
+      const SERIES = ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5", "--series-6"];
+      const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      const seriesColor = (i) => cssVar(SERIES[((i % SERIES.length) + SERIES.length) % SERIES.length]);
+      const BIAS_ORDER = ["base", "5k", "10k", "50k", "100k", "200k", "400k", "600k", "1m"];
+      const $ = (id) => document.getElementById(id);
+
+      const el = (tag, attrs = {}, ...kids) => {
+        const n = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v == null || v === false) continue;
+          if (k === "class") n.className = v;
+          else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+          else n.setAttribute(k, v);
+        }
+        for (const kid of kids.flat()) {
+          if (kid == null || kid === false || kid === "") continue;
+          n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+        }
+        return n;
+      };
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      const pct = (x, d = 2) => (x == null || Number.isNaN(x) ? "—" : (x * 100).toFixed(d));
+      const num = (x, d = 2) => (x == null || Number.isNaN(x) ? "—" : Number(x).toFixed(d));
+      const bytes = (b) => (b == null ? "—" : b >= 1e9 ? (b / 1e9).toFixed(1) + " GB"
+        : b >= 1e6 ? (b / 1e6).toFixed(0) + " MB" : (b / 1e3).toFixed(0) + " kB");
+      const intf = (n) => (n == null ? "—" : Number(n).toLocaleString("en-US"));
+
+      let MANIFEST = null;
+
+      /* theme */
+      const savedTheme = localStorage.getItem("sdg-theme");
+      if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+      $("themeToggle").addEventListener("click", () => {
+        const osDark = matchMedia("(prefers-color-scheme: dark)").matches;
+        const cur = document.documentElement.getAttribute("data-theme") || (osDark ? "dark" : "light");
+        const next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("sdg-theme", next);
+        document.dispatchEvent(new CustomEvent("theme-change"));
+      });
+
+      /* tabs */
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+          document.querySelectorAll(".panel").forEach((p) =>
+            p.classList.toggle("active", p.id === "panel-" + tab.dataset.panel));
+        });
+      });
+
+      /* Streaming JSONL reader. Split files reach 634 MB, so nothing is ever
+         slurped whole: lines are decoded incrementally and the body is cancelled
+         once the cap is reached. */
+      async function streamJsonl(path, { limit = 0, keep, onBatch, signal } = {}) {
+        const res = await fetch(encodeURI(path));
+        if (!res.ok) throw new Error(`${res.status} ${res.statusText} — ${path}`);
+        const total = Number(res.headers.get("content-length")) || 0;
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        const out = [];
+        let buf = "", read = 0, scanned = 0, bad = 0, capped = false, stop = false;
+
+        const handle = (line) => {
+          if (!line.trim()) return;
+          scanned++;
+          let rec;
+          try { rec = JSON.parse(line); } catch { bad++; return; }
+          if (keep && !keep(rec)) return;
+          out.push(rec);
+          if (limit && out.length >= limit) { capped = true; stop = true; }
+        };
+
+        while (!stop) {
+          if (signal?.aborted) break;
+          const { value, done } = await reader.read();
+          if (done) { handle(buf); buf = ""; break; }
+          read += value.byteLength;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop();
+          for (const line of lines) { handle(line); if (stop) break; }
+          onBatch?.({ kept: out.length, scanned, read, total });
+        }
+        reader.cancel().catch(() => {});
+        onBatch?.({ kept: out.length, scanned, read, total, finished: true });
+        return { records: out, scanned, bad, read, total, capped, aborted: !!signal?.aborted };
       }
 
-      // ── Edit this disclaimer to update what's shown on the language selection screen ──
-      const DISCLAIMER = `By participating in this survey, you agree that your anonymized responses may be used for academic research as part of a master's thesis. No personally identifiable information will be collected.\n\nPlease select only one language that you are a native speaker of or fluent in at a bilingual level. <strong style="color:#dc2626;">⚠️ Do not proceed if you are not proficient in any of the listed languages, as inaccurate responses may affect the validity of the survey results.</strong>\n\nEach audio clip you hear may not exceed 30 seconds.\n\nIf you speak multiple languages, please complete the survey for one language first. You will have the option to select another language and complete a new survey afterward.`;
-      // ─────────────────────────────────────────────────────────────────────────────────
+      /* charts */
+      const tooltip = $("tooltip");
+      function showTip(evt, title, rows) {
+        tooltip.innerHTML =
+          `<div class="t-title">${esc(title)}</div>` +
+          rows.map((r) =>
+            `<div class="t-row">${r.color ? `<span class="swatch" style="background:${esc(r.color)}"></span>` : ""}` +
+            `<span>${esc(r.label)}</span><span class="val">${esc(r.value)}</span></div>`).join("");
+        tooltip.style.opacity = "1";
+        const pad = 14;
+        let x = evt.clientX + pad, y = evt.clientY + pad;
+        const r = tooltip.getBoundingClientRect();
+        if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - pad;
+        if (y + r.height > innerHeight - 8) y = evt.clientY - r.height - pad;
+        tooltip.style.left = x + "px";
+        tooltip.style.top = y + "px";
+      }
+      const hideTip = () => { tooltip.style.opacity = "0"; };
 
-      // ── HuggingFace dataset configuration ───────────────────────────────────────────
-      const HF_DATASET = "chaurAr/Cross-lingual-entity-dataset";
-      // ─────────────────────────────────────────────────────────────────────────────────
-      const METADATA_URL= 'https://huggingface.co/datasets/chaurAr/Cross-lingual-entity-dataset/raw/main/metadata.csv'
-      // Map language names to CSV language codes
-      const LANGUAGE_CODE_MAP = {
-        "French": "fr",
-        "German": "de",
-        "Spanish": "es",
-        "Italian": "it",
+      const SVGNS = "http://www.w3.org/2000/svg";
+      const svgEl = (tag, attrs = {}) => {
+        const n = document.createElementNS(SVGNS, tag);
+        for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, String(v));
+        return n;
+      };
+      const svgText = (attrs, content) => {
+        const t = svgEl("text", attrs);
+        t.textContent = content;
+        return t;
       };
 
-      const TOTAL = 10;
-      const NADDR =
-        "naddr1qvzqqqr4mqpzq329udxekyuqlwp3cgtrff7hddzxgusdm7th889dxcu6jz2gddnrqythwumn8ghj7un9d3shjtnswf5k6ctv9ehx2ap0qy88wumn8ghj7mn0wvhxcmmv9uq32amnwvaz7tmjv4kxz7fwv3sk6atn9e5k7tcpr9mhxue69uhhyetvv9ujuumwdae8gtnnda3kjctv9uq36amnwvaz7tmwdaehgu3dxqcju7tpdd5ksmmwdejjucm0d5hsz8nhwden5te0wfjkccte9ehx7um5wgh8w6tjv4jxuet59e48qtcqqe4kgjr6xpnqmueezt";
-      const VIEW_KEY =
-        "dc9a0c25bb15a1dc812b0dda1890cd9a3de12bf680331b4fde6a68c04fd95be6";
-
-      const DEFAULT_RELAYS = [
-        "wss://relay.damus.io/",
-        "wss://relay.primal.net/",
-        "wss://nos.lol",
-        "wss://relay.nostr.band",
-        "wss://relay.snort.social",
-      ];
-
-      function hexToBytes(hex) {
-        const bytes = new Uint8Array(hex.length / 2);
-        for (let i = 0; i < hex.length; i += 2)
-          bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16);
-        return bytes;
+      function niceTicks(min, max, count = 4) {
+        if (!Number.isFinite(min) || !Number.isFinite(max)) return { ticks: [0, 1], lo: 0, hi: 1 };
+        if (min === max) { min = Math.min(0, min); max = max || 1; }
+        const step0 = (max - min) / count;
+        const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+        const step = ([1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= step0)) ?? 10 * mag;
+        const lo = Math.floor(min / step) * step;
+        const hi = Math.ceil(max / step) * step;
+        const ticks = [];
+        for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Number(v.toFixed(10)));
+        return { ticks, lo, hi };
       }
 
-      // Work around SDK bug: fetchFormWithViewKey passes viewKey as string to
-      // nip44.v2.utils.getConversationKey which requires Uint8Array.
-      async function fetchFormManually(naddr, viewKeyHex) {
-        const sdk = new FormstrSDK();
-        const pool = new SimplePool();
+      /* Ordinal-x line chart. One measure per chart, never a second y-axis. */
+      function lineChart(host, { series, xLabels, format = (v) => num(v, 1), yLabel = "" }) {
+        host.textContent = "";
+        const live = series.filter((s) => s.values.some((v) => v != null));
+        if (!live.length) { host.append(el("p", { class: "muted" }, "no data")); return; }
+        const W = 480, H = 250, m = { t: 12, r: live.length <= 4 ? 96 : 16, b: 34, l: 46 };
+        const vals = live.flatMap((s) => s.values.filter((v) => v != null));
+        const { ticks, lo, hi } = niceTicks(Math.min(...vals), Math.max(...vals), 4);
+        const iw = W - m.l - m.r, ih = H - m.t - m.b;
+        const X = (i) => m.l + (xLabels.length === 1 ? iw / 2 : (i * iw) / (xLabels.length - 1));
+        const Y = (v) => m.t + ih - ((v - lo) / (hi - lo || 1)) * ih;
 
-        const decoded = nip19.decode(naddr).data;
-        const { pubkey, identifier, relays } = decoded;
-        const relayList = relays?.length ? relays : DEFAULT_RELAYS;
-
-        const event = await pool.get(relayList, {
-          kinds: [30168],
-          authors: [pubkey],
-          "#d": [identifier],
+        const svg = svgEl("svg", {
+          class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img",
+          "aria-label": `${yLabel} across bias list sizes`,
         });
-
-        if (!event) throw new Error("Form event not found on relays");
-
-        // Unencrypted form
-        if (event.content === "") {
-          const tags = [...event.tags, ["pubkey", event.pubkey]];
-          return sdk.normalizeForm(tags);
+        for (const t of ticks) {
+          svg.append(svgEl("line", { class: "grid", x1: m.l, x2: m.l + iw, y1: Y(t), y2: Y(t) }));
+          svg.append(svgText({ x: m.l - 6, y: Y(t) + 3, "text-anchor": "end" }, format(t)));
         }
+        svg.append(svgEl("line", { class: "axis", x1: m.l, x2: m.l, y1: m.t, y2: m.t + ih }));
+        xLabels.forEach((lbl, i) =>
+          svg.append(svgText({ x: X(i), y: m.t + ih + 16, "text-anchor": "middle" }, lbl)));
 
-        // Encrypted form — convert hex viewKey to bytes before decryption
-        const viewKeyBytes = hexToBytes(viewKeyHex);
-        const convKey = nip44.v2.utils.getConversationKey(
-          viewKeyBytes,
-          event.pubkey,
-        );
-        const decrypted = nip44.v2.decrypt(event.content, convKey);
-        const decryptedTags = JSON.parse(decrypted);
-        const relayTags = event.tags.filter((t) => t[0] === "relay");
-        decryptedTags.push(...relayTags, ["pubkey", event.pubkey]);
-
-        // Collect raw data for field types the SDK can't handle (e.g. grid),
-        // keyed by fieldId, before we sanitize tags for normalizeForm.
-        // optionsVal is a JSON *string* whose parsed value may be an object, not array.
-        const rawFieldExtras = {};
-        decryptedTags.forEach((tag) => {
-          if (tag[0] !== "field") return;
-          const [, fieldId, type, label, optionsVal, configVal] = tag;
-          let parsedOptions = null;
-          try {
-            parsedOptions = JSON.parse(optionsVal);
-          } catch {}
-          if (
-            parsedOptions !== null &&
-            !Array.isArray(parsedOptions) &&
-            typeof parsedOptions === "object"
-          ) {
-            let parsedConfig = {};
-            try {
-              parsedConfig = JSON.parse(configVal);
-            } catch {}
-            rawFieldExtras[fieldId] = {
-              type,
-              label,
-              options: parsedOptions,
-              config: parsedConfig,
-            };
+        live.forEach((s, si) => {
+          const color = s.color ?? seriesColor(si);
+          let d = "", pen = false;
+          s.values.forEach((v, i) => {
+            if (v == null) { pen = false; return; }
+            d += (pen ? " L" : " M") + X(i) + " " + Y(v);
+            pen = true;
+          });
+          svg.append(svgEl("path", {
+            d: d.trim(), fill: "none", stroke: color, "stroke-width": 2,
+            "stroke-linejoin": "round", "stroke-linecap": "round",
+          }));
+          s.values.forEach((v, i) => {
+            if (v == null) return;
+            svg.append(svgEl("circle", {
+              cx: X(i), cy: Y(v), r: 3.4, fill: color, stroke: "var(--surface-1)", "stroke-width": 2,
+            }));
+          });
+          if (live.length <= 4) {
+            const last = s.values.reduce((a, v, i) => (v == null ? a : i), -1);
+            if (last >= 0) svg.append(svgText({ class: "dlabel", x: X(last) + 8, y: Y(s.values[last]) + 3 }, s.label));
           }
         });
 
-        // normalizeForm expects optionsStr (index 4) as a JSON array string or falsy.
-        // Grid fields store an object there; null them out so the SDK doesn't crash.
-        const normalizedTags = decryptedTags.map((tag) => {
-          if (tag[0] !== "field") return tag;
-          return tag.map((val, idx) => {
-            if (idx < 4) return val;
-            const str =
-              val !== null && typeof val !== "string"
-                ? JSON.stringify(val)
-                : val;
-            if (idx === 4) {
-              try {
-                if (!Array.isArray(JSON.parse(str))) return null;
-              } catch {
-                return null;
-              }
-            }
-            return str;
+        const cross = svgEl("line", { class: "axis", y1: m.t, y2: m.t + ih, opacity: 0 });
+        svg.append(cross);
+        xLabels.forEach((lbl, i) => {
+          const half = xLabels.length > 1 ? iw / (xLabels.length - 1) / 2 : iw / 2;
+          const band = svgEl("rect", {
+            x: X(i) - half, y: m.t, width: half * 2, height: ih, fill: "transparent", style: "cursor:crosshair",
+          });
+          band.addEventListener("mousemove", (e) => {
+            cross.setAttribute("x1", X(i));
+            cross.setAttribute("x2", X(i));
+            cross.setAttribute("opacity", "0.5");
+            showTip(e, lbl, live.flatMap((s, si) =>
+              s.values[i] == null ? [] : [{ color: s.color ?? seriesColor(si), label: s.label, value: format(s.values[i]) }]));
+          });
+          band.addEventListener("mouseleave", () => { cross.setAttribute("opacity", "0"); hideTip(); });
+          svg.append(band);
+        });
+
+        host.append(svg);
+        if (live.length >= 2) {
+          host.append(el("div", { class: "legend" }, live.map((s, i) =>
+            el("span", { class: "item" },
+              el("span", { class: "swatch", style: `background:${s.color ?? seriesColor(i)}` }), s.label))));
+        }
+      }
+
+      /* Horizontal grouped bars, one measure. */
+      function barChart(host, { groups, series, format = (v) => num(v, 1) }) {
+        host.textContent = "";
+        const live = series.filter((s) => s.values.some((v) => v != null));
+        if (!live.length || !groups.length) { host.append(el("p", { class: "muted" }, "no data")); return; }
+        const vals = live.flatMap((s) => s.values.filter((v) => v != null));
+        const { ticks, lo, hi } = niceTicks(Math.min(0, ...vals), Math.max(...vals), 4);
+        const rowH = 22, gap = 16;
+        const labelW = Math.min(200, 8 + 6.4 * Math.max(...groups.map((g) => String(g).length)));
+        const m = { t: 10, r: 46, b: 28, l: labelW };
+        const W = 600, iw = W - m.l - m.r;
+        const ih = groups.length * (live.length * rowH + gap);
+        const H = ih + m.t + m.b;
+        const X = (v) => m.l + ((v - lo) / (hi - lo || 1)) * iw;
+        const svg = svgEl("svg", { class: "chart", viewBox: `0 0 ${W} ${H}`, role: "img" });
+
+        for (const t of ticks) {
+          svg.append(svgEl("line", { class: "grid", x1: X(t), x2: X(t), y1: m.t, y2: m.t + ih }));
+          svg.append(svgText({ x: X(t), y: m.t + ih + 16, "text-anchor": "middle" }, format(t)));
+        }
+        groups.forEach((g, gi) => {
+          const gy = m.t + gi * (live.length * rowH + gap);
+          svg.append(svgText({ x: m.l - 8, y: gy + (live.length * rowH) / 2 + 3, "text-anchor": "end" }, g));
+          live.forEach((s, si) => {
+            const v = s.values[gi];
+            if (v == null) return;
+            const color = s.color ?? seriesColor(si);
+            const w = Math.max(X(v) - X(lo), 1.5);
+            const y = gy + si * rowH + 2;
+            const r = svgEl("rect", {
+              x: X(lo), y, width: w, height: rowH - 4, fill: color, rx: 4, style: "cursor:pointer",
+            });
+            r.addEventListener("mousemove", (e) => showTip(e, g, [{ color, label: s.label, value: format(v) }]));
+            r.addEventListener("mouseleave", hideTip);
+            svg.append(r);
+            svg.append(svgText({ class: "dlabel", x: X(lo) + w + 5, y: y + rowH / 2 }, format(v)));
           });
         });
-
-        const form = sdk.normalizeForm(normalizedTags);
-        form._rawFieldExtras = rawFieldExtras;
-        return form;
-      }
-
-      const sdk = new FormstrSDK();
-      const card = document.getElementById("form-card");
-
-      // Persistent browser-scoped ID sent in every response
-      const SESSION_ID_KEY = "formstr_session_id";
-      function getOrCreateSessionId() {
-        let id = localStorage.getItem(SESSION_ID_KEY);
-        if (!id) {
-          const bytes = new Uint8Array(32);
-          crypto.getRandomValues(bytes);
-          id = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(
-            "",
-          );
-          localStorage.setItem(SESSION_ID_KEY, id);
+        svg.append(svgEl("line", { class: "axis", x1: m.l, x2: m.l, y1: m.t, y2: m.t + ih }));
+        host.append(svg);
+        if (live.length >= 2) {
+          host.append(el("div", { class: "legend" }, live.map((s, i) =>
+            el("span", { class: "item" },
+              el("span", { class: "swatch", style: `background:${s.color ?? seriesColor(i)}` }), s.label))));
         }
-        return id;
-      }
-      const SESSION_ID = getOrCreateSessionId();
-
-      function applyUniqueIdField() {
-        const field = Object.values(formDef.fields).find(
-          (f) => f.labelHtml.trim() === "Unique Id",
-        );
-        if (!field) return;
-
-        const input = document.querySelector(`input[name="${field.id}"]`);
-        if (!input) return;
-
-        input.value = SESSION_ID;
-
-        // Hide the label immediately before the input and the input itself
-        const label = input.previousElementSibling;
-        if (label?.tagName === "LABEL") label.style.display = "none";
-        input.style.display = "none";
       }
 
-      function applyLanguageField() {
-        const field = Object.values(formDef.fields).find(
-          (f) => f.labelHtml.trim().toLowerCase() === "language",
-        );
-        if (!field) return;
-
-        const input = document.querySelector(`input[name="${field.id}"]`);
-        if (!input) return;
-
-        input.value = selectedLanguage;
-
-        // Hide the label immediately before the input and the input itself
-        const label = input.previousElementSibling;
-        if (label?.tagName === "LABEL") label.style.display = "none";
-        input.style.display = "none";
-      }
-
-      let formDef = null;
-      let submitted = 0;
-      let selectedLanguage = null;
-      let audioSamples = [];
-
-      // Parse CSV line handling quoted values
-      function parseCSVLine(line) {
-        const result = [];
-        let current = '';
-        let inQuotes = false;
-        
-        for (let i = 0; i < line.length; i++) {
-          const char = line[i];
-          if (char === '"') {
-            inQuotes = !inQuotes;
-          } else if (char === ',' && !inQuotes) {
-            result.push(current.trim());
-            current = '';
-          } else {
-            current += char;
-          }
-        }
-        result.push(current.trim());
-        return result;
-      }
-
-      // Fetch metadata CSV and filter by language, then randomly sample 10 files
-      async function fetchAudioSamples(language) {
-        const langCode = LANGUAGE_CODE_MAP[language];
-        if (!langCode) {
-          throw new Error(`Unknown language: ${language}`);
-        }
-
-        const response = await fetch(METADATA_URL);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch metadata: ${response.statusText}`);
-        }
-
-        const csvText = await response.text();
-        const lines = csvText.trim().split("\n");
-        
-        // Skip header line, parse CSV
-        const files = [];
-        for (let i = 1; i < lines.length; i++) {
-          const line = lines[i].trim();
-          if (!line) continue;
-          
-          const parts = parseCSVLine(line);
-          if (parts.length < 3) continue;
-          
-          const file = parts[0];
-          const lang = parts[1];
-          const namedEntity = parts[2];
-          
-          if (lang === langCode) {
-            files.push({ file, namedEntity });
-          }
-        }
-
-        if (files.length === 0) {
-          throw new Error(`No audio files found for language: ${language}`);
-        }
-
-        // Shuffle and take first 10 (or all if less than 10)
-        const shuffled = files.sort(() => Math.random() - 0.5);
-        return shuffled.slice(0, TOTAL);
-      }
-
-      // Generate HuggingFace URL for an audio file
-      function getAudioUrl(audioSample) {
-        // strip any leading slash(es) so we don't get resolve/main//train/...
-        const filePath = audioSample.file.replace(/^\/+/, "");
-        return `https://huggingface.co/datasets/${HF_DATASET}/resolve/main/${filePath}`;
-      }
-
-      // Get named entity for current audio sample
-      function getNamedEntity() {
-        const audioSample = audioSamples[submitted];
-        return audioSample?.namedEntity || '';
-      }
-
-      function updateProgress() {
-        document.getElementById("progress-label").textContent =
-          `${submitted} / ${TOTAL} responses submitted`;
-        document.getElementById("progress-fill").style.width =
-          `${(submitted / TOTAL) * 100}%`;
-      }
-
-      function applyAudioFields(audioUrl) {
-        Object.values(formDef.fields).forEach((field) => {
-          if (!field.labelHtml.includes("Audio")) return;
-          const input = document.querySelector(`input[name="${field.id}"]`);
-          if (!input) return;
-          input.value = audioUrl;
-          //input.disabled = true;
-          input.style.display = "none";
-          const label = input.previousElementSibling;
-          if (label?.tagName === "LABEL") label.style.display = "none";
-        });
-      }
-
-      function renderGridField(fieldId, raw, namedEntity = '') {
-        const { label, options: g } = raw;
-        // Format: { columns: [[id, label, configStr], ...], rows: [[id, label, configStr], ...] }
-        const rowsRaw = g.rows ?? [];
-        const colsRaw = g.columns ?? g.cols ?? [];
-
-        const norm = (items) =>
-          items.map((item) =>
-            Array.isArray(item)
-              ? { id: String(item[0]), label: String(item[1]) }
-              : {
-                  id: String(item.id ?? item),
-                  label: String(item.label ?? item),
-                },
-          );
-
-        const rows = norm(rowsRaw);
-        const cols = norm(colsRaw);
-        const n = cols.length;
-
-        // Value goes from 1 (leftmost column) to N (rightmost column)
-        const headerCells = cols.map((c) => `<th>${c.label}</th>`).join("");
-        const bodyRows = rows
-          .map(
-            (r, index) => {
-              let rowLabel = r.label;
-              // Add named entity to the 4th row (index 3)
-              if (index === 2 && namedEntity) {
-                rowLabel += ` <em>"<strong style="color:#6b7280;">${namedEntity}</strong>"</em>?`;
-              }
-              return `
-        <tr>
-          <td class="grid-row-label">${rowLabel}</td>
-          ${cols.map((c, i) => `<td><input type="radio" name="${fieldId}__${r.id}" value="${i + 1}"></td>`).join("")}
-        </tr>`;
-            },
-          )
-          .join("");
-
-        return `
-        <div class="grid-field">
-          <div class="option-label">${label}</div>
-          <div class="grid-wrapper">
-            <table class="grid-table">
-              <thead><tr><th></th>${headerCells}</tr></thead>
-              <tbody>${bodyRows}</tbody>
-            </table>
-          </div>
-        </div>`;
-      }
-
-      function renderForm() {
-        updateProgress();
-
-        if (submitted >= TOTAL) {
-          card.innerHTML = `
-          <div class="done-card">
-            <div class="done-icon">🎉</div>
-            <div class="done-title">All done!</div>
-            <div class="done-sub">All 10 responses have been submitted. Thank you!<br /><br />If you are a native or near-native speaker of a <strong>different language</strong> than the one you just completed, you can continue with another language.</div>
-            <div class="done-actions">
-              <button class="next-btn" id="restart-btn">Continue with Another Language</button>
-            </div>
-            <div class="done-close">Otherwise, you may close this page now.</div>
-          </div>
-        `;
-          document.getElementById("restart-btn").addEventListener("click", () => {
-            submitted = 0;
-            selectedLanguage = null;
-            audioSamples = [];
-            document.getElementById("progress-header").style.display = "none";
-            showLanguagePicker();
-          });
+      function histogram(host, counts, { color } = {}) {
+        const entries = Object.entries(counts);
+        if (!entries.length) {
+          host.replaceChildren(el("p", { class: "muted" }, "no data"));
           return;
         }
-
-        sdk.renderHtml(formDef);
-
-        const isLast = submitted === TOTAL - 1;
-        const formHtml = formDef.html.form.replace(
-          /\[Audio\]/g,
-          `${selectedLanguage} Audio will come here`,
-        );
-
-        card.innerHTML = `
-        <div id="status-msg" class="status-msg" style="display:none"></div>
-        ${formHtml}
-        <div class="action-row">
-          <button class="next-btn" id="next-btn">
-            ${isLast ? "Submit" : "Next →"}
-          </button>
-        </div>
-        <div class="form-footer">
-          Powered by <a href="https://about.formstr.app/" target="_blank" rel="noopener">form*</a>
-        </div>
-      `;
-
-        applyUniqueIdField();
-        applyLanguageField();
-
-        // Render markdown in question labels
-        document.querySelectorAll(`#form-${formDef.id} p`).forEach((label) => {
-          const originalText = label.getAttribute('data-original') || label.innerHTML;
-          if (!label.getAttribute('data-original')) {
-            label.setAttribute('data-original', originalText);
-          }
-          //console.log(originalText)
-          // Check if the label contains markdown syntax
-          if (originalText.includes('**') || originalText.includes('*') || originalText.includes('`') || originalText.includes('#')) {
-            label.innerHTML = parseMarkdown(originalText);
-          }
-        });
-
-        // Insert audio player after the form intro (name/description) block
-        // Use the pre-sampled audio files based on current submission count
-        const audioFile = audioSamples[submitted];
-        const audioUrl = getAudioUrl(audioFile);
-        //console.log(audioUrl)
-        applyAudioFields(audioUrl);
-        const introSection = document.querySelector(
-          `#form-${formDef.id} .form-intro`,
-        );
-        if (introSection) {
-          introSection.insertAdjacentHTML(
-            "afterend",
-            `
-          <div class="audio-block">
-            <audio controls src="${audioUrl}"></audio>
-          </div>
-        `,
-          );
-        }
-
-        // Inject custom grid fields in their correct fieldOrder positions.
-        // The SDK rendered them as empty strings; find their placeholders and replace.
-        const extras = formDef._rawFieldExtras ?? {};
-        const formBody = document.querySelector(
-          `#form-${formDef.id} .form-body`,
-        );
-        
-        // First, collect all grid field HTML
-        let gridFieldsHtml = '';
-        Object.entries(extras).forEach(([fieldId, raw]) => {
-          const namedEntity = getNamedEntity();
-          gridFieldsHtml += renderGridField(fieldId, raw, namedEntity);
-        });
-        
-        // Find all option-group elements and move them after grid fields
-        if (formBody) {
-          const optionGroups = formBody.querySelectorAll('.option-group');
-          const optionGroupsArray = Array.from(optionGroups);
-          
-          // Remove option-groups from their current position
-          optionGroupsArray.forEach(og => og.remove());
-          
-          // Insert grid fields first, then option-groups
-          formBody.insertAdjacentHTML("beforeend", gridFieldsHtml);
-          optionGroupsArray.forEach(og => formBody.appendChild(og));
-          
-          // Find the optional comments field (label containing "additional comments" with input right after)
-          const allLabels = formBody.querySelectorAll('label');
-          allLabels.forEach(label => {
-            if (label.textContent.includes('additional comments')) {
-              // Check if the next sibling is an input or textarea
-              const nextSibling = label.nextElementSibling;
-              if (nextSibling && (nextSibling.tagName === 'INPUT' || nextSibling.tagName === 'TEXTAREA')) {
-                // Create a container for label + input
-                const container = document.createElement('div');
-                container.appendChild(label);
-                container.appendChild(nextSibling);
-                formBody.appendChild(container);
-              }
-            }
-          });
-        }
-
-        // Validate that all required fields are answered
-        function validateForm() {
-          const missingFields = [];
-          
-          // Check grid fields - each row needs a radio button selected
-          const gridTables = document.querySelectorAll('.grid-table');
-          gridTables.forEach(table => {
-            const rows = table.querySelectorAll('tbody tr');
-            rows.forEach(row => {
-              const radios = row.querySelectorAll('input[type="radio"]');
-              const isAnswered = Array.from(radios).some(r => r.checked);
-              if (!isAnswered) {
-                const labelCell = row.querySelector('.grid-row-label');
-                const fieldLabel = labelCell ? labelCell.textContent.trim() : 'Grid question';
-                missingFields.push(fieldLabel);
-              }
-            });
-          });
-          
-          // Check option groups (radio button groups)
-          const optionGroups = document.querySelectorAll('.option-group');
-          optionGroups.forEach(og => {
-            const radios = og.querySelectorAll('input[type="radio"]');
-            const isAnswered = Array.from(radios).some(r => r.checked);
-            if (!isAnswered) {
-              const label = og.querySelector('.option-label');
-              const fieldLabel = label ? label.textContent.trim() : 'Option question';
-              missingFields.push(fieldLabel);
-            }
-          });
-          
-          return missingFields;
-        }
-
-        // Show popup notification
-        function showValidationError() {
-          alert("Please answer all questions before moving forward");
-        }
-
-        document
-          .getElementById("next-btn")
-          .addEventListener("click", async () => {
-            const btn = document.getElementById("next-btn");
-            const statusEl = document.getElementById("status-msg");
-
-            // Validate all required fields before submitting
-            const missingFields = validateForm();
-            if (missingFields.length > 0) {
-              showValidationError();
-              return;
-            }
-
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner"></span>${isLast ? "Submitting…" : "Saving…"}`;
-            statusEl.style.display = "none";
-
-            const formEl = document.getElementById(`form-${formDef.id}`);
-            const fd = new FormData(formEl);
-            const values = {};
-            fd.forEach((v, k) => {
-              values[k] = v;
-            });
-
-            try {
-              await sdk.submit(formDef, values);
-              submitted++;
-              renderForm();
-            } catch (err) {
-              console.error("Submission failed:", err);
-              statusEl.textContent = "Submission failed — please try again.";
-              statusEl.className = "status-msg error";
-              statusEl.style.display = "block";
-              btn.disabled = false;
-              btn.textContent = isLast ? "Submit" : "Next →";
-            }
-          });
-      }
-
-      
-      const SURVEY_DES = "In this survey, you will evaluate <strong>10 audio samples</strong>. Each audio clip contains few sentences in your selected language with an embedded English-language entity (e.g., a name or term). You will rate the overall audio quality as well as how naturally this entity is pronounced within the sentence. For each audio, you need to answer <strong>4 questions</strong> related to 3 aspects:\n\n<strong>Pronunciation</strong> – How clearly and correctly the words are pronounced\n<strong>Grammar</strong> – How grammatically correct the speech sounds\n<strong>Naturalness</strong> – How natural the overall speech sounds\n\n<strong>Rating Scale:</strong> 1 (Poor) to 5 (Excellent)\n\nPlease listen to each audio carefully before providing your ratings.";
-
-      function showLanguagePicker() {
-        const languages = ["French", "German", "Italian", "Spanish"];
-        card.innerHTML = `
-        <div class="disclaimer-section">
-          <div class="disclaimer-heading">Before you begin</div>
-          <div class="disclaimer">${DISCLAIMER}</div>
-        </div>
-        <div class="survey-description">
-          <div class="disclaimer-heading">About this Survey</div>
-          <div class="disclaimer">
-             ${SURVEY_DES} 
-          </div>
-        </div>
-        <div class="lang-picker-title">Choose a language</div>
-        <div class="lang-picker-sub">Select the language for this survey session.</div>
-        <div class="lang-grid">
-          ${languages.map((l) => `<button class="lang-btn" data-lang="${l}">${l}</button>`).join("")}
-        </div>
-      `;
-        card.querySelectorAll(".lang-btn").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            selectedLanguage = btn.dataset.lang;
-            card.innerHTML = `<div class="loading">Loading audio samples...</div>`;
-            document.getElementById("progress-header").style.display = "";
-            try {
-              // Fetch and sample audio files for the selected language
-              audioSamples = await fetchAudioSamples(selectedLanguage);
-              formDef = await fetchFormManually(NADDR, VIEW_KEY);
-              renderForm();
-            } catch (err) {
-              console.error("Failed to load:", err);
-              card.innerHTML = `<div class="status-msg error">Failed to load: ${err.message}</div>`;
-            }
-          });
+        barChart(host, {
+          groups: entries.map(([k]) => k),
+          series: [{ label: "samples", values: entries.map(([, v]) => v), color: color ?? seriesColor(0) }],
+          format: (v) => intf(Math.round(v)),
         });
       }
 
-      showLanguagePicker();
+      /* shared rendering helpers */
+      function highlightEntity(text, entity) {
+        const frag = document.createDocumentFragment();
+        if (!text) return frag;
+        if (!entity) { frag.append(text); return frag; }
+        const pattern = entity.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "[\\s\\-_]*");
+        let re;
+        try { re = new RegExp("(" + pattern + ")", "ig"); } catch { frag.append(text); return frag; }
+        let last = 0, m;
+        while ((m = re.exec(text)) !== null) {
+          if (m[0].length === 0) { re.lastIndex++; continue; }
+          if (m.index > last) frag.append(text.slice(last, m.index));
+          frag.append(el("span", { class: "entity-hl" }, m[0]));
+          last = m.index + m[0].length;
+        }
+        frag.append(text.slice(last));
+        return frag;
+      }
+
+      function audioPlayer(path, label) {
+        if (!path) return null;
+        return el("div", { class: "audio-cell" },
+          el("div", { class: "k" }, label),
+          el("audio", { controls: "", preload: "none", src: encodeURI(path) }),
+          el("div", { class: "muted mono", style: "font-size:0.68rem;word-break:break-all" }, path));
+      }
+
+      function scoreChip(score) {
+        if (score == null) return el("span", { class: "chip" }, "no judge");
+        return el("span", { class: "chip " + (score >= 9 ? "good" : score >= 7 ? "" : "warn") }, "judge " + score);
+      }
+
+      /* Word-level diff built from the aligner ops already stored in wer_measure. */
+      function diffView(rec) {
+        const wm = rec.wer_measure || {};
+        const truth = (wm.truth || [])[0];
+        const hyp = (wm.hypothesis || [])[0];
+        const ops = (wm.ops || [])[0];
+        if (!truth || !hyp || !ops) {
+          return el("div", { class: "diff" },
+            el("div", { class: "lbl" }, "reference"),
+            el("div", {}, highlightEntity(rec.ground_truth, rec.named_entity)),
+            el("div", { class: "lbl", style: "margin-top:0.4rem" }, "prediction"),
+            el("div", {}, highlightEntity(rec.predicted, rec.named_entity)));
+        }
+        const refLine = el("div"), hypLine = el("div");
+        for (const op of ops) {
+          const r = truth.slice(op.ref_start_idx, op.ref_end_idx);
+          const h = hyp.slice(op.hyp_start_idx, op.hyp_end_idx);
+          if (r.length) {
+            refLine.append(el("span", { class: op.type === "equal" ? "" : op.type === "substitute" ? "tok-sub" : "tok-del" },
+              r.join(" ")), " ");
+          }
+          if (h.length) {
+            hypLine.append(el("span", { class: op.type === "equal" ? "" : op.type === "substitute" ? "tok-sub" : "tok-ins" },
+              h.join(" ")), " ");
+          }
+        }
+        return el("div", { class: "diff" },
+          el("div", { class: "lbl" }, "reference"), refLine,
+          el("div", { class: "lbl", style: "margin-top:0.4rem" }, "prediction"), hypLine,
+          el("div", { class: "diff-key" },
+            el("span", {}, el("span", { class: "tok-sub" }, "substituted"), " "),
+            el("span", {}, el("span", { class: "tok-del" }, "deleted"), " "),
+            el("span", {}, el("span", { class: "tok-ins" }, "inserted"))));
+      }
+
+      /* manifest bootstrap */
+      function manifestError(err) {
+        $("manifestStatus").textContent = "manifest not loaded";
+        const b = el("div", { class: "banner error" });
+        b.innerHTML =
+          `<strong>Could not load <code>webapp_manifest.json</code></strong> (${esc(err.message)}).<br>` +
+          `This page reads the corpus over HTTP, so serve the repo root and open it from there:<br>` +
+          `<code>cd ~/speech-data-gen &amp;&amp; python3 -m http.server 8000</code>, then open ` +
+          `<code>http://localhost:8000/index.html</code>.<br>` +
+          `If the manifest is missing or stale, rebuild it with ` +
+          `<code>poetry run python src/speech_data_gen/scripts/build_webapp_manifest.py</code>.`;
+        $("manifestBanner").append(b);
+      }
+
+      const modelById = (id) => MANIFEST.experiments.find((m) => m.model === id);
+      const condSortKey = (name) => {
+        const m = /bias_([0-9a-z]+)$/.exec(name);
+        return [name.includes("/") ? 1 : 0, m ? BIAS_ORDER.indexOf(m[1]) : -1, name];
+      };
+      const sortedConditions = (model) =>
+        [...(model?.conditions || [])].sort((a, b) => {
+          const ka = condSortKey(a.name), kb = condSortKey(b.name);
+          return ka[0] - kb[0] || ka[1] - kb[1] || String(ka[2]).localeCompare(String(kb[2]));
+        });
+      function fillSelect(sel, items, { value = (x) => x, label = (x) => x, selected } = {}) {
+        sel.textContent = "";
+        for (const it of items) {
+          const o = el("option", { value: value(it) }, label(it));
+          if (selected != null && value(it) === selected) o.selected = true;
+          sel.append(o);
+        }
+      }
+
+      /* Overview */
+      function renderOverview() {
+        const splits = MANIFEST.splits || {};
+        const all = Object.values(splits).flat();
+        const totalSamples = all.reduce((a, f) => a + (f.lines || 0), 0);
+        const totalBytes = all.reduce((a, f) => a + (f.bytes || 0), 0);
+        const pairs = [...new Set(all.map((f) => f.pair))];
+        const nCond = MANIFEST.experiments.reduce((a, m) => a + m.conditions.length, 0);
+        const nStats = MANIFEST.experiments.reduce((a, m) => a + m.stats.length, 0);
+
+        $("overviewStats").replaceChildren(...[
+          ["Samples", intf(totalSamples), Object.keys(splits).length + " splits"],
+          ["Language pairs", pairs.length, pairs.join(", ")],
+          ["Corpus JSONL", bytes(totalBytes), "streamed, never fully loaded"],
+          ["Backbones", MANIFEST.experiments.length, "evaluated end to end"],
+          ["Decode conditions", nCond, nStats + " stats files"],
+          ["Audio directories", (MANIFEST.audio_dirs || []).length,
+            (MANIFEST.audio_dirs || []).map((d) => d.name).slice(0, 2).join(", ")],
+        ].map(([k, v, s]) => el("div", { class: "stat" },
+          el("div", { class: "k" }, k), el("div", { class: "v" }, String(v)), el("div", { class: "s" }, s))));
+
+        $("splitsTable").replaceChildren(
+          el("thead", {}, el("tr", {},
+            el("th", {}, "Split"), el("th", {}, "Pair"),
+            el("th", { class: "num" }, "Samples"), el("th", { class: "num" }, "Size"), el("th", {}, "Path"))),
+          el("tbody", {}, Object.entries(splits).flatMap(([split, files]) =>
+            files.map((f) => el("tr", {},
+              el("td", {}, split), el("td", {}, f.pair),
+              el("td", { class: "num" }, intf(f.lines)), el("td", { class: "num" }, bytes(f.bytes)),
+              el("td", { class: "mono muted" }, f.path))))));
+
+        const stat = (m, name) => m.stats.find((s) => s.name === name)?.summary;
+        $("modelsTable").replaceChildren(
+          el("thead", {}, el("tr", {},
+            el("th", {}, "Backbone"),
+            el("th", { class: "num" }, "Unbiased WER %"), el("th", { class: "num" }, "Unbiased NE-EM %"),
+            el("th", { class: "num" }, "Biased WER %"), el("th", { class: "num" }, "Biased NE-EM %"),
+            el("th", { class: "num" }, "ΔNE-EM"), el("th", { class: "num" }, "Conditions"))),
+          el("tbody", {}, MANIFEST.experiments.map((m) => {
+            const b = stat(m, "baseline"), bb = stat(m, "bias_base");
+            const delta = b?.ne_em != null && bb?.ne_em != null ? bb.ne_em - b.ne_em : null;
+            return el("tr", {},
+              el("td", {},
+                el("strong", {}, m.label),
+                el("div", { class: "mono muted", style: "font-size:0.7rem" }, m.model)),
+              el("td", { class: "num" }, pct(b?.wer)), el("td", { class: "num" }, pct(b?.ne_em)),
+              el("td", { class: "num" }, pct(bb?.wer)), el("td", { class: "num" }, pct(bb?.ne_em)),
+              el("td", { class: "num" }, delta == null ? "—"
+                : el("span", { class: "chip " + (delta > 0 ? "good" : "bad") },
+                  (delta > 0 ? "+" : "") + pct(delta, 1) + " pts")),
+              el("td", { class: "num" }, m.conditions.length));
+          })));
+      }
+
+      /* Dataset browser */
+      const ds = { records: [], view: [], shown: 0, abort: null, PAGE: 40 };
+
+      function initDataset() {
+        const splits = Object.keys(MANIFEST.splits || {});
+        fillSelect($("dsSplit"), splits, { selected: splits.includes("test") ? "test" : splits[0] });
+        const syncPairs = () => {
+          const files = MANIFEST.splits[$("dsSplit").value] || [];
+          fillSelect($("dsPair"), files, {
+            value: (f) => f.pair,
+            label: (f) => `${f.pair} · ${intf(f.lines)} samples · ${bytes(f.bytes)}`,
+          });
+        };
+        $("dsSplit").addEventListener("change", syncPairs);
+        syncPairs();
+        $("dsLoad").addEventListener("click", loadDataset);
+        $("dsStop").addEventListener("click", () => ds.abort?.abort());
+        $("dsMore").addEventListener("click", () => { ds.shown += ds.PAGE; renderDatasetList(); });
+        for (const id of ["dsCat", "dsMinScore", "dsSort"]) $(id).addEventListener("change", applyDatasetFilters);
+      }
+
+      async function loadDataset() {
+        const file = (MANIFEST.splits[$("dsSplit").value] || []).find((f) => f.pair === $("dsPair").value);
+        if (!file) return;
+        const limit = Number($("dsLimit").value);
+        const q = $("dsSearch").value.trim().toLowerCase();
+        const keep = q
+          ? (r) => (r.named_entity || "").toLowerCase().includes(q) ||
+                   (r.sample_id || "").toLowerCase().includes(q) ||
+                   (r.text || "").toLowerCase().includes(q)
+          : undefined;
+
+        ds.abort = new AbortController();
+        $("dsLoad").disabled = true;
+        $("dsStop").disabled = false;
+        $("dsStatus").textContent = "streaming…";
+        try {
+          const r = await streamJsonl(file.path, {
+            limit, keep, signal: ds.abort.signal,
+            onBatch: ({ kept, scanned, read, total }) => {
+              $("dsProgress").style.width = total ? (read / total) * 100 + "%" : "0";
+              $("dsStatus").textContent = `${intf(kept)} kept / ${intf(scanned)} scanned`;
+            },
+          });
+          ds.records = r.records;
+          $("dsStatus").textContent =
+            `${intf(r.records.length)} loaded from ${intf(r.scanned)} scanned` +
+            (r.capped ? ` (cap ${intf(limit)}; file holds ${intf(file.lines)})`
+              : r.aborted ? " (stopped)" : " (whole file)") +
+            (r.bad ? ` · ${r.bad} unparseable` : "");
+          renderDatasetCharts();
+          const cats = [...new Set(ds.records.map((x) => x.entity_category).filter(Boolean))].sort();
+          fillSelect($("dsCat"), ["(all)", ...cats]);
+          $("dsFilterCard").classList.remove("hidden");
+          applyDatasetFilters();
+        } catch (e) {
+          $("dsStatus").textContent = "failed: " + e.message;
+        } finally {
+          $("dsLoad").disabled = false;
+          $("dsStop").disabled = true;
+          $("dsProgress").style.width = "0";
+        }
+      }
+
+      function renderDatasetCharts() {
+        const cats = {}, scores = {};
+        for (const r of ds.records) {
+          if (r.entity_category) cats[r.entity_category] = (cats[r.entity_category] || 0) + 1;
+          const s = r.judge_evaluation?.overall_score;
+          if (s != null) scores[s] = (scores[s] || 0) + 1;
+        }
+        histogram($("dsCatChart"),
+          Object.fromEntries(Object.entries(cats).sort((a, b) => b[1] - a[1])),
+          { color: seriesColor(0) });
+        histogram($("dsScoreChart"),
+          Object.fromEntries(Object.entries(scores)
+            .sort((a, b) => Number(b[0]) - Number(a[0]))
+            .map(([k, v]) => ["score " + k, v])),
+          { color: seriesColor(2) });
+        $("dsCharts").classList.remove("hidden");
+      }
+
+      function applyDatasetFilters() {
+        const cat = $("dsCat").value;
+        const min = Number($("dsMinScore").value) || 0;
+        const sort = $("dsSort").value;
+        const score = (r) => r.judge_evaluation?.overall_score ?? -1;
+        const v = ds.records.filter((r) =>
+          (!cat || cat === "(all)" || r.entity_category === cat) &&
+          (r.judge_evaluation?.overall_score ?? 10) >= min);
+        if (sort === "score-desc") v.sort((a, b) => score(b) - score(a));
+        else if (sort === "score-asc") v.sort((a, b) => score(a) - score(b));
+        else if (sort === "len") v.sort((a, b) => (b.text || "").length - (a.text || "").length);
+        else v.sort((a, b) => String(a.sample_id).localeCompare(String(b.sample_id)));
+        ds.view = v;
+        ds.shown = ds.PAGE;
+        renderDatasetList();
+      }
+
+      function renderDatasetList() {
+        const slice = ds.view.slice(0, ds.shown);
+        $("dsList").replaceChildren(...slice.map(datasetCard));
+        $("dsShown").textContent = `showing ${intf(slice.length)} of ${intf(ds.view.length)} filtered`;
+        $("dsMore").classList.toggle("hidden", slice.length >= ds.view.length);
+      }
+
+      function datasetCard(r) {
+        const j = r.judge_evaluation || {};
+        const sa = j.sentence_analysis || {};
+        const trace = r.intermediate?.conversation_history || [];
+        return el("details", { class: "sample" },
+          el("summary", {},
+            el("div", { class: "sample-head" },
+              el("span", { class: "mono" }, r.sample_id),
+              el("span", { class: "chip" }, r.entity_category || "—"),
+              el("span", { class: "chip" }, `${r.language_1} / ${r.language_2}`),
+              el("strong", {}, r.named_entity || ""),
+              scoreChip(j.overall_score)),
+            el("div", { class: "sample-text" }, highlightEntity(r.text, r.named_entity))),
+          el("div", { class: "sample-body" },
+            el("div", { class: "audio-row" },
+              audioPlayer(r.full_text_audio_path, "full utterance"),
+              audioPlayer(r.named_entity_audio_path, "entity only")),
+            el("dl", { class: "kv" },
+              el("dt", {}, "entity"),
+              el("dd", {}, el("strong", {}, r.named_entity || "—"), " ",
+                el("span", { class: "chip" }, r.entity_category || "—")),
+              el("dt", {}, "IPA"), el("dd", { class: "mono" }, r.phoneme?.ipa || "—"),
+              el("dt", {}, "languages"),
+              el("dd", {}, `${r.language_1} matrix, entity in ${r.language_2}`),
+              el("dt", {}, "persona"),
+              el("dd", {}, r.persona?.name ? `${r.persona.name} (${r.persona.role || "—"})` : "—"),
+              el("dt", {}, "judge"),
+              el("dd", {}, `overall ${j.overall_score ?? "—"} · relevance ${j.relevance_score ?? "—"} · ` +
+                `fluency ${sa.fluency_score ?? "—"} · naturalness ${sa.naturalness_score ?? "—"} · ` +
+                `${sa.word_count ?? "—"} words`),
+              el("dt", {}, "source"), el("dd", { class: "mono muted" }, r.source_file || "—")),
+            r.persona?.description && el("details", { class: "sub" },
+              el("summary", {}, "persona description"),
+              el("pre", { class: "block" }, r.persona.description)),
+            j.chain_of_thought && el("details", { class: "sub" },
+              el("summary", {}, "judge reasoning"),
+              el("pre", { class: "block" }, j.chain_of_thought),
+              j.improvement_suggestions &&
+                el("pre", { class: "block" }, "Suggestions: " + j.improvement_suggestions)),
+            r.generation_output?.generation_reasoning && el("details", { class: "sub" },
+              el("summary", {}, "generator reasoning"),
+              el("pre", { class: "block" }, r.generation_output.generation_reasoning)),
+            trace.length > 0 && el("details", { class: "sub" },
+              el("summary", {},
+                `agent trace — ${r.intermediate.total_attempts ?? "?"} attempt(s), ${trace.length} turn(s)`),
+              el("pre", { class: "block" }, trace.map((h) =>
+                `── iteration ${h.iteration} · ${h.step} ──\n${h.prompt || ""}\n\n→ ` +
+                (typeof h.parsed_response === "object"
+                  ? JSON.stringify(h.parsed_response, null, 1)
+                  : h.parsed_response || "")).join("\n\n"))),
+            el("details", { class: "sub" },
+              el("summary", {}, "raw record"),
+              el("pre", { class: "block" }, JSON.stringify(r, null, 1)))));
+      }
+
+      /* Transcriptions & evaluation */
+      const tr = { records: [], view: [], shown: 0, abort: null, PAGE: 30 };
+
+      const conditionFor = (model, name) => model?.conditions.find((c) => c.name === name);
+      const statsNameFor = (condName) => condName.split("/").pop();
+
+      function initTranscriptions() {
+        fillSelect($("trModel"), MANIFEST.experiments, { value: (m) => m.model, label: (m) => m.label });
+        const syncPair = () => {
+          const m = modelById($("trModel").value);
+          const c = conditionFor(m, $("trCond").value);
+          fillSelect($("trPair"), c?.files || [], {
+            value: (f) => f.pair, label: (f) => `${f.pair} · ${bytes(f.evaluation_bytes)}`,
+          });
+          renderCondStats(m, $("trCond").value);
+        };
+        const syncCond = () => {
+          const m = modelById($("trModel").value);
+          fillSelect($("trCond"), sortedConditions(m), { value: (c) => c.name, label: (c) => c.name });
+          syncPair();
+        };
+        $("trModel").addEventListener("change", syncCond);
+        $("trCond").addEventListener("change", syncPair);
+        syncCond();
+        $("trLoad").addEventListener("click", loadTranscriptions);
+        $("trStop").addEventListener("click", () => tr.abort?.abort());
+        $("trMore").addEventListener("click", () => { tr.shown += tr.PAGE; renderTrList(); });
+        $("trFilter").addEventListener("change", applyTrFilters);
+        $("trSearch").addEventListener("input", applyTrFilters);
+      }
+
+      function renderCondStats(model, condName) {
+        const name = statsNameFor(condName);
+        const pool = condName.startsWith("context_phoneme/") ? model.phoneme_stats : model.stats;
+        const st = (pool || []).find((s) => s.name === name) || model.stats.find((s) => s.name === name);
+        const per = st?.summary?.per_lang;
+        if (!per?.length) { $("trLangCard").classList.add("hidden"); return; }
+        $("trLangCard").classList.remove("hidden");
+        $("trLangTable").replaceChildren(
+          el("thead", {}, el("tr", {},
+            el("th", {}, "Lang"), el("th", { class: "num" }, "Samples"),
+            el("th", { class: "num" }, "WER %"), el("th", { class: "num" }, "NE-EM %"),
+            el("th", { class: "num" }, "NE-CER %"), el("th", { class: "num" }, "NE-WER %"))),
+          el("tbody", {}, [
+            ...per.map((l) => el("tr", {},
+              el("td", {}, l.lang), el("td", { class: "num" }, intf(l.samples)),
+              el("td", { class: "num" }, pct(l.wer)), el("td", { class: "num" }, pct(l.ne_em)),
+              el("td", { class: "num" }, pct(l.ne_cer)), el("td", { class: "num" }, pct(l.ne_wer)))),
+            el("tr", { style: "font-weight:600" },
+              el("td", {}, "all"), el("td", { class: "num" }, intf(st.summary.samples)),
+              el("td", { class: "num" }, pct(st.summary.wer)), el("td", { class: "num" }, pct(st.summary.ne_em)),
+              el("td", { class: "num" }, pct(st.summary.ne_cer)), el("td", { class: "num" }, pct(st.summary.ne_wer))),
+          ]));
+      }
+
+      async function loadTranscriptions() {
+        const m = modelById($("trModel").value);
+        const c = conditionFor(m, $("trCond").value);
+        const f = (c?.files || []).find((x) => x.pair === $("trPair").value);
+        if (!f?.evaluation) { $("trStatus").textContent = "no evaluation file for that selection"; return; }
+        const limit = Number($("trLimit").value);
+        tr.abort = new AbortController();
+        $("trLoad").disabled = true;
+        $("trStop").disabled = false;
+        $("trStatus").textContent = "streaming…";
+        try {
+          const r = await streamJsonl(f.evaluation, {
+            limit, signal: tr.abort.signal,
+            onBatch: ({ kept, read, total }) => {
+              $("trProgress").style.width = total ? (read / total) * 100 + "%" : "0";
+              $("trStatus").textContent = `${intf(kept)} records`;
+            },
+          });
+          tr.records = r.records;
+          $("trStatus").textContent = `${intf(r.records.length)} loaded` +
+            (r.capped ? ` (cap ${intf(limit)})` : r.aborted ? " (stopped)" : " (whole file)");
+          renderTrStats();
+          applyTrFilters();
+        } catch (e) {
+          $("trStatus").textContent = "failed: " + e.message;
+        } finally {
+          $("trLoad").disabled = false;
+          $("trStop").disabled = true;
+          $("trProgress").style.width = "0";
+        }
+      }
+
+      function renderTrStats() {
+        const rs = tr.records;
+        const sum = (fn) => rs.reduce((a, r) => a + (fn(r) || 0), 0);
+        const wm = (r) => r.wer_measure || {};
+        const werErr = sum((r) => (wm(r).substitutions || 0) + (wm(r).insertions || 0) + (wm(r).deletions || 0));
+        const refWords = sum((r) => (wm(r).hits || 0) + (wm(r).substitutions || 0) + (wm(r).deletions || 0));
+        const withNe = rs.filter((r) => r.ne_wer);
+        const exact = withNe.filter((r) => r.ne_wer.exact_match).length;
+        const cerErr = sum((r) => r.ne_wer
+          ? (r.ne_wer.char_ins || 0) + (r.ne_wer.char_del || 0) + (r.ne_wer.char_sub || 0) : 0);
+        const refChars = sum((r) => r.ne_wer?.ref_chars || 0);
+        const failed = rs.filter((r) => r.error || !r.predicted).length;
+        $("trStats").replaceChildren(...[
+          ["Samples", intf(rs.length), failed ? `${intf(failed)} failed or empty` : "all decoded"],
+          ["WER", pct(refWords ? werErr / refWords : null) + " %", "aggregate over loaded"],
+          ["Entity exact match", pct(withNe.length ? exact / withNe.length : null) + " %",
+            `${intf(exact)} / ${intf(withNe.length)}`],
+          ["Entity CER", pct(refChars ? cerErr / refChars : null) + " %", "aggregate over loaded"],
+        ].map(([k, v, s]) => el("div", { class: "stat" },
+          el("div", { class: "k" }, k), el("div", { class: "v" }, v), el("div", { class: "s" }, s))));
+        $("trStatsCard").classList.remove("hidden");
+      }
+
+      function applyTrFilters() {
+        const mode = $("trFilter").value;
+        const q = $("trSearch").value.trim().toLowerCase();
+        tr.view = tr.records.filter((r) => {
+          if (mode === "miss" && r.ne_wer?.exact_match !== false) return false;
+          if (mode === "hit" && r.ne_wer?.exact_match !== true) return false;
+          if (mode === "err" && !(r.wer > 0)) return false;
+          if (mode === "fail" && !(r.error || !r.predicted)) return false;
+          if (q && !((r.named_entity || "").toLowerCase().includes(q) ||
+                     (r.sample_id || "").toLowerCase().includes(q))) return false;
+          return true;
+        });
+        tr.shown = tr.PAGE;
+        renderTrList();
+      }
+
+      function renderTrList() {
+        const slice = tr.view.slice(0, tr.shown);
+        $("trList").replaceChildren(
+          el("div", { class: "muted", style: "margin:0.3rem 0 0.6rem" },
+            `showing ${intf(slice.length)} of ${intf(tr.view.length)} matching`),
+          ...slice.map(trCard));
+        $("trMore").classList.toggle("hidden", slice.length >= tr.view.length);
+      }
+
+      function trCard(r) {
+        const ne = r.ne_wer || {};
+        const preview = r.predicted || "(empty prediction)";
+        return el("details", { class: "sample" },
+          el("summary", {},
+            el("div", { class: "sample-head" },
+              el("span", { class: "mono" }, r.sample_id),
+              el("strong", {}, r.named_entity || ""),
+              el("span", { class: "chip" }, r.entity_category || "—"),
+              el("span", { class: "chip " + (ne.exact_match ? "good" : "bad") },
+                ne.exact_match ? "entity hit" : "entity miss"),
+              el("span", { class: "chip" }, "WER " + pct(r.wer, 1) + " %"),
+              el("span", { class: "chip" }, "NE-CER " + pct(ne.char_er, 1) + " %"),
+              r.error && el("span", { class: "chip bad" }, "error")),
+            el("div", { class: "sample-text mono", style: "font-size:0.78rem" },
+              preview.slice(0, 160) + (preview.length > 160 ? "…" : ""))),
+          el("div", { class: "sample-body" },
+            diffView(r),
+            el("dl", { class: "kv", style: "margin-top:0.7rem" },
+              el("dt", {}, "matched span"), el("dd", { class: "mono" }, ne.matched_span ?? "—"),
+              el("dt", {}, "entity IPA"), el("dd", { class: "mono" }, r.phoneme?.ipa || "—"),
+              el("dt", {}, "entity word WER"),
+              el("dd", {}, pct(ne.word_wer, 1) + " %  " +
+                `(${ne.word_sub || 0} sub / ${ne.word_del || 0} del / ${ne.word_ins || 0} ins of ${ne.ref_words || 0})`),
+              el("dt", {}, "persona"), el("dd", {}, r.persona?.name || "—"),
+              r.error && el("dt", {}, "error"),
+              r.error && el("dd", { class: "mono" }, String(r.error))),
+            el("div", { class: "audio-row" }, audioPlayer(r.audio_path, "utterance audio")),
+            el("details", { class: "sub" },
+              el("summary", {}, "raw record"),
+              el("pre", { class: "block" }, JSON.stringify(r, null, 1)))));
+      }
+
+      /* Results */
+      const METRICS = [
+        { key: "ne_em", label: "Entity exact-match rate", unit: "% of entities, higher is better" },
+        { key: "ne_cer", label: "Entity character error rate", unit: "%, lower is better" },
+        { key: "wer", label: "Word error rate", unit: "%, lower is better" },
+      ];
+
+      function biasLabels(models) {
+        const seen = new Set();
+        for (const m of models) {
+          for (const s of m.stats) {
+            const mm = /^bias_([0-9a-z]+)$/.exec(s.name);
+            if (mm) seen.add(mm[1]);
+          }
+        }
+        return BIAS_ORDER.filter((b) => seen.has(b));
+      }
+
+      function initResults() {
+        const models = MANIFEST.experiments;
+        $("resModels").replaceChildren(...models.map((m, i) => {
+          const cb = el("input", { type: "checkbox", value: m.model });
+          cb.checked = m.stats.some((s) => s.name.startsWith("bias_"));
+          cb.addEventListener("change", renderResults);
+          return el("label", {}, cb,
+            el("span", { class: "swatch", style: `background:${seriesColor(i)}` }), m.label);
+        }));
+        $("resView").addEventListener("change", renderResults);
+        fillSelect($("resLangModel"), models, { value: (m) => m.model, label: (m) => m.label });
+        fillSelect($("resRawModel"), models, { value: (m) => m.model, label: (m) => m.label });
+        const syncLangCond = () => {
+          const m = modelById($("resLangModel").value);
+          fillSelect($("resLangCond"), m.stats, { value: (s) => s.name, label: (s) => s.name });
+          renderLangTable();
+        };
+        $("resLangModel").addEventListener("change", syncLangCond);
+        $("resLangCond").addEventListener("change", renderLangTable);
+        syncLangCond();
+        $("resRawModel").addEventListener("change", loadRawTable);
+        loadRawTable();
+        renderResults();
+        document.addEventListener("theme-change", renderResults);
+      }
+
+      /* Retrieval runs upstream of the ASR backbone, so every model sees the same
+         retrieved list and the curves coincide. Drawing one line per model would
+         stack five identical lines and imply a difference that is not there, so
+         collapse them whenever they agree to within a tenth of a point. */
+      function retrievalChart(models, labels, colorOf) {
+        const series = models
+          .filter((m) => m.retrieval_accuracy?.length)
+          .map((m) => ({
+            label: m.label, color: colorOf(m),
+            values: labels.map((b) =>
+              m.retrieval_accuracy.find((r) => r.label === "bias_" + b)?.accuracy ?? null),
+          }));
+        const spread = Math.max(0, ...labels.map((_, i) => {
+          const vs = series.map((s) => s.values[i]).filter((v) => v != null);
+          return vs.length > 1 ? Math.max(...vs) - Math.min(...vs) : 0;
+        }));
+        const shared = series.length > 1 && spread < 0.1;
+        return {
+          title: "Retrieval accuracy",
+          unit: shared
+            ? `% of utterances whose true entity was retrieved — identical across backbones (spread ${num(spread, 2)} pts)`
+            : "% of utterances whose true entity was retrieved",
+          series: shared
+            ? [{ label: "shared retrieval front-end", color: seriesColor(0), values: series[0].values }]
+            : series,
+        };
+      }
+
+      function selectedResultModels() {
+        const ids = [...$("resModels").querySelectorAll("input:checked")].map((c) => c.value);
+        return MANIFEST.experiments.filter((m) => ids.includes(m.model));
+      }
+
+      function renderResults() {
+        const models = selectedResultModels();
+        const labels = biasLabels(models);
+        const host = $("resCharts");
+        host.textContent = "";
+        if (!models.length || !labels.length) {
+          host.append(el("p", { class: "muted" }, "select at least one backbone that has a bias-list sweep"));
+        } else {
+          const asTable = $("resView").value === "table";
+          const colorOf = (m) => seriesColor(MANIFEST.experiments.indexOf(m));
+          const fmt = (v) => num(v, 1);
+          const charts = [
+            ...METRICS.map((metric) => ({
+              title: metric.label, unit: metric.unit,
+              series: models.map((m) => ({
+                label: m.label, color: colorOf(m),
+                values: labels.map((b) => {
+                  const s = m.stats.find((x) => x.name === "bias_" + b)?.summary;
+                  return s?.[metric.key] == null ? null : s[metric.key] * 100;
+                }),
+              })),
+            })),
+            retrievalChart(models, labels, colorOf),
+          ];
+          for (const c of charts) {
+            const body = el("div");
+            const box = el("div", { class: "chart-box" },
+              el("header", {}, el("h3", {}, c.title), el("span", { class: "unit" }, c.unit)), body);
+            if (asTable) {
+              body.append(el("div", { class: "scroll-x" }, el("table", {},
+                el("thead", {}, el("tr", {},
+                  el("th", {}, "Backbone"), ...labels.map((b) => el("th", { class: "num" }, b)))),
+                el("tbody", {}, c.series.map((s) => el("tr", {},
+                  el("td", {}, s.label),
+                  ...s.values.map((v) => el("td", { class: "num" }, v == null ? "—" : fmt(v)))))))));
+            } else {
+              lineChart(body, { series: c.series, xLabels: labels, format: fmt, yLabel: c.title });
+            }
+            host.append(box);
+          }
+        }
+        renderCondChart();
+        renderResultsTable();
+      }
+
+      function renderCondChart() {
+        const models = selectedResultModels();
+        const conds = [
+          { name: "baseline", label: "unbiased" },
+          { name: "context", label: "prompt context" },
+          { name: "bias_base", label: "retrieval, test list" },
+        ];
+        const host = $("resCondChart");
+        host.textContent = "";
+        if (!models.length) { host.append(el("p", { class: "muted" }, "select a backbone")); return; }
+        barChart(host, {
+          groups: models.map((m) => m.label),
+          series: conds.map((c, i) => ({
+            label: c.label, color: seriesColor(i),
+            values: models.map((m) => {
+              const s = m.stats.find((x) => x.name === c.name)?.summary;
+              return s?.samples && s.ne_em != null ? s.ne_em * 100 : null;
+            }),
+          })),
+          format: (v) => num(v, 1),
+        });
+        host.append(el("p", { class: "muted", style: "margin:0.5rem 0 0;font-size:0.78rem" },
+          "Entity exact-match rate, % of entities. Conditions that decoded zero samples are left out."));
+      }
+
+      function renderResultsTable() {
+        const rows = [];
+        for (const m of MANIFEST.experiments) {
+          for (const s of m.stats) rows.push({ model: m.label, cond: s.name, ...s.summary });
+          for (const s of m.phoneme_stats || []) {
+            rows.push({ model: m.label, cond: s.name + " (phoneme)", ...s.summary });
+          }
+        }
+        $("resTable").replaceChildren(
+          el("thead", {}, el("tr", {},
+            el("th", {}, "Backbone"), el("th", {}, "Condition"),
+            el("th", { class: "num" }, "Samples"), el("th", { class: "num" }, "WER %"),
+            el("th", { class: "num" }, "NE-EM %"), el("th", { class: "num" }, "NE-CER %"),
+            el("th", { class: "num" }, "NE-WER %"))),
+          el("tbody", {}, rows.map((r) => el("tr", {},
+            el("td", {}, r.model), el("td", { class: "mono" }, r.cond),
+            el("td", { class: "num" }, intf(r.samples)),
+            el("td", { class: "num" }, r.samples ? pct(r.wer) : el("span", { class: "chip bad" }, "no output")),
+            el("td", { class: "num" }, r.samples ? pct(r.ne_em) : "—"),
+            el("td", { class: "num" }, r.samples ? pct(r.ne_cer) : "—"),
+            el("td", { class: "num" }, r.samples ? pct(r.ne_wer) : "—")))));
+      }
+
+      function renderLangTable() {
+        const m = modelById($("resLangModel").value);
+        const per = m.stats.find((s) => s.name === $("resLangCond").value)?.summary?.per_lang || [];
+        $("resLangTable").replaceChildren(
+          el("thead", {}, el("tr", {},
+            el("th", {}, "Lang"), el("th", { class: "num" }, "Samples"),
+            el("th", { class: "num" }, "WER %"), el("th", { class: "num" }, "NE-EM %"),
+            el("th", { class: "num" }, "NE-CER %"), el("th", { class: "num" }, "NE-WER %"))),
+          el("tbody", {}, per.length
+            ? per.map((l) => el("tr", {},
+              el("td", {}, l.lang), el("td", { class: "num" }, intf(l.samples)),
+              el("td", { class: "num" }, pct(l.wer)), el("td", { class: "num" }, pct(l.ne_em)),
+              el("td", { class: "num" }, pct(l.ne_cer)), el("td", { class: "num" }, pct(l.ne_wer))))
+            : [el("tr", {}, el("td", { colspan: "6", class: "muted" }, "no per-language rows"))]));
+      }
+
+      async function loadRawTable() {
+        const m = modelById($("resRawModel").value);
+        const pre = $("resRaw");
+        if (!m.stats_table) { pre.textContent = "no stats_table.md for this model"; return; }
+        pre.textContent = "loading…";
+        try {
+          const res = await fetch(encodeURI(m.stats_table));
+          pre.textContent = res.ok ? await res.text() : `failed: ${res.status} ${res.statusText}`;
+        } catch (e) {
+          pre.textContent = "failed: " + e.message;
+        }
+      }
+
+      /* Compare */
+      const cmp = { rows: [], shown: 0, PAGE: 25 };
+      const emA = (row) => row.a.ne_wer?.exact_match === true;
+      const emB = (row) => row.b.ne_wer?.exact_match === true;
+
+      function initCompare() {
+        for (const side of ["A", "B"]) {
+          fillSelect($("cmpModel" + side), MANIFEST.experiments, { value: (m) => m.model, label: (m) => m.label });
+          const sync = () => {
+            const m = modelById($("cmpModel" + side).value);
+            fillSelect($("cmpCond" + side), sortedConditions(m), { value: (c) => c.name, label: (c) => c.name });
+            syncCmpPairs();
+          };
+          $("cmpModel" + side).addEventListener("change", sync);
+          $("cmpCond" + side).addEventListener("change", syncCmpPairs);
+          sync();
+        }
+        /* default to the demo-worthy pairing: unbiased vs retrieval biasing */
+        const bDefault = [...$("cmpCondB").options].find((o) => o.value === "retrieval/bias_base");
+        if (bDefault) bDefault.selected = true;
+        syncCmpPairs();
+        $("cmpLoad").addEventListener("click", runCompare);
+        $("cmpMore").addEventListener("click", () => { cmp.shown += cmp.PAGE; renderCmpList(); });
+        $("cmpSort").addEventListener("change", () => { sortCmp(); cmp.shown = cmp.PAGE; renderCmpList(); });
+      }
+
+      function syncCmpPairs() {
+        const a = conditionFor(modelById($("cmpModelA").value), $("cmpCondA").value);
+        const b = conditionFor(modelById($("cmpModelB").value), $("cmpCondB").value);
+        const shared = (a?.files || []).map((f) => f.pair).filter((p) => (b?.files || []).some((f) => f.pair === p));
+        fillSelect($("cmpPair"), shared.length ? shared : (a?.files || []).map((f) => f.pair));
+      }
+
+      async function runCompare() {
+        const a = conditionFor(modelById($("cmpModelA").value), $("cmpCondA").value);
+        const b = conditionFor(modelById($("cmpModelB").value), $("cmpCondB").value);
+        const pair = $("cmpPair").value;
+        const fa = (a?.files || []).find((f) => f.pair === pair);
+        const fb = (b?.files || []).find((f) => f.pair === pair);
+        if (!fa?.evaluation || !fb?.evaluation) {
+          $("cmpStatus").textContent = "one side has no evaluation file for that pair";
+          return;
+        }
+        const limit = Number($("cmpLimit").value);
+        $("cmpLoad").disabled = true;
+        $("cmpStatus").textContent = "streaming both sides…";
+        try {
+          const [ra, rb] = await Promise.all([
+            streamJsonl(fa.evaluation, {
+              limit,
+              onBatch: ({ read, total }) => {
+                $("cmpProgress").style.width = total ? (read / total) * 100 + "%" : "0";
+              },
+            }),
+            streamJsonl(fb.evaluation, { limit }),
+          ]);
+          const byId = new Map(rb.records.map((r) => [r.sample_id, r]));
+          cmp.rows = ra.records.filter((r) => byId.has(r.sample_id))
+            .map((r) => ({ a: r, b: byId.get(r.sample_id) }));
+          $("cmpStatus").textContent =
+            `${intf(cmp.rows.length)} shared samples (A ${intf(ra.records.length)}, B ${intf(rb.records.length)})`;
+          renderCmpSummary();
+          sortCmp();
+          cmp.shown = cmp.PAGE;
+          renderCmpList();
+        } catch (e) {
+          $("cmpStatus").textContent = "failed: " + e.message;
+        } finally {
+          $("cmpLoad").disabled = false;
+          $("cmpProgress").style.width = "0";
+        }
+      }
+
+      function renderCmpSummary() {
+        const fixed = cmp.rows.filter((r) => !emA(r) && emB(r)).length;
+        const broke = cmp.rows.filter((r) => emA(r) && !emB(r)).length;
+        const bothHit = cmp.rows.filter((r) => emA(r) && emB(r)).length;
+        const bothMiss = cmp.rows.filter((r) => !emA(r) && !emB(r)).length;
+        const net = fixed - broke;
+        $("cmpSummary").replaceChildren(...[
+          ["B fixed the entity", intf(fixed), "miss in A, hit in B"],
+          ["B broke the entity", intf(broke), "hit in A, miss in B"],
+          ["Both correct", intf(bothHit), ""],
+          ["Both wrong", intf(bothMiss), ""],
+          ["Net entity gain", (net > 0 ? "+" : "") + intf(net),
+            cmp.rows.length ? pct(net / cmp.rows.length, 1) + " pts of shared set" : ""],
+        ].map(([k, v, s]) => el("div", { class: "stat" },
+          el("div", { class: "k" }, k), el("div", { class: "v" }, v), el("div", { class: "s" }, s))));
+        $("cmpSummaryCard").classList.remove("hidden");
+      }
+
+      function sortCmp() {
+        const mode = $("cmpSort").value;
+        const cer = (r) => r.ne_wer?.char_er ?? 0;
+        if (mode === "fixed") {
+          cmp.rows.sort((x, y) =>
+            Number(!emA(y) && emB(y)) - Number(!emA(x) && emB(x)) || cer(y.a) - cer(x.a));
+        } else if (mode === "broke") {
+          cmp.rows.sort((x, y) =>
+            Number(emA(y) && !emB(y)) - Number(emA(x) && !emB(x)) || cer(y.b) - cer(x.b));
+        } else if (mode === "cer") {
+          cmp.rows.sort((x, y) => (cer(y.a) - cer(y.b)) - (cer(x.a) - cer(x.b)));
+        } else if (mode === "wer") {
+          cmp.rows.sort((x, y) => ((y.a.wer || 0) - (y.b.wer || 0)) - ((x.a.wer || 0) - (x.b.wer || 0)));
+        } else {
+          cmp.rows.sort((x, y) => String(x.a.sample_id).localeCompare(String(y.a.sample_id)));
+        }
+      }
+
+      function renderCmpList() {
+        const slice = cmp.rows.slice(0, cmp.shown);
+        $("cmpList").replaceChildren(
+          el("div", { class: "muted", style: "margin:0.3rem 0 0.6rem" },
+            `showing ${intf(slice.length)} of ${intf(cmp.rows.length)}`),
+          ...slice.map(cmpCard));
+        $("cmpMore").classList.toggle("hidden", slice.length >= cmp.rows.length);
+      }
+
+      function cmpCard(row) {
+        const verdict = !emA(row) && emB(row) ? ["good", "B fixed it"]
+          : emA(row) && !emB(row) ? ["bad", "B broke it"]
+          : emA(row) ? ["", "both correct"] : ["warn", "both wrong"];
+        const side = (rec, tag) => el("div", {},
+          el("div", { class: "lbl" }, tag),
+          el("div", { style: "margin:0.2rem 0 0.4rem" },
+            el("span", { class: "chip " + (rec.ne_wer?.exact_match ? "good" : "bad") },
+              rec.ne_wer?.exact_match ? "entity hit" : "entity miss"), " ",
+            el("span", { class: "chip" }, "WER " + pct(rec.wer, 1) + " %"), " ",
+            el("span", { class: "chip" }, "NE-CER " + pct(rec.ne_wer?.char_er, 1) + " %")),
+          el("div", { class: "mono", style: "font-size:0.8rem" },
+            highlightEntity(rec.predicted || "(empty)", rec.named_entity)),
+          el("div", { class: "muted mono", style: "font-size:0.7rem;margin-top:0.3rem" },
+            "matched span: " + (rec.ne_wer?.matched_span ?? "—")));
+        return el("details", { class: "sample" },
+          el("summary", {},
+            el("div", { class: "sample-head" },
+              el("span", { class: "mono" }, row.a.sample_id),
+              el("strong", {}, row.a.named_entity || ""),
+              el("span", { class: "chip " + verdict[0] }, verdict[1]),
+              el("span", { class: "chip" }, "ΔWER " + pct((row.b.wer || 0) - (row.a.wer || 0), 1) + " pts")),
+            el("div", { class: "sample-text" }, highlightEntity(row.a.ground_truth, row.a.named_entity))),
+          el("div", { class: "sample-body" },
+            el("div", { class: "side-by-side" },
+              side(row.a, "A · " + $("cmpCondA").value),
+              side(row.b, "B · " + $("cmpCondB").value)),
+            el("div", { class: "audio-row" }, audioPlayer(row.a.audio_path, "utterance audio")),
+            el("details", { class: "sub" }, el("summary", {}, "A word diff"), diffView(row.a)),
+            el("details", { class: "sub" }, el("summary", {}, "B word diff"), diffView(row.b))));
+      }
+
+      /* boot */
+      (async function boot() {
+        try {
+          const res = await fetch("webapp_manifest.json");
+          if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+          MANIFEST = await res.json();
+        } catch (e) {
+          manifestError(e);
+          return;
+        }
+        $("manifestStatus").textContent = "manifest " + String(MANIFEST.generated_at || "").replace("T", " ");
+        renderOverview();
+        initDataset();
+        initTranscriptions();
+        initResults();
+        initCompare();
+      })();
     </script>
   </body>
 </html>
