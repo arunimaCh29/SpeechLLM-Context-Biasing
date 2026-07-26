@@ -1,0 +1,196 @@
+
+speechllm:
+  api_key: EMPTY
+  base_url: http://10.116.25.40:31377/v1
+  model: mistralai/Voxtral-Small-24B-2507  #mistralai/Voxtral-Mini-3B-2507 ##ibm-granite/granite-speech-3.3-8b  #fixie-ai/ultravox-v0_6-qwen-3-32b #mistralai/Voxtral-Mini-3B-2507 # # #nvidia/audio-flamingo-3-hf  # #ibm-granite/granite-speech-3.3-8b
+  temperature: 0.0
+  max_tokens: 4168
+  top_p: 0.95
+  timeout_s: 150
+  max_tasks_per_actor: 100
+
+
+audio:
+  format: "wav"
+
+
+languages:
+  source: "en"
+  targets:
+    - "de"
+    - "it"
+    - "fr"
+    - "es"
+
+  language_names:
+    de: "German"
+    it: "Italian"
+    fr: "French"
+    es: "Spanish"
+    en: "English"
+  language_voice_mapping:
+    German: "Vivian"
+    Spanish: "Vivian"
+    French: "Vivian"
+    Italian: "Vivian"
+    English: "Ryan"
+  language_pairs:
+    - ["de", "en"]
+    - ["it", "en"]
+    - ["fr", "en"]
+    - ["es", "en"]
+
+
+
+paths:
+  raw_entities: "data_persona/entities/named_entities.jsonl"
+  cleaned_entities: "data_persona/cleaned/cleaned_entities.jsonl"
+  output_dir: "/home/vscode/speech-data-gen/data/generated/output" #"data_persona/generated"
+  audio_dir: "/home/vscode/speech-data-gen/"
+  pod_path: "file:///data/speech-data-gen/"
+  persona_cache: "data_persona/cache/personas.json"
+  output_dataset: "data_persona/generated/final_dataset.jsonl"
+  intermediate_dir: "/home/vscode/speech-data-gen/data/generated/intermediate"
+
+
+evaluation:
+  use_context: false
+  nwer_threshold: 0.1  # Threshold for collecting high NE-WER entities
+  evaluation_folder: "/home/vscode/speech-data-gen/data/eval_vox3_contrastive_test_b" #"data_persona/eval_result_300_vox3"  # Folder to look for evaluation results
+  phoneme_prompt: False  # Enable phoneme prompts for named entities
+  no_json_output: False  # When True, output plain text instead of JSON structure
+  prompts:
+    # Prompts for JSON output (default)
+    default: |
+      You are a speech-to-text transcription assistant. Do not correct, translate, or modify entity names. Transcribe the audio in {language}.
+      Provide the transcription in this exact JSON schema: {schema}
+
+      Rules:
+      - Return ONLY the JSON object
+      - Generate **only valid JSON**, no Markdown, HTML, or extra formatting.
+      - No trailing commas
+      - language should be ISO 639-1 code (en, de, fr, etc.)
+
+    # Prompts for non-JSON (plain text) output
+    default_no_json: |
+      You are a speech-to-text transcription assistant. Do not correct, translate, or modify entity names. Transcribe the audio in {language}.
+      Provide the transcription only. Do not add extra formatting or trailing commas.
+
+
+
+  context_prompts: # prompt inspired from paper: Improving Named Entity Transcription with Contextual LLM-based Revision
+    default: |
+      You are a speech-to-text transcription assistant. The audio may contain following named entities : {named_entities}.
+      Preserve the spellings of named entities regardless of the accent in the audio. Do not correct, translate, or modify entity names. Transcribe the audio in {language}.
+      Provide the transcription in this exact JSON schema: {schema}
+
+      Rules:
+      - Return ONLY the JSON object
+      - Generate only valid JSON, no Markdown, HTML, or extra formatting.
+      - No trailing commas
+      - language should be ISO 639-1 code (en, de, fr, etc.)
+
+
+
+
+    with_phoneme: |
+      You are a speech-to-text transcription assistant.
+      The audio may contain specific named entities. These are provided in the format:
+      `named_entity: ipa`, where:
+      - Each phoneme is separated by a space
+      - Each syllable is separated by a dot (.)
+      - Each word is separated by " | "
+
+      Named entities and Phonemes:
+      {named_entities}
+
+      Instructions:
+      - Use the provided IPA pronunciations to accurately identify named entities in the audio.
+      - When a named entity is detected, output its correct canonical spelling as given, regardless of pronunciation or accent in the audio.
+      - Do not translate, normalize, or modify named entity spellings.
+      - Transcribe all other speech faithfully in {language}.
+
+      Output Requirements:
+      - Provide the transcription in this exact JSON schema: {schema}
+
+      Rules:
+      - Output only the transcription text only.
+      - No trailing commas
+      - No comments
+      - No Markdown, HTML, or additional text
+
+    # Non-JSON (plain text) context prompts
+    default_no_json: |
+      You are a speech-to-text transcription assistant. The audio may contain following named entities : {named_entities}.
+      Preserve the spellings of named entities regardless of the accent in the audio. Do not correct, translate, or modify entity names. Transcribe the audio in {language}.
+      Provide the transcription only. Do not add extra formatting or trailing commas.
+
+    with_phoneme_no_json: |
+      You are a speech-to-text transcription assistant.
+      The audio may contain specific named entities. These are provided in the format:
+      `named_entity: ipa`, where:
+      - Each phoneme is separated by a space
+      - Each syllable is separated by a dot (.)
+      - Each word is separated by " | "
+
+      Named entities and Phonemes:
+      {named_entities}
+
+      Instructions:
+      - Use the provided IPA pronunciations to accurately identify named entities in the audio.
+      - When a named entity is detected, output its correct canonical spelling as given, regardless of pronunciation or accent in the audio.
+      - Do not translate, normalize, or modify named entity spellings.
+      - Transcribe all other speech faithfully in {language}.
+
+      Output Requirements:
+      - Return the transcription only.
+
+      Rules:
+      - Output only the transcription text only.
+      - No trailing commas
+      - No comments
+      - No Markdown, HTML, or additional text
+
+entity_types:
+  allowed:
+    - "GENE"
+    - "DISEASE"
+    - "LOC"
+    - "ORG"
+    - "PERSON"
+
+
+ray:
+  enabled: true
+  num_cpus: 32
+  num_workers: 16
+  max_concurrent_tasks: 48
+
+
+
+retrieval:
+  use_retrieval: true
+  retrieval_log_path: "/home/vscode/speech-data-gen/data/split/retrieval_log/retrieval_log_monobug.jsonl"
+
+  # GPU-resident SONAR + projection heads + FAISS pool shared by the CPU-only
+  # transcription workers (see ray_inference.RetrievalActor). Each actor holds one
+  # encoder copy (~4GB on GPU); the single GPU is shared via fractional num_gpus.
+  num_retrieval_actors: 4
+
+  bias_mode: text
+  quantize: false            
+  index_factory: "OPQ32_128,IVF{nlist},PQ32"
+  nprobe: 16
+  combine_weight: 0.5        # build-time fusion weight for the combined index
+  top_k: 5
+
+  # Trained projection heads (speech_proj.pt / text_proj.pt)
+  projection_dir: "/home/vscode/speech-data-gen/data/split/heads_ref_300_fix_monolingual_bugtest"
+
+  faiss_index_path: "/home/vscode/speech-data-gen/data/split/index_mono_bug/sonar_faiss_index.bin"
+
+  # SONAR-specific retrieval settings (for phonetic_embedding_sonar.py)
+  sonar:
+    text_encoder_model: "text_sonar_basic_encoder"
+    index_output_path: "/home/vscode/speech-data-gen/data/split/index_mono_bug/sonar_faiss_index.bin"
+    final_k: 10
