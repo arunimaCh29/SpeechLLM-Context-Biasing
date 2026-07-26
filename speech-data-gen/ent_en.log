@@ -1,392 +1,0 @@
-Removed existing /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-Processing datasets and saving to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl...
-Processing datasets:   0%|          | 0/10 [00:00<?, ?it/s]`trust_remote_code` is not supported anymore.
-Please check that the Hugging Face dataset 'spyysalo/bc2gm_corpus' isn't based on a loading script and remove `trust_remote_code`.
-If the dataset is based on a loading script, please ask the dataset author to remove it and convert it to a standard format like Parquet.
-
-=== Processing BC2GM ===
-Loading spyysalo/bc2gm_corpus...
-  Processing train split (12500 examples)...
-
-  train:   0%|          | 0/12500 [00:00<?, ?it/s][A
-  train:  21%|██        | 2646/12500 [00:00<00:00, 26453.91it/s][A
-  train:  44%|████▍     | 5473/12500 [00:00<00:00, 27516.32it/s][A
-  train:  66%|██████▌   | 8225/12500 [00:00<00:00, 26684.21it/s][A
-  train:  87%|████████▋ | 10897/12500 [00:00<00:00, 26400.55it/s][A  train: 100%|██████████| 12500/12500 [00:00<00:00, 26219.98it/s]
-  Processing validation split (2500 examples)...
-
-  validation:   0%|          | 0/2500 [00:00<?, ?it/s][A  validation: 100%|██████████| 2500/2500 [00:00<00:00, 26612.32it/s]
-  Processing test split (5000 examples)...
-
-  test:   0%|          | 0/5000 [00:00<?, ?it/s][A
-  test:  53%|█████▎    | 2671/5000 [00:00<00:00, 26707.48it/s][A  test: 100%|██████████| 5000/5000 [00:00<00:00, 26529.94it/s]
-Processing datasets:  10%|█         | 1/10 [00:02<00:22,  2.51s/it]`trust_remote_code` is not supported anymore.
-Please check that the Hugging Face dataset 'ncbi_disease' isn't based on a loading script and remove `trust_remote_code`.
-If the dataset is based on a loading script, please ask the dataset author to remove it and convert it to a standard format like Parquet.
-Using the latest cached version of the dataset since ncbi_disease couldn't be found on the Hugging Face Hub
-Found the latest cached dataset configuration 'ncbi_disease' at /home/vscode/.cache/huggingface/datasets/ncbi_disease/ncbi_disease/1.0.0/92314c7992b0b8a5ea2ad101be33f365b684a2cc011e0ffa29c691e6d32b2d03 (last modified on Wed Mar 25 10:52:04 2026).
-  Found 15829 unique entities
-  Saved 15234 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-=== Processing NCBI Disease ===
-Loading ncbi_disease...
-  Processing train split (5433 examples)...
-
-  train:   0%|          | 0/5433 [00:00<?, ?it/s][A
-  train:  52%|█████▏    | 2808/5433 [00:00<00:00, 28074.00it/s][A  train: 100%|██████████| 5433/5433 [00:00<00:00, 27870.65it/s]
-  Processing validation split (924 examples)...
-
-  validation:   0%|          | 0/924 [00:00<?, ?it/s][A  validation: 100%|██████████| 924/924 [00:00<00:00, 27305.78it/s]
-  Processing test split (941 examples)...
-
-  test:   0%|          | 0/941 [00:00<?, ?it/s][A  test: 100%|██████████| 941/941 [00:00<00:00, 26950.64it/s]
-Processing datasets:  20%|██        | 2/10 [00:03<00:10,  1.36s/it]`trust_remote_code` is not supported anymore.
-Please check that the Hugging Face dataset 'tner/bc5cdr' isn't based on a loading script and remove `trust_remote_code`.
-If the dataset is based on a loading script, please ask the dataset author to remove it and convert it to a standard format like Parquet.
-Using the latest cached version of the dataset since tner/bc5cdr couldn't be found on the Hugging Face Hub
-Found the latest cached dataset configuration 'bc5cdr' at /home/vscode/.cache/huggingface/datasets/tner___bc5cdr/bc5cdr/1.0.0/f68cdc7db924369241e7868656f583072acd4e90 (last modified on Wed Mar 25 10:52:07 2026).
-  Found 2134 unique entities
-  Appended 1995 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-=== Processing BC5CDR ===
-Loading tner/bc5cdr...
-  Processing train split (5228 examples)...
-
-  train:   0%|          | 0/5228 [00:00<?, ?it/s][A
-  train:  64%|██████▍   | 3353/5228 [00:00<00:00, 33522.04it/s][A  train: 100%|██████████| 5228/5228 [00:00<00:00, 33444.09it/s]
-  Processing validation split (5330 examples)...
-
-  validation:   0%|          | 0/5330 [00:00<?, ?it/s][A
-  validation:  65%|██████▍   | 3449/5330 [00:00<00:00, 34489.05it/s][A  validation: 100%|██████████| 5330/5330 [00:00<00:00, 34122.15it/s]
-  Processing test split (5865 examples)...
-
-  test:   0%|          | 0/5865 [00:00<?, ?it/s][A
-  test:  57%|█████▋    | 3324/5865 [00:00<00:00, 33226.72it/s][A  test: 100%|██████████| 5865/5865 [00:00<00:00, 34005.71it/s]
-Processing datasets:  30%|███       | 3/10 [00:03<00:07,  1.05s/it]  Found 5902 unique entities
-  Appended 4851 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-=== Processing WikiAnn ===
-Loading unimelb-nlp/wikiann for language 'en'...
-  Processing validation split (10000 examples)...
-
-  validation:   0%|          | 0/10000 [00:00<?, ?it/s][A
-  validation:  25%|██▌       | 2514/10000 [00:00<00:00, 25131.99it/s][A
-  validation:  57%|█████▋    | 5696/10000 [00:00<00:00, 29062.07it/s][A
-  validation:  89%|████████▉ | 8928/10000 [00:00<00:00, 30549.05it/s][A  validation: 100%|██████████| 10000/10000 [00:00<00:00, 29985.92it/s]
-  Processing test split (10000 examples)...
-
-  test:   0%|          | 0/10000 [00:00<?, ?it/s][A
-  test:  32%|███▏      | 3220/10000 [00:00<00:00, 32196.35it/s][A
-  test:  64%|██████▍   | 6440/10000 [00:00<00:00, 31437.17it/s][A
-  test:  97%|█████████▋| 9673/10000 [00:00<00:00, 31838.54it/s][A  test: 100%|██████████| 10000/10000 [00:00<00:00, 31795.22it/s]
-  Processing train split (20000 examples)...
-
-  train:   0%|          | 0/20000 [00:00<?, ?it/s][A
-  train:  16%|█▌        | 3168/20000 [00:00<00:00, 31679.12it/s][A
-  train:  32%|███▏      | 6336/20000 [00:00<00:00, 24390.85it/s][A
-  train:  48%|████▊     | 9599/20000 [00:00<00:00, 27625.25it/s][A
-  train:  64%|██████▍   | 12806/20000 [00:00<00:00, 29220.32it/s][A
-  train:  80%|███████▉  | 15996/20000 [00:00<00:00, 30124.55it/s][A
-  train:  95%|█████████▌| 19092/20000 [00:00<00:00, 30395.51it/s][A  train: 100%|██████████| 20000/20000 [00:00<00:00, 29432.40it/s]
-Processing datasets:  40%|████      | 4/10 [00:07<00:12,  2.04s/it]  Found 46513 unique entities
-  Appended 46483 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-=== Processing Universal NER (EN) ===
-Loading MELD subset 'UniversalNER--en_ewt' from kgnlp/meld-open...
-  Processing train split (12543 examples)...
-
-  train:   0%|          | 0/12543 [00:00<?, ?it/s][A
-  train:  11%|█▏        | 1420/12543 [00:00<00:00, 14199.20it/s][A
-  train:  26%|██▌       | 3212/12543 [00:00<00:00, 16385.22it/s][A
-  train:  41%|████      | 5102/12543 [00:00<00:00, 17529.47it/s][A
-  train:  55%|█████▌    | 6923/12543 [00:00<00:00, 17795.96it/s][A
-  train:  69%|██████▉   | 8703/12543 [00:00<00:00, 17262.16it/s][A
-  train:  84%|████████▎ | 10476/12543 [00:00<00:00, 17415.42it/s][A
-  train:  97%|█████████▋| 12220/12543 [00:00<00:00, 16759.95it/s][A  train: 100%|██████████| 12543/12543 [00:00<00:00, 16877.73it/s]
-  Processing validation split (2001 examples)...
-
-  validation:   0%|          | 0/2001 [00:00<?, ?it/s][A
-  validation:  94%|█████████▍| 1887/2001 [00:00<00:00, 18861.16it/s][A  validation: 100%|██████████| 2001/2001 [00:00<00:00, 18450.30it/s]
-  Processing test split (2077 examples)...
-
-  test:   0%|          | 0/2077 [00:00<?, ?it/s][A
-  test:  92%|█████████▏| 1901/2077 [00:00<00:00, 18997.83it/s][A  test: 100%|██████████| 2077/2077 [00:00<00:00, 18521.38it/s]
-  Found 3879 unique entities
-  Appended 3209 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-Loading MELD subset 'UniversalNER--en_pud' from kgnlp/meld-open...
-  Processing test split (1000 examples)...
-
-  test:   0%|          | 0/1000 [00:00<?, ?it/s][A  test: 100%|██████████| 1000/1000 [00:00<00:00, 10935.62it/s]
-Processing datasets:  50%|█████     | 5/10 [00:12<00:15,  3.08s/it]  Found 832 unique entities
-  Appended 586 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-=== Processing MultiCoNER v2 (EN) ===
-Loading MELD subset 'MultiCoNER--English (EN)' from kgnlp/meld-open...
-  Processing train split (16778 examples)...
-
-  train:   0%|          | 0/16778 [00:00<?, ?it/s][A
-  train:   7%|▋         | 1213/16778 [00:00<00:01, 12127.06it/s][A
-  train:  16%|█▋        | 2760/16778 [00:00<00:00, 14086.69it/s][A
-  train:  26%|██▌       | 4290/16778 [00:00<00:00, 14637.28it/s][A
-  train:  35%|███▌      | 5881/16778 [00:00<00:00, 15139.37it/s][A
-  train:  45%|████▍     | 7473/16778 [00:00<00:00, 15419.20it/s][A
-  train:  54%|█████▍    | 9067/16778 [00:00<00:00, 15592.88it/s][A
-  train:  64%|██████▎   | 10658/16778 [00:00<00:00, 15694.69it/s][A
-  train:  73%|███████▎  | 12259/16778 [00:00<00:00, 15793.80it/s][A
-  train:  82%|████████▏ | 13839/16778 [00:00<00:00, 15770.48it/s][A
-  train:  92%|█████████▏| 15417/16778 [00:01<00:00, 15714.70it/s][A  train: 100%|██████████| 16778/16778 [00:01<00:00, 15399.02it/s]
-  Processing validation split (871 examples)...
-
-  validation:   0%|          | 0/871 [00:00<?, ?it/s][A  validation: 100%|██████████| 871/871 [00:00<00:00, 15558.94it/s]
-  Processing test split (249980 examples)...
-
-  test:   0%|          | 0/249980 [00:00<?, ?it/s][A
-  test:   1%|          | 1570/249980 [00:00<00:15, 15692.01it/s][A
-  test:   1%|▏         | 3154/249980 [00:00<00:15, 15776.04it/s][A
-  test:   2%|▏         | 4743/249980 [00:00<00:15, 15826.11it/s][A
-  test:   3%|▎         | 6334/249980 [00:00<00:15, 15857.38it/s][A
-  test:   3%|▎         | 7920/249980 [00:00<00:15, 15827.38it/s][A
-  test:   4%|▍         | 9511/249980 [00:00<00:15, 15853.83it/s][A
-  test:   4%|▍         | 11098/249980 [00:00<00:15, 15857.97it/s][A
-  test:   5%|▌         | 12684/249980 [00:00<00:14, 15819.96it/s][A
-  test:   6%|▌         | 14269/249980 [00:00<00:14, 15828.52it/s][A
-  test:   6%|▋         | 15852/249980 [00:01<00:14, 15707.15it/s][A
-  test:   7%|▋         | 17423/249980 [00:01<00:14, 15625.40it/s][A
-  test:   8%|▊         | 18986/249980 [00:01<00:14, 15522.08it/s][A
-  test:   8%|▊         | 20539/249980 [00:01<00:14, 15468.59it/s][A
-  test:   9%|▉         | 22086/249980 [00:01<00:14, 15456.47it/s][A
-  test:   9%|▉         | 23632/249980 [00:01<00:14, 15408.12it/s][A
-  test:  10%|█         | 25173/249980 [00:01<00:14, 15381.71it/s][A
-  test:  11%|█         | 26718/249980 [00:01<00:14, 15399.74it/s][A
-  test:  11%|█▏        | 28260/249980 [00:01<00:14, 15403.55it/s][A
-  test:  12%|█▏        | 29801/249980 [00:01<00:14, 15258.74it/s][A
-  test:  13%|█▎        | 31336/249980 [00:02<00:14, 15283.14it/s][A
-  test:  13%|█▎        | 32865/249980 [00:02<00:14, 15233.43it/s][A
-  test:  14%|█▍        | 34389/249980 [00:02<00:14, 15221.17it/s][A
-  test:  14%|█▍        | 35939/249980 [00:02<00:13, 15304.13it/s][A
-  test:  15%|█▍        | 37470/249980 [00:02<00:13, 15284.91it/s][A
-  test:  16%|█▌        | 39012/249980 [00:02<00:13, 15324.06it/s][A
-  test:  16%|█▌        | 40567/249980 [00:02<00:13, 15390.25it/s][A
-  test:  17%|█▋        | 42119/249980 [00:02<00:13, 15427.59it/s][A
-  test:  17%|█▋        | 43685/249980 [00:02<00:13, 15496.13it/s][A
-  test:  18%|█▊        | 45257/249980 [00:02<00:13, 15560.80it/s][A
-  test:  19%|█▊        | 46824/249980 [00:03<00:13, 15591.66it/s][A
-  test:  19%|█▉        | 48396/249980 [00:03<00:12, 15627.60it/s][A
-  test:  20%|█▉        | 49959/249980 [00:03<00:12, 15483.06it/s][A
-  test:  21%|██        | 51508/249980 [00:03<00:12, 15364.09it/s][A
-  test:  21%|██        | 53045/249980 [00:03<00:12, 15309.04it/s][A
-  test:  22%|██▏       | 54583/249980 [00:03<00:12, 15328.41it/s][A
-  test:  22%|██▏       | 56117/249980 [00:03<00:12, 15316.47it/s][A
-  test:  23%|██▎       | 57649/249980 [00:03<00:12, 15288.29it/s][A
-  test:  24%|██▎       | 59178/249980 [00:03<00:12, 15265.12it/s][A
-  test:  24%|██▍       | 60705/249980 [00:03<00:12, 15139.59it/s][A
-  test:  25%|██▍       | 62224/249980 [00:04<00:12, 15151.89it/s][A
-  test:  25%|██▌       | 63740/249980 [00:04<00:12, 14905.85it/s][A
-  test:  26%|██▌       | 65314/249980 [00:04<00:12, 15151.65it/s][A
-  test:  27%|██▋       | 66911/249980 [00:04<00:11, 15393.79it/s][A
-  test:  27%|██▋       | 68519/249980 [00:04<00:11, 15596.46it/s][A
-  test:  28%|██▊       | 70122/249980 [00:04<00:11, 15725.14it/s][A
-  test:  29%|██▊       | 71723/249980 [00:04<00:11, 15809.44it/s][A
-  test:  29%|██▉       | 73319/249980 [00:04<00:11, 15851.93it/s][A
-  test:  30%|██▉       | 74920/249980 [00:04<00:11, 15897.12it/s][A
-  test:  31%|███       | 76517/249980 [00:04<00:10, 15918.57it/s][A
-  test:  31%|███       | 78110/249980 [00:05<00:10, 15889.58it/s][A
-  test:  32%|███▏      | 79700/249980 [00:05<00:10, 15859.28it/s][A
-  test:  33%|███▎      | 81304/249980 [00:05<00:10, 15911.30it/s][A
-  test:  33%|███▎      | 82896/249980 [00:05<00:10, 15906.51it/s][A
-  test:  34%|███▍      | 84496/249980 [00:05<00:10, 15931.64it/s][A
-  test:  34%|███▍      | 86116/249980 [00:05<00:10, 16011.63it/s][A
-  test:  35%|███▌      | 87733/249980 [00:05<00:10, 16056.70it/s][A
-  test:  36%|███▌      | 89341/249980 [00:05<00:10, 16062.70it/s][A
-  test:  36%|███▋      | 90948/249980 [00:05<00:09, 15994.03it/s][A
-  test:  37%|███▋      | 92548/249980 [00:05<00:09, 15939.96it/s][A
-  test:  38%|███▊      | 94145/249980 [00:06<00:09, 15946.25it/s][A
-  test:  38%|███▊      | 95740/249980 [00:06<00:09, 15933.48it/s][A
-  test:  39%|███▉      | 97334/249980 [00:06<00:09, 15932.09it/s][A
-  test:  40%|███▉      | 98928/249980 [00:06<00:09, 15930.91it/s][A
-  test:  40%|████      | 100522/249980 [00:06<00:09, 15899.48it/s][A
-  test:  41%|████      | 102113/249980 [00:06<00:09, 15902.35it/s][A
-  test:  41%|████▏     | 103705/249980 [00:06<00:09, 15907.39it/s][A
-  test:  42%|████▏     | 105296/249980 [00:06<00:09, 15902.52it/s][A
-  test:  43%|████▎     | 106887/249980 [00:06<00:09, 15881.03it/s][A
-  test:  43%|████▎     | 108478/249980 [00:06<00:08, 15887.11it/s][A
-  test:  44%|████▍     | 110078/249980 [00:07<00:08, 15918.98it/s][A
-  test:  45%|████▍     | 111670/249980 [00:07<00:08, 15892.39it/s][A
-  test:  45%|████▌     | 113260/249980 [00:07<00:08, 15866.91it/s][A
-  test:  46%|████▌     | 114847/249980 [00:07<00:08, 15810.33it/s][A
-  test:  47%|████▋     | 116429/249980 [00:07<00:08, 15760.35it/s][A
-  test:  47%|████▋     | 118006/249980 [00:07<00:08, 15733.83it/s][A
-  test:  48%|████▊     | 119580/249980 [00:07<00:08, 15691.49it/s][A
-  test:  48%|████▊     | 121150/249980 [00:07<00:08, 15668.05it/s][A
-  test:  49%|████▉     | 122719/249980 [00:07<00:08, 15672.57it/s][A
-  test:  50%|████▉     | 124313/249980 [00:07<00:07, 15749.56it/s][A
-  test:  50%|█████     | 125909/249980 [00:08<00:07, 15811.45it/s][A
-  test:  51%|█████     | 127507/249980 [00:08<00:07, 15859.24it/s][A
-  test:  52%|█████▏    | 129103/249980 [00:08<00:07, 15888.81it/s][A
-  test:  52%|█████▏    | 130693/249980 [00:08<00:07, 15891.61it/s][A
-  test:  53%|█████▎    | 132343/249980 [00:08<00:07, 16072.66it/s][A
-  test:  54%|█████▎    | 134002/249980 [00:08<00:07, 16226.19it/s][A
-  test:  54%|█████▍    | 135644/249980 [00:08<00:07, 16282.34it/s][A
-  test:  55%|█████▍    | 137273/249980 [00:08<00:06, 16190.04it/s][A
-  test:  56%|█████▌    | 138893/249980 [00:08<00:06, 16121.39it/s][A
-  test:  56%|█████▌    | 140506/249980 [00:08<00:06, 16066.97it/s][A
-  test:  57%|█████▋    | 142113/249980 [00:09<00:06, 16009.27it/s][A
-  test:  57%|█████▋    | 143715/249980 [00:09<00:06, 15988.64it/s][A
-  test:  58%|█████▊    | 145314/249980 [00:09<00:06, 15939.64it/s][A
-  test:  59%|█████▉    | 146909/249980 [00:09<00:06, 15905.75it/s][A
-  test:  59%|█████▉    | 148520/249980 [00:09<00:06, 15965.82it/s][A
-  test:  60%|██████    | 150147/249980 [00:09<00:06, 16054.51it/s][A
-  test:  61%|██████    | 151778/249980 [00:09<00:06, 16128.90it/s][A
-  test:  61%|██████▏   | 153416/249980 [00:09<00:05, 16202.01it/s][A
-  test:  62%|██████▏   | 155045/249980 [00:09<00:05, 16225.55it/s][A
-  test:  63%|██████▎   | 156668/249980 [00:09<00:05, 16178.21it/s][A
-  test:  63%|██████▎   | 158286/249980 [00:10<00:05, 15935.64it/s][A
-  test:  64%|██████▍   | 159881/249980 [00:10<00:05, 15831.16it/s][A
-  test:  65%|██████▍   | 161465/249980 [00:10<00:05, 15765.59it/s][A
-  test:  65%|██████▌   | 163042/249980 [00:10<00:05, 15725.85it/s][A
-  test:  66%|██████▌   | 164615/249980 [00:10<00:05, 15688.28it/s][A
-  test:  66%|██████▋   | 166184/249980 [00:10<00:05, 15646.86it/s][A
-  test:  67%|██████▋   | 167752/249980 [00:10<00:05, 15654.53it/s][A
-  test:  68%|██████▊   | 169347/249980 [00:10<00:05, 15740.65it/s][A
-  test:  68%|██████▊   | 170965/249980 [00:10<00:04, 15869.69it/s][A
-  test:  69%|██████▉   | 172579/249980 [00:10<00:04, 15949.11it/s][A
-  test:  70%|██████▉   | 174180/249980 [00:11<00:04, 15964.76it/s][A
-  test:  70%|███████   | 175793/249980 [00:11<00:04, 16012.69it/s][A
-  test:  71%|███████   | 177411/249980 [00:11<00:04, 16061.43it/s][A
-  test:  72%|███████▏  | 179024/249980 [00:11<00:04, 16080.73it/s][A
-  test:  72%|███████▏  | 180650/249980 [00:11<00:04, 16132.41it/s][A
-  test:  73%|███████▎  | 182304/249980 [00:11<00:04, 16253.02it/s][A
-  test:  74%|███████▎  | 183934/249980 [00:11<00:04, 16266.62it/s][A
-  test:  74%|███████▍  | 185566/249980 [00:11<00:03, 16282.02it/s][A
-  test:  75%|███████▍  | 187195/249980 [00:11<00:03, 16223.28it/s][A
-  test:  76%|███████▌  | 188818/249980 [00:11<00:03, 16075.05it/s][A
-  test:  76%|███████▌  | 190426/249980 [00:12<00:03, 15948.22it/s][A
-  test:  77%|███████▋  | 192029/249980 [00:12<00:03, 15971.95it/s][A
-  test:  77%|███████▋  | 193651/249980 [00:12<00:03, 16043.97it/s][A
-  test:  78%|███████▊  | 195275/249980 [00:12<00:03, 16100.91it/s][A
-  test:  79%|███████▉  | 196886/249980 [00:12<00:03, 15874.19it/s][A
-  test:  79%|███████▉  | 198475/249980 [00:12<00:03, 15719.31it/s][A
-  test:  80%|████████  | 200048/249980 [00:12<00:03, 15610.12it/s][A
-  test:  81%|████████  | 201610/249980 [00:12<00:03, 15507.80it/s][A
-  test:  81%|████████▏ | 203162/249980 [00:12<00:03, 15432.55it/s][A
-  test:  82%|████████▏ | 204706/249980 [00:12<00:02, 15384.61it/s][A
-  test:  83%|████████▎ | 206261/249980 [00:13<00:02, 15431.99it/s][A
-  test:  83%|████████▎ | 207827/249980 [00:13<00:02, 15499.20it/s][A
-  test:  84%|████████▍ | 209385/249980 [00:13<00:02, 15522.67it/s][A
-  test:  84%|████████▍ | 210938/249980 [00:13<00:02, 15490.33it/s][A
-  test:  85%|████████▌ | 212488/249980 [00:13<00:02, 15231.90it/s][A
-  test:  86%|████████▌ | 214016/249980 [00:13<00:02, 15245.85it/s][A
-  test:  86%|████████▌ | 215542/249980 [00:13<00:02, 15083.42it/s][A
-  test:  87%|████████▋ | 217052/249980 [00:13<00:02, 14987.50it/s][A
-  test:  87%|████████▋ | 218552/249980 [00:13<00:02, 14914.47it/s][A
-  test:  88%|████████▊ | 220044/249980 [00:14<00:02, 14879.73it/s][A
-  test:  89%|████████▊ | 221533/249980 [00:14<00:01, 14837.51it/s][A
-  test:  89%|████████▉ | 223086/249980 [00:14<00:01, 15039.79it/s][A
-  test:  90%|████████▉ | 224669/249980 [00:14<00:01, 15272.86it/s][A
-  test:  91%|█████████ | 226242/249980 [00:14<00:01, 15407.36it/s][A
-  test:  91%|█████████ | 227868/249980 [00:14<00:01, 15660.59it/s][A
-  test:  92%|█████████▏| 229485/249980 [00:14<00:01, 15811.18it/s][A
-  test:  92%|█████████▏| 231067/249980 [00:14<00:01, 15803.42it/s][A
-  test:  93%|█████████▎| 232655/249980 [00:14<00:01, 15824.76it/s][A
-  test:  94%|█████████▎| 234256/249980 [00:14<00:00, 15877.29it/s][A
-  test:  94%|█████████▍| 235867/249980 [00:15<00:00, 15944.23it/s][A
-  test:  95%|█████████▍| 237462/249980 [00:15<00:00, 15897.86it/s][A
-  test:  96%|█████████▌| 239062/249980 [00:15<00:00, 15925.95it/s][A
-  test:  96%|█████████▋| 240667/249980 [00:15<00:00, 15961.46it/s][A
-  test:  97%|█████████▋| 242264/249980 [00:15<00:00, 15861.45it/s][A
-  test:  98%|█████████▊| 243851/249980 [00:15<00:00, 15742.63it/s][A
-  test:  98%|█████████▊| 245449/249980 [00:15<00:00, 15810.77it/s][A
-  test:  99%|█████████▉| 247031/249980 [00:15<00:00, 15751.34it/s][A
-  test:  99%|█████████▉| 248607/249980 [00:15<00:00, 15731.09it/s][A  test: 100%|██████████| 249980/249980 [00:15<00:00, 15716.95it/s]
-Processing datasets:  60%|██████    | 6/10 [00:31<00:34,  8.68s/it]  Found 181114 unique entities
-  Appended 172463 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-=== Processing BioRED ===
-Loading MELD subset 'BioRED' from kgnlp/meld-open...
-  Processing train split (4811 examples)...
-
-  train:   0%|          | 0/4811 [00:00<?, ?it/s][A
-  train:  33%|███▎      | 1596/4811 [00:00<00:00, 15958.46it/s][A
-  train:  75%|███████▌  | 3614/4811 [00:00<00:00, 18439.77it/s][A  train: 100%|██████████| 4811/4811 [00:00<00:00, 18469.42it/s]
-  Processing validation split (1252 examples)...
-
-  validation:   0%|          | 0/1252 [00:00<?, ?it/s][A  validation: 100%|██████████| 1252/1252 [00:00<00:00, 15658.04it/s]
-  Processing test split (1237 examples)...
-
-  test:   0%|          | 0/1237 [00:00<?, ?it/s][A  test: 100%|██████████| 1237/1237 [00:00<00:00, 19805.07it/s]
-Processing datasets:  70%|███████   | 7/10 [00:34<00:20,  6.79s/it]  Found 6719 unique entities
-  Appended 4154 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-=== Processing CoNLL-2003 ===
-  Processing test.parquet (3453 examples)...
-
-  test:   0%|          | 0/3453 [00:00<?, ?it/s][A  test: 100%|██████████| 3453/3453 [00:00<00:00, 285057.80it/s]
-  Processing train.parquet (14041 examples)...
-
-  train:   0%|          | 0/14041 [00:00<?, ?it/s][A  train: 100%|██████████| 14041/14041 [00:00<00:00, 198878.91it/s]
-  Processing validation.parquet (3250 examples)...
-
-  validation:   0%|          | 0/3250 [00:00<?, ?it/s][A  validation: 100%|██████████| 3250/3250 [00:00<00:00, 175740.50it/s]
-Processing datasets:  80%|████████  | 8/10 [00:34<00:09,  4.73s/it]  Found 10126 unique entities
-  Appended 7046 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-=== Processing EBM-NLP ===
-  Processing test.parquet (2503 examples)...
-
-  test:   0%|          | 0/2503 [00:00<?, ?it/s][A  test: 100%|██████████| 2503/2503 [00:00<00:00, 337654.15it/s]
-  Processing train.parquet (62144 examples)...
-
-  train:   0%|          | 0/62144 [00:00<?, ?it/s][A
-  train:  53%|█████▎    | 33211/62144 [00:00<00:00, 332096.86it/s][A  train: 100%|██████████| 62144/62144 [00:00<00:00, 360401.74it/s]
-Processing datasets:  90%|█████████ | 9/10 [00:35<00:03,  3.44s/it]  Found 16813 unique entities
-  Appended 14965 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-=== Processing MIT-Movie ===
-  Processing test.parquet (2443 examples)...
-
-  test:   0%|          | 0/2443 [00:00<?, ?it/s][A  test: 100%|██████████| 2443/2443 [00:00<00:00, 285900.80it/s]
-  Processing train.parquet (9775 examples)...
-
-  train:   0%|          | 0/9775 [00:00<?, ?it/s][A  train: 100%|██████████| 9775/9775 [00:00<00:00, 307421.90it/s]
-  Found 2593 unique entities
-  Appended 1569 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-  Processing test.parquet (1953 examples)...
-
-  test:   0%|          | 0/1953 [00:00<?, ?it/s][A  test: 100%|██████████| 1953/1953 [00:00<00:00, 328289.34it/s]
-  Processing train.parquet (7816 examples)...
-
-  train:   0%|          | 0/7816 [00:00<?, ?it/s][A  train: 100%|██████████| 7816/7816 [00:00<00:00, 187208.72it/s]
-Processing datasets: 100%|██████████| 10/10 [00:35<00:00,  2.49s/it]Processing datasets: 100%|██████████| 10/10 [00:35<00:00,  3.60s/it]
-  Found 2237 unique entities
-  Appended 1101 entities to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
-
-=== Summary ===
-Total entities collected: 273656
-
-Entities per corpus:
-  BC2GM: 15234
-  BC5CDR: 4851
-  BIORED: 4154
-  CONLL2003: 7046
-  EBM_NLP: 14965
-  MIT_MOVIE_COMPLEX: 1101
-  MIT_MOVIE_SIMPLE: 1569
-  MULTICONER_V2_EN: 172463
-  NCBI_DISEASE: 1995
-  UNIVERSAL_NER_EN_EWT: 3209
-  UNIVERSAL_NER_EN_PUD: 586
-  WIKIANN: 46483
-
-Entities per type:
-  CHEMICAL: 2501
-  DISEASE: 14731
-  DRUG: 10874
-  GENE: 18109
-  LOC: 48190
-  MEDICAL_CONCEPT: 5565
-  ORG: 51634
-  PER: 121973
-  SPECIES: 79
-
-Done! All entities saved to /home/vscode/speech-data-gen/data/entities_new/named_entities.jsonl
