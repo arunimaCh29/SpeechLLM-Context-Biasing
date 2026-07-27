@@ -1,13 +1,4 @@
-"""
-Data Generation Module
-
-Contains core components for generating multilingual speech data:
-- Audio generation using Qwen3-TTS
-- Phoneme generation using phonemizer
-- Persona management via CAMEL-AI PersonaHub
-- Multi-agent text generation and evaluation
-- Worker for processing samples
-"""
+"""Data Generation Module"""
 
 from speech_data_gen.data_gen.audio_generator import (
     AudioGenerationRequest,

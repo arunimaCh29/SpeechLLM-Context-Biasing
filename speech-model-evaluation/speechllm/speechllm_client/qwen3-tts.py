@@ -1,27 +1,4 @@
-"""OpenAI-compatible client for Qwen3-TTS via /v1/audio/speech endpoint.
-
-This script demonstrates how to use the OpenAI-compatible speech API
-to generate audio from text using Qwen3-TTS models.
-
-Examples:
-    # CustomVoice task (predefined speaker)
-    python openai_speech_client.py --text "Hello, how are you?" --voice Vivian
-
-    # CustomVoice with emotion instruction
-    python openai_speech_client.py --text "I'm so happy!" --voice Vivian \
-        --instructions "Speak with excitement"
-
-    # VoiceDesign task (voice from description)
-    python openai_speech_client.py --text "Hello world" \
-        --task-type VoiceDesign \
-        --instructions "A warm, friendly female voice"
-
-    # Base task (voice cloning)
-    python openai_speech_client.py --text "Hello world" \
-        --task-type Base \
-        --ref-audio "https://example.com/reference.wav" \
-        --ref-text "This is the reference transcript"
-"""
+"""OpenAI-compatible client for Qwen3-TTS via /v1/audio/speech endpoint."""
 
 import argparse
 import base64

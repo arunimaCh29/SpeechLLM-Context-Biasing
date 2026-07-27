@@ -1,6 +1,4 @@
-"""
-Multi-agent text generation & judging loop.
-"""
+"""Multi-agent text generation & judging loop."""
 
 import json
 from typing import Any, Dict, List, Optional, Tuple
@@ -43,13 +41,7 @@ def run_multi_agent_loop(
     Optional[RefinedSentence],
     List[Dict],
 ]:
-    """
-    Run Generator → Critic → Refiner loop with structured output.
-    All prompts loaded from config.prompts.
-
-    Returns:
-        (final_text, last_gen, last_judge, last_refine, conversation_history)
-    """
+    """Run Generator → Critic → Refiner loop with structured output."""
     max_iterations = config.pipeline.get("max_agent_iterations", 3)
     min_score = config.pipeline.get("min_acceptable_score", 6)
 

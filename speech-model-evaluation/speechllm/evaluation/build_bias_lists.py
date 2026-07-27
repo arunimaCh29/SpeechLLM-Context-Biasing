@@ -1,26 +1,5 @@
 #!/usr/bin/env python3
-"""
-Build cached entity bias lists of fixed sizes for the retrieval-bias decoding
-experiment.
-
-Each output is a JSONL of unique entities in the schema that
-``speechllm/retrieval/build_sonar_index.py`` consumes directly
-(``named_entity`` / ``phoneme.ipa`` / ``entity_category``), so a list can be
-turned straight into a SONAR FAISS bias index with no further massaging.
-
-The test-set named entities are always included in full (we decode for the test
-set), then each list is padded up to its target size by drawing, in order, from
-the validation entities, the train entities, and finally the cleaned English
-entity pool (``cleaned_entities.jsonl``). Because the same ordered, de-duplicated pool is
-sliced for every size, the lists are nested supersets (5k subset of 10k subset
-of 30k subset of 50k) and every list contains all test entities.
-
-Usage:
-    python -m speechllm.evaluation.build_bias_lists \
-        --split-root /home/vscode/speech-data-gen/data/split \
-        --english-entities /home/vscode/speech-data-gen/data/cleaned/cleaned_entities.jsonl \
-        --sizes 5000 10000 30000 50000
-"""
+"""Build cached entity bias lists of fixed sizes for the retrieval-bias decoding experiment."""
 import argparse
 import glob
 import json
@@ -31,8 +10,7 @@ from typing import Dict, Iterator, List, Tuple
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("build_bias_lists")
 
-# Priority order in which tiers are merged into the pool. Earlier tiers win on
-# de-duplication, so the test core is always retained in full and appears first.
+# Priority order in which tiers are merged into the pool.
 TIERS = ["test", "val", "train", "english"]
 
 
@@ -88,11 +66,7 @@ def _iter_english(path: str) -> Iterator[Dict]:
 
 
 def build_pool(sources: Dict[str, Iterator[Dict]]) -> Tuple[List[Dict], List[str]]:
-    """Merge tier iterators in priority order, de-duplicating by casefolded name.
-
-    Returns the ordered unique records and a parallel list naming the tier each
-    record first appeared in (used for the manifest breakdown).
-    """
+    """Merge tier iterators in priority order, de-duplicating by casefolded name."""
     pool: List[Dict] = []
     tier_of: List[str] = []
     seen = set()
@@ -155,8 +129,7 @@ def main() -> int:
         sliced = pool[:n]
         tiers = tier_of[:n]
         breakdown = {t: tiers.count(t) for t in TIERS}
-        # The test core is the first tier, and every requested size >= n_test, so
-        # all test entities are always present. Guard it explicitly.
+        # The test core is the first tier, and every requested size >= n_test, so all test entities are always present.
         assert breakdown["test"] == n_test, "test core not fully included in bias list"
         label = _size_label(n)
         out_path = os.path.join(out_dir, f"bias_list_{label}.jsonl")

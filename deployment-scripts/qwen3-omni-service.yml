@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen3-omni-service
+  labels:
+    app: qwen3-omni
+spec:
+  selector:
+    app: qwen3-omni
+  type: NodePort
+  ports:
+    - name: qwen3-omni-port
+      port: 8091
+      targetPort: 8091
+

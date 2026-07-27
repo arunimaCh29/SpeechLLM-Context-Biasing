@@ -1,20 +1,5 @@
 #!/usr/bin/env python3
-"""
-Download distinct speaker audio samples per language from VoxPopuli.
-
-Strategy (two-pass per language):
-  Pass 1 — stream metadata columns only to discover unique speaker IDs.
-  Pass 2 — stream with audio, match only selected audio_ids, save as WAV.
-
-Output:
-  voice_clone_samples/{lang}/voxpopuli_{lang}_{gender}_{idx:02d}.wav
-  ref_text.yaml
-
-Usage:
-  python src/speech_data_gen/scripts/download_voxpopuli_samples.py
-  python src/speech_data_gen/scripts/download_voxpopuli_samples.py --target 10
-  python src/speech_data_gen/scripts/download_voxpopuli_samples.py --workers 4
-"""
+"""Download distinct speaker audio samples per language from VoxPopuli."""
 
 import argparse
 import io
@@ -55,9 +40,7 @@ METADATA_COLS = (
 )
 
 
-# ---------------------------------------------------------------------------
 # Audio utilities
-# ---------------------------------------------------------------------------
 
 
 def _decode_and_save(audio_field: dict, dest: Path) -> bool:
@@ -93,10 +76,7 @@ def _decode_and_save(audio_field: dict, dest: Path) -> bool:
 
 
 def _collect_speaker_metadata(lang: str, target: int) -> dict[str, dict]:
-    """
-    Single-pass metadata collection with gold-transcript priority.
-    Returns {audio_id: {speaker_id, gender, text}}.
-    """
+    """Single-pass metadata collection with gold-transcript priority."""
     # Track speakers per gender; gold speakers get priority
     gold_speakers: dict[str, dict[str, dict]] = {"male": {}, "female": {}}
     fallback_speakers: dict[str, dict[str, dict]] = {"male": {}, "female": {}}
@@ -207,9 +187,7 @@ def _download_audio(lang: str, target_ids: set[str]) -> dict[str, dict]:
     return found
 
 
-# ---------------------------------------------------------------------------
 # Per-language orchestration
-# ---------------------------------------------------------------------------
 
 
 def process_language(lang: str, target: int) -> list[dict]:
@@ -217,8 +195,7 @@ def process_language(lang: str, target: int) -> list[dict]:
     lang_dir = VOICE_SAMPLES_DIR / lang
     lang_dir.mkdir(parents=True, exist_ok=True)
 
-    # Pass 1: collect target + buffer candidates per gender so duration failures
-    # don't leave us short of the target.
+    # Pass 1: collect target + buffer candidates per gender so duration failures don't leave us short of.
     logger.info("=== %s: Pass 1 — collect speaker metadata ===", lang.upper())
     speaker_meta = _collect_speaker_metadata(lang, target + CANDIDATE_BUFFER)
     logger.info("[%s] Found %d candidate speakers", lang, len(speaker_meta))
@@ -277,9 +254,7 @@ def process_language(lang: str, target: int) -> list[dict]:
     return entries
 
 
-# ---------------------------------------------------------------------------
 # Main
-# ---------------------------------------------------------------------------
 
 
 def main(target: int = TARGET_PER_GENDER, workers: int = 1) -> None:

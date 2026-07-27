@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Plot bias-list-size comparison across the three eval sets.
-
-One panel per metric (agg_wer, exact_match_rate, agg_ne_cer,
-retrieval_accuracy), bias list size on a log x-axis, one line per eval set.
-Dashed horizontal lines mark each set's no-bias baseline; the contrastive
-run (3k list) is a single star marker. The vox3 en-only series shares its
-retrieval numbers with the multilingual one, so it is omitted from that panel.
-"""
+"""Plot bias-list-size comparison across the three eval sets."""
 
 import matplotlib.pyplot as plt
 from pathlib import Path

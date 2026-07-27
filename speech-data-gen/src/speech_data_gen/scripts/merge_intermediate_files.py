@@ -1,12 +1,4 @@
-"""
-CLI script to merge intermediate JSON files into per-language JSONL datasets.
-
-Usage:
-    python -m speech_data_gen.scripts.merge_intermediate_files \\
-        --intermediate-dir data/generated/intermediate \\
-        --output-dir data/generated/output \\
-        --output-dataset data/generated/output/combined.jsonl
-"""
+"""CLI script to merge intermediate JSON files into per-language JSONL datasets."""
 
 import argparse
 import sys

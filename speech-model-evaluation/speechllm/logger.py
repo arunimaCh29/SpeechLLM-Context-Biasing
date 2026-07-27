@@ -1,8 +1,4 @@
-"""
-Centralized Logging Configuration for SpeechLLM
-
-This module provides a centralized logging setup for all SpeechLLM components.
-"""
+"""Centralized Logging Configuration for SpeechLLM"""
 
 import logging
 import os
@@ -14,17 +10,7 @@ def setup_logging(
     log_file: Optional[str] = None,
     log_dir: str = ".",
 ) -> logging.Logger:
-    """
-    Setup centralized logging configuration.
-
-    Args:
-        name: Logger name (defaults to module name if None)
-        log_file: Log filename (defaults to module_name.log if None)
-        log_dir: Directory to store log files
-
-    Returns:
-        Configured logger instance
-    """
+    """Setup centralized logging configuration."""
     # Use module name if not provided
     logger_name = name if name else __name__
     logger = logging.getLogger(logger_name)
@@ -72,20 +58,7 @@ def get_logger(
     log_file: Optional[str] = None,
     log_dir: str = "logs",
 ) -> logging.Logger:
-    """
-    Get or create a logger with centralized configuration.
-
-    This is a convenience function that returns an existing logger if it exists,
-    or creates a new one with the centralized configuration.
-
-    Args:
-        name: Logger name (defaults to module name if None)
-        log_file: Log filename (defaults to module_name.log if None)
-        log_dir: Directory to store log files
-
-    Returns:
-        Logger instance
-    """
+    """Get or create a logger with centralized configuration."""
     logger_name = name if name else __name__
     logger = logging.getLogger(logger_name)
 

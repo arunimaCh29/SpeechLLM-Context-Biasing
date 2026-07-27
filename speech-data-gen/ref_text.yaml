@@ -471,3 +471,38 @@ voice_clone:
   text: solo este año ya ha habido un número excesivo de mujeres asesinadas sin contar las graves amenazas de quienes se creen con el derecho de ejercer violencia física o psicológica sobre ellas.
 - id: voxpopuli_es_female_47.wav
   text: y por último si se niegan de qué herramientas dispone para obligarles a que actúen con valores democráticos y de justicia social que son la seña de identidad europea?
+- id: 'german_ottawa.wav'
+  text: 'ottawa ist kanadas bezaubernde zweisprachige hauptstadt und zeichnet sich durch eine reihe von kunstgalerien und museen aus die kanadas vergangenheit und gegenwart präsentieren'
+
+- id: 'curry.wav'
+  text: 'ein curry ist ein gericht das auf kräutern und gewürzen basiert zusammen mit entweder fleisch oder gemüse'
+
+- id: 'meisten.wav'
+  text: 'die meisten modernen forschungsteleskope sind gewaltige einrichtungen in entlegenen gebieten mit günstigen atmosphärischen bedingungen'
+
+- id: 'fr_audio1.wav'
+  text: "Vous le savez, le rapport sur le Semestre européen que nous allons voter demain est une avancée sur la politique économique et budgétaire à mener et donne des pistes de solution afin de diminuer l'accroissement des inégalités socio économiques au sein d'un même pays et de limiter la croissance du phénomène des travailleurs pauvres ou encore d'aller vers une convergence plus forte entre les États membres."
+
+- id: "fr_audio2.wav"
+  text: "Nous avons besoin d'une Union européenne qui sache prendre des décisions rapides qui ont des effets efficaces sur le terrain."
+
+- id: "fr_audio3.wav"
+  text: "Ils ont avant tout vocation à produire de l'alimentation destinée à nos 500 millions de concitoyens européens, mais qui doit aussi pouvoir contribuer à l'alimentation du reste du monde."
+
+- id: "es_audio1.wav"
+  text: "Décadas de defensa y promoción del euskera se castigan vulnerando directivas europeas y atentando contra la libertad y la libre competencia entre los medios de comunicación."
+
+- id: "es_audio2.wav"
+  text: "¿Qué dicen los medios de comunicación sobre esta Europa que se aleja de la idea integradora de nuestros padres fundadores?"
+
+- id: "es_audio3.wav"
+  text: "Medir nuestra cooperación a través de un solo indicador —el producto interior bruto— y excluir de ella a los países de renta media es una mala solución, es injusto y es discriminatorio."
+
+- id: "it_audio1.mp3"
+  text: "L'anno successivo realizza alcuni ritratti cinematografici oltre al film \"Manual of Arms\"."
+
+- id: "it_audio2.wav"
+  text: "ultimo aspetto ma proprio su questo mi piacerebbe che ci soffermassimo è l'aspetto psicologico e assistenziale."
+
+- id: "it_audio3.mp3"
+  text: "Per scoprirlo, ci siamo immersi nelle parole di Hemingway, Fenoglio, Roth."

@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
-"""
-Script to calculate entity retrieval accuracy.
-
-This script:
-1. Reads the retrieval_log.jsonl file to get retrieved entities for each sample_id
-2. Reads the data jsonl files to get the  actual named entity for each sample_id
-3. Calculates what percentage of sample_ids had the original named entity in the list of retrieved_entities
-4. Draws a curve of the entities that were correct with the similarity score
-5. Plots ROC curve for finding the best similarity score threshold
-"""
+"""Script to calculate entity retrieval accuracy."""
 
 import argparse
 import json
@@ -53,9 +44,7 @@ def load_data_persona_entities(data_persona_dir: str) -> Dict[str, dict]:
                         'text': entry.get('text', ''),
                         'language_1': entry.get('language_1', ''),
                         'language_2': entry.get('language_2', ''),
-                        # Groups rows that share one underlying utterance (a
-                        # multi-entity sentence has one row per gold entity, all
-                        # with the same audio path and hence the same retrieval).
+                        # Groups rows that share one underlying utterance (a multi-entity sentence has one row per gold.
                         'audio_group': entry.get('full_text_audio_path') or sample_id,
                     }
     
@@ -76,10 +65,7 @@ def check_entity_in_retrieved(
     actual_entity: str, 
     retrieved_entities: List[dict]
 ) -> Tuple[bool, Optional[float]]:
-    """
-    Check if the actual entity is in the list of retrieved entities.
-    Returns (is_found, similarity_score) tuple.
-    """
+    """Check if the actual entity is in the list of retrieved entities."""
     normalized_actual = normalize_entity_name(actual_entity)
     
     for retrieved in retrieved_entities:
@@ -154,17 +140,7 @@ def calculate_audio_level_accuracy(
     retrieval_data: Dict[str, dict],
     entity_data: Dict[str, dict]
 ) -> Dict:
-    """Score per underlying utterance instead of per gold entity: an audio counts
-    as correct if ANY of its gold entities is in the (shared) retrieved list.
-
-    A multi-entity sentence contributes one row per gold entity, all sharing the
-    same retrieval (see entity_data's 'audio_group'). This view isolates whether
-    retrieval works on the utterance at all, independent of the projection heads
-    never having been trained on more than one entity per sentence, so a low
-    entity-level score cannot be blamed on real-speech transfer alone. It is
-    strictly looser than entity-level accuracy (calculate_accuracy) and does not
-    imply every entity in a multi-entity sentence would be biased correctly.
-    """
+    """Score per underlying utterance instead of per gold entity: an audio counts as correct if ANY of its gold."""
     audio_hits: Dict[str, bool] = {}
     audio_entities: Dict[str, list] = {}
 
@@ -339,10 +315,7 @@ def main():
                     help="Directory with test JSONL files holding the gold entities")
     ap.add_argument("--output-dir",
                     default="/home/vscode/speech-data-gen/evaluation_bias_experiment_test_split_mono_bug")
-    # Audio-level (at-least-one-entity-per-audio) scoring is MSNER-only: the heads
-    # are never trained on multi-entity sentences, so this isolates real-speech
-    # transfer from that untrained capability. Other eval sets are single-entity
-    # by construction, so entity-level accuracy already IS audio-level there.
+    # Audio-level (at-least-one-entity-per-audio) scoring is MSNER-only: the heads are never trained on multi-entity sentences, so this isolates real-speech transfer from that untrained capability.
     ap.add_argument("--msner", action=argparse.BooleanOptionalAction, default=True)
     args = ap.parse_args()
 

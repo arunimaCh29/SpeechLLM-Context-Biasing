@@ -1,28 +1,5 @@
 #!/usr/bin/env python3
-"""
-Backfill ``audio_group`` into an existing embedding cache's meta.json, in place,
-without re-encoding anything.
-
-Existing caches (built before ``audio_group`` was added to ``embedding_cache.py``)
-only distinguish rows by ``entity_idx``, so ``train_contrastive.py`` cannot yet tell
-that two rows come from the same underlying audio (multi-entity sentence). Re-running
-``_collect_rows`` over the original split jsonls reproduces the exact same row order
-and ``entity_idx`` assignment (same code, same input, same iteration order) and gives
-us ``audio_group`` per row for free -- no need to touch utt.npy / ent_text.npy /
-ent_audio.npy, which is the expensive (frozen-SONAR) part of the cache.
-
-Before writing anything, the existing meta.json is copied to meta_old.json as a
-backup, and the freshly recomputed (sample_id, entity_idx) sequence is asserted
-byte-identical, in order, to what's already on disk. If it doesn't match exactly,
-the script aborts without touching meta.json -- silently reordering would desync
-entity_idx from the embedding arrays and corrupt training.
-
-Usage:
-    poetry run python speechllm/retrieval/patch_meta_audio_group.py \
-        --cache-dir /home/vscode/speech-data-gen/data/split/embedding_cache_with_monolingual \
-        --splits-dir /home/vscode/speech-data-gen/data/split \
-        --audio-base-dir /home/vscode/speech-data-gen
-"""
+"""Backfill ``audio_group`` into an existing embedding cache's meta.json, in place, without re-encoding anything."""
 
 import argparse
 import json

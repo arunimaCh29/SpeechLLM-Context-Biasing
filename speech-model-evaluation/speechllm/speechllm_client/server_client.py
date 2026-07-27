@@ -1,7 +1,4 @@
-"""
-Qwen3-Omni Client for OpenAI-compliant server
-Based on vLLM documentation examples
-"""
+"""Qwen3-Omni Client for OpenAI-compliant server Based on vLLM documentation examples"""
 
 import base64
 import logging
@@ -298,8 +295,7 @@ class QwenClient:
                 "audio": None,
             }
 
-            # Extract audio data if available
-            # Check if there's a second choice for audio (common in multi-modal responses)
+            # Extract audio data if available Check if there's a second choice for audio (common in multi-modal.
             if len(response.choices) > 1 and response.choices[1].message.audio:
                 audio_data = base64.b64decode(response.choices[1].message.audio.data)
                 result["audio"] = audio_data
@@ -392,8 +388,7 @@ if __name__ == "__main__":
 
         # Test text generation
         test_prompt = "Generate a simple greeting in English."
-        # text = client.generate_text(test_prompt)
-        # print(f"Generated text: {text}")
+        # text = client.generate_text(test_prompt) print(f"Generated text: {text}")
 
         # Test audio generation
         try:

@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a Markdown table of agg_wer, exact_match_rate and agg_ne_cer.
-
-Reads every stat JSON in this folder (data/stats), its only_en/ subfolder and
-its phoneme_retrieval/ subfolder, pulling the three metrics from each file's
-`overall.statistics` block. Files from only_en/ get their name suffixed with
-`_en` in the table, files from phoneme_retrieval/ with `_phoneme`.
-"""
+"""Generate a Markdown table of agg_wer, exact_match_rate and agg_ne_cer."""
 
 import argparse
 import json
@@ -22,10 +16,7 @@ RETRIEVAL_DIR = Path(
     "/home/vscode/speech-data-gen/evaluation_bias_experiment_test_split_mono_bug"
 )
 
-# Adds the at-least-one-entity-per-audio column (only present in results JSON
-# written with calculate_retrieval_accuracy.py's msner=True). Other eval sets
-# are single-entity by construction, so entity-level accuracy already IS
-# audio-level there and the extra column would be redundant.
+# Adds the at-least-one-entity-per-audio column (only present in results JSON written with calculate_retrieval_accuracy.py's msner=True).
 MSNER = True
 RETRIEVAL_PREFIX = "retrieval_accuracy_results_overlap_"
 
@@ -39,9 +30,7 @@ METRICS = {
     "agg_ne_cer": "ne_agg_char_er",
 }
 
-# Bias-list token, e.g. the "10k" in "bias_10k" or "bias_10k_en", or the
-# unpadded core list in "bias_base". The "bias_" prefix is required so that
-# non-bias stat files (e.g. "baseline.json") never match.
+# Bias-list token, e.g.
 BIAS_NUM_RE = re.compile(r"bias_(\d+k|base)")
 
 
@@ -137,12 +126,7 @@ def collect_rows():
 
 
 def sort_key(row):
-    """Order rows by bias size ascending; base first within each group.
-
-    Groups are kept together in this order: top-level experiments, then the
-    phoneme_retrieval replay (_phoneme), then only_en (_en). Non-bias files
-    sort after the sized lists within their group.
-    """
+    """Order rows by bias size ascending; base first within each group."""
     name = row[0]
     is_en = name.endswith("_en")
     is_phoneme = name.endswith("_phoneme")

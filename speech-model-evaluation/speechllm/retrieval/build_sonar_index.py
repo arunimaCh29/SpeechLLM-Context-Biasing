@@ -1,19 +1,5 @@
 #!/usr/bin/env python3
-"""
-SONAR Index Builder
-
-This script builds a FAISS index from entity data using SONAR text encoder.
-It loads samples from JSONL files and creates embeddings for named entities.
-
-Usage:
-
-    # Build index with custom settings
-    poetry run python speechllm/retrieval/build_sonar_index.py \
-        --input data_persona/generated/ \
-        --output data_persona/generated/sonar_faiss_index.bin \
-        --config speechllm/config/config.yaml \
-        --max-samples 300
-"""
+"""SONAR Index Builder"""
 
 import argparse
 import json
@@ -41,12 +27,7 @@ def build_faiss_index(
     quantize: bool = True,
     index_factory: str = DEFAULT_INDEX_FACTORY,
 ) -> faiss.Index:
-    """Build a FAISS inner-product index over (already L2-normalized) ``keys``.
-
-    With ``quantize=False`` returns the baseline ``IndexFlatIP``. With quantization, builds
-    ``OPQ..,IVF{nlist},PQ..`` via ``index_factory`` and trains it; for entity sets too small
-    for PQ k-means it auto-falls back to ``IVF,SQ8`` and finally to flat (guarded on n).
-    """
+    """Build a FAISS inner-product index over (already L2-normalized) ``keys``."""
     n, d = keys.shape
     keys = np.ascontiguousarray(keys, dtype=np.float32)
     faiss.normalize_L2(keys)  # cosine via inner product, as today
@@ -146,15 +127,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 def get_input_files(input_path: str) -> List[str]:
-    """
-    Get list of input JSONL files from path (file or directory).
-
-    Args:
-        input_path: Path to input JSONL file or directory
-
-    Returns:
-        List of input file paths
-    """
+    """Get list of input JSONL files from path (file or directory)."""
     if os.path.isfile(input_path):
         return [input_path]
     elif os.path.isdir(input_path):
@@ -179,17 +152,7 @@ def build_index_from_dataset(
     index_factory: str = DEFAULT_INDEX_FACTORY,
     device: str = "cuda",
 ) -> tuple:
-    """
-    Build a FAISS bias-retrieval text index: keys = ``text_proj(SONAR_text(name))``.
-
-    The frozen SONAR text encoder embeds each unique entity name and the trained
-    ``text_proj`` head projects it into the contrastive bias space (L2-normalized, so
-    inner product == cosine). When ``projection_dir`` is None the head is skipped
-    (raw L2-normalized SONAR vectors) as a baseline.
-
-    Returns:
-        Tuple of (faiss_index, entities_list)
-    """
+    """Build a FAISS bias-retrieval text index: keys = ``text_proj(SONAR_text(name))``."""
     config = load_config(config_path) if config_path else None
     retrieval_cfg = config.retrieval if config else {}
     sonar_cfg = retrieval_cfg.get("sonar", {}) if config else {}
@@ -220,9 +183,7 @@ def build_index_from_dataset(
 
     logger.info(f"Building text index from {len(entities)} unique entities (quantize={quantize})")
 
-    # keys = text_proj(SONAR_text(name)) in the contrastive space (L2-normalized, so inner
-    # product == cosine). With no projection_dir the text head is absent and project_text_np
-    # falls back to raw L2-normalized SONAR vectors (baseline). load() logs which path is used.
+    # keys = text_proj(SONAR_text(name)) in the contrastive space (L2-normalized, so inner product == cosine).
     model = SonarBiasModel.load(projection_dir, device=device)
     keys = model.project_text_np(
         model.encode_text([e["name"] for e in entities], source_lang=source_lang)
@@ -254,22 +215,7 @@ def build_index_from_jsonl(
     quantize: bool = True,
     index_factory: str = DEFAULT_INDEX_FACTORY,
 ) -> tuple:
-    """
-    Build a FAISS text index from JSONL file(s).
-
-    Args:
-        input_path: Path to input JSONL file or directory
-        output_path: Output path for FAISS index
-        named_entity_column: Column name for entity text
-        config_path: Path to config file
-        max_samples: Maximum number of samples to load
-        projection_dir: Dir with the trained text head (text_proj.pt)
-        quantize: Quantize the index (False → IndexFlatIP baseline)
-        index_factory: FAISS factory string for the quantized index
-
-    Returns:
-        Tuple of (faiss_index, entities_list)
-    """
+    """Build a FAISS text index from JSONL file(s)."""
     # Get list of input files
     input_files = get_input_files(input_path)
     
@@ -303,7 +249,6 @@ def build_index_from_jsonl(
         quantize=quantize,
         index_factory=index_factory,
     )
-
 
 
 def main():

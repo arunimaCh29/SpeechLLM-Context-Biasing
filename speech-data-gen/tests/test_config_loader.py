@@ -1,9 +1,4 @@
-"""Tests for speech_data_gen.config.config_loader.
-
-Includes regression guards for the shipped config: the prompt block must use
-the `prompts`/`critic_*` key scheme the code reads (not `agent_prompts`/`judge_*`),
-and the voice-cloning/dataset sections the audio pipeline depends on must exist.
-"""
+"""Tests for speech_data_gen.config.config_loader."""
 
 from pathlib import Path
 
@@ -27,9 +22,6 @@ REQUIRED_PROMPT_KEYS = {
     "refiner_system",
     "refiner_user",
 }
-
-
-# --- _resolve_env_vars ---------------------------------------------------
 
 
 def test_resolve_plain_string_unchanged():
@@ -65,9 +57,6 @@ def test_resolve_non_string_unchanged():
     assert _resolve_env_vars(None) is None
 
 
-# --- Config --------------------------------------------------------------
-
-
 def test_config_accessors_and_get():
     cfg = Config({"prompts": {"x": 1}, "secrets": {"k": "v"}})
     assert cfg.prompts == {"x": 1}
@@ -97,9 +86,6 @@ def test_ensure_directories_creates_paths(tmp_path):
     assert (tmp_path / "inter").is_dir()
 
 
-# --- load_config ---------------------------------------------------------
-
-
 def test_load_config_missing_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_config(str(tmp_path / "nope.yaml"))
@@ -118,9 +104,6 @@ def test_load_config_parses_and_resolves_env(tmp_path, monkeypatch):
     cfg = load_config(str(cfg_file))
     assert cfg.secrets["api_key"] == "abc"
     assert (tmp_path / "inter").is_dir()
-
-
-# --- shipped config regression guards ------------------------------------
 
 
 def test_shipped_config_uses_prompts_key_not_agent_prompts():

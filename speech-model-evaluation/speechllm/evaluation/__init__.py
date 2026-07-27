@@ -1,10 +1,4 @@
-"""
-SpeechLLM Evaluation Module
-
-This module provides WER (Word Error Rate) evaluation functionality
-for SpeechLLM transcriptions, including parallel processing with Ray
-and per-language output support.
-"""
+"""SpeechLLM Evaluation Module"""
 
 from .jsonl_dataset import (
     JSONLDataset,

@@ -1,0 +1,68 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: qwen3-tts-job
+spec:
+  # Set job to run for 3 hours (10800 seconds)
+  activeDeadlineSeconds: 97200
+  template:
+    metadata:
+      labels:
+        app: qwen3-tts
+    spec:
+      containers:
+      - name: vllm-server
+        image: vllm/vllm-omni:v0.22.0
+        ports:
+        - containerPort: 8092
+          name: api
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+            pip uninstall -y vllm-omni || true
+            uv venv --python 3.12 --seed --clear
+            source .venv/bin/activate
+            uv pip install vllm==0.22.0 --torch-backend=auto
+
+            git clone --branch v0.22.0rc1 \
+              https://github.com/vllm-project/vllm-omni.git
+
+            cd vllm-omni
+
+            uv pip install -e .
+
+            vllm serve k2-fsa/OmniVoice \
+              --omni \
+              --host 0.0.0.0 \
+              --port 8092 \
+              --gpu-memory-utilization 0.95 \
+              --max-num-seqs 32 \
+              --trust-remote-code 
+              
+           
+        env:
+        - name: HF_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: hf-secret
+              key: token
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+        volumeMounts:
+        - name: storage
+          mountPath: /data
+        - name: config
+          mountPath: /scripts
+          readOnly: true
+        resources:
+          limits:
+            nvidia.com/gpu: "1"
+      volumes:
+      - name: storage
+        persistentVolumeClaim:
+          claimName: home-arunima
+      - name: config
+        configMap:
+          name: qwen-stage-config
+      restartPolicy: Never
+  backoffLimit: 0

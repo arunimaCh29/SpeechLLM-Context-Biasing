@@ -1,18 +1,5 @@
 #!/usr/bin/env python3
-"""
-Script to load multilingual NER datasets and extract named entities to one
-JSONL file per language.
-
-- Mantra GSC (raw BRAT corpus, downloaded directly from GitHub) -> DISEASE / DRUG
-  bigbio/mantra_gsc is a script-based HF dataset, which current `datasets`
-  versions refuse to load at all (not just a trust_remote_code flag issue),
-  so we fetch the upstream zip and parse the BRAT .txt/.ann files ourselves,
-  replicating the entity/AnnotatorNotes logic from bigbio's mantra_gsc.py.
-- MSNER-nlp (qmeeus/MSNER-nlp, "<lang>" config) -> PERSON / ORG / LOC
-
-Supported languages: de, es, fr (the ones both source datasets cover, besides
-English).
-"""
+"""Script to load multilingual NER datasets and extract named entities to one JSONL file per language."""
 
 import ast
 import json
@@ -28,11 +15,7 @@ from tqdm import tqdm
 
 LANGUAGES = [ "de", "it", "es", "fr"]
 
-# --- MELD (kgnlp/meld-open) datasets -----------------------------------------
-# MELD exposes every subset with a uniform span format: each example has a
-# `text` string and a span field (`ner`, or `coarse`/`fine`) whose entries are
-# {"label": str, "spans": [{"start", "stop"}]} indexing into `text`. Universal
-# NER, MultiCoNER, CANTEMIST and German-LER are all loaded through this path.
+# MELD exposes every subset with a uniform span format: each example has a `text` string and a span field (`ner`, or `coarse`/`fine`) whose entries are {"label": str, "spans": [{"start", "stop"}]} indexing into `text`.
 MELD_OPEN_DATASET = "kgnlp/meld-open"
 
 # Source datasets that only cover a subset of the target languages.
@@ -51,10 +34,7 @@ MULTICONER_CONFIGS = {
     "fr": "MultiCoNER--French (FR)",
 }
 
-# MultiCoNER v2 fine-grained -> coarse target tags. Creative-Work and Product
-# groups are dropped (not target types); the three medical fine types collapse
-# into a single MEDICAL_CONCEPT tag. (None of these datasets provide genes, so
-# no GENE entities are collected here.)
+# MultiCoNER v2 fine-grained -> coarse target tags.
 MULTICONER_LABEL_MAP = {
     # Person
     "Scientist": "PERSON", "Artist": "PERSON", "Athlete": "PERSON",
@@ -89,10 +69,7 @@ MANTRA_DATASET_TYPE_NAMES = {"emea": "EMEA", "medline": "Medline", "patents": "P
 # Mirrors the upstream bigbio config: patents subset wasn't annotated for nl/es.
 MANTRA_PATENTS_EXCLUDED_LANGUAGES = {"es"}
 
-# Mantra's DISO semantic group covers diseases as well as broader disorders
-# (signs/symptoms, pathologic function, mental dysfunction, etc.). Only the
-# disease-like semantic_types are kept (-> DISEASE); the broader disorders are
-# not a target tag and are dropped.
+# Mantra's DISO semantic group covers diseases as well as broader disorders (signs/symptoms, pathologic function, mental dysfunction, etc.).
 DISEASE_SEMANTIC_TYPE_KEYWORDS = ("disease", "syndrome", "neoplastic")
 
 MSNER_LABEL_MAP = {
@@ -106,9 +83,7 @@ MSNER_LABEL_MAP = {
 
 
 def bucket_mantra_entity(semantic_group, semantic_type):
-    """Map a (semantic_group, semantic_type) pair to a target tag (DRUG or
-    DISEASE), or None if it should be skipped. Non-disease disorders are dropped
-    because DISORDER is not a target tag."""
+    """Map a (semantic_group, semantic_type) pair to a target tag (DRUG or DISEASE), or None if it should be skipped."""
     semantic_group = (semantic_group or "").upper()
     semantic_type = (semantic_type or "").lower()
 
@@ -133,10 +108,7 @@ def resolve_label_names(dataset, split, column):
 
 
 def extract_entities_from_bio_tags(tokens, tag_names):
-    """Generic BIO-tag merger. `tag_names` are already-resolved label strings
-    such as "O", "B-person", "I-person". Consecutive B-/I- tokens with the
-    same base type are merged into one entity; unmapped base types are
-    treated as O so they don't bridge unrelated spans."""
+    """Generic BIO-tag merger."""
     entities = []
     current_tokens = []
     current_type = None
@@ -171,9 +143,7 @@ def extract_entities_from_bio_tags(tokens, tag_names):
     return entities
 
 
-# Global dedup ledger for the current language: normalized (entity, entity_type)
-# keys already written, so the same entity from a different corpus is not
-# duplicated. Reset per language in process_language().
+# Global dedup ledger for the current language: normalized (entity, entity_type) keys already written, so the same entity from a different corpus is not duplicated.
 _SEEN_ENTITIES = set()
 
 
@@ -185,10 +155,7 @@ def normalize_entity(entity_text):
 
 
 def save_entities_to_file(entities, filename, language, mode="w"):
-    """Append (entity_text, entity_type, corpus) triples to a JSONL file with
-    global dedup across corpora for this language: an (entity, entity_type) pair
-    already written (matched case- and Unicode-insensitively) is skipped. Returns
-    the triples actually written."""
+    """Append (entity_text, entity_type, corpus) triples to a JSONL file with global dedup across corpora for this."""
     written = []
     with open(filename, mode, encoding="utf-8") as f:
         for entity_text, entity_type, corpus in sorted(entities):
@@ -244,11 +211,7 @@ def mantra_brat_dir(corpus_root, language, dataset_type):
 
 
 def parse_brat_entities(txt_file):
-    """Parse one Mantra GSC BRAT .txt/.ann pair into (text, semantic_group,
-    semantic_type) triples, mirroring bigbiohub.parse_brat_file's handling of
-    T-lines (text-bound annotations) and "#" AnnotatorNotes lines, plus
-    mantra_gsc.py's note-tuple unpacking
-    (cui, preferred_term, semantic_type, semantic_group)."""
+    """Parse one Mantra GSC BRAT .txt/.ann pair into (text, semantic_group, semantic_type) triples, mirroring."""
     ann_file = txt_file.with_suffix(".ann")
     if not ann_file.exists():
         return []
@@ -375,12 +338,7 @@ def process_msner(language, output_file, mode="a"):
 
 
 def extract_meld_entities(text, ner, label_map):
-    """Yield (entity_text, tag) pairs from MELD's span annotations, keeping only
-    labels present in `label_map` (non-target types are dropped).
-
-    Each span entry is {"label": str, "spans": [{"start", "stop"}, ...]} whose
-    offsets index into `text`. `ner` may be a list, so emptiness is checked with
-    `is None` rather than truthiness."""
+    """Yield (entity_text, tag) pairs from MELD's span annotations, keeping only labels present in `label_map`."""
     if ner is None:
         return
     for entry in ner:

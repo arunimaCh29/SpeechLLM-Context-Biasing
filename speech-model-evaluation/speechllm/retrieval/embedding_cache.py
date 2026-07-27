@@ -1,34 +1,5 @@
 #!/usr/bin/env python3
-"""
-Per-split embedding cache for contrastive bias-retrieval training.
-
-The cache is built **one split at a time** straight from the ``speech-data-gen``
-split root (``--splits-dir`` with ``train/`` ``val/`` ``test/`` subfolders of
-per-language-pair ``*.jsonl``). Only ``train`` and ``val`` are cached -- the
-``test`` split is never pre-encoded; it is consumed live at retrieval-eval time
-(FAISS index over its entity names + live speech queries).
-
-For each split it writes ``<out_dir>/<split>/``:
-    - ``utt.npy``       (N_samples,  1024)  SONAR speech enc on the full-utterance clip
-    - ``ent_text.npy``  (N_entities, 1024)  SONAR text  enc on the entity name (eng_Latn)
-    - ``ent_audio.npy`` (N_entities, 1024)  SONAR speech enc on the entity anchor clip
-    - ``meta.json``     {"entities": [...], "samples": [{sample_id, entity_idx, audio_group}...]}
-
-``audio_group`` is the resolved ``full_text_audio_path`` for the row's utterance clip:
-rows from a multi-entity sentence share the same audio and therefore the same
-``audio_group``, even though they have different ``entity_idx``. Training uses this to
-stop treating a same-audio row as an in-batch negative of another (see train_contrastive.py).
-
-Entities are de-duplicated **within the split** and ``entity_idx`` is **local** to
-the split. Because dataset splits are entity-disjoint this is exact, and every
-array shares one ``0..N`` index space -- so training needs no global/local mapping.
-
-Usage:
-    poetry run python speechllm/retrieval/embedding_cache.py \
-        --splits-dir ../speech-data-gen/data/split \
-        --audio-base-dir ../speech-data-gen \
-        --out-dir ../speech-data-gen/data/split/embedding_cache
-"""
+"""Per-split embedding cache for contrastive bias-retrieval training."""
 
 import argparse
 import json
@@ -83,11 +54,7 @@ def _collect_rows(
     named_entity_column: str,
     max_audio_seconds: float,
 ) -> tuple:
-    """Filter a split's records into (entities, sample_rows) with split-local entity ids.
-
-    Drops samples missing the utterance or entity-anchor clip, or whose audio exceeds the
-    SONAR cap. ``entity_idx`` indexes the returned ``entities`` list (local to the split).
-    """
+    """Filter a split's records into (entities, sample_rows) with split-local entity ids."""
     entity_index: Dict[str, int] = {}
     entities: List[Dict] = []      # unique within split, row-aligned to ent_*.npy
     sample_rows: List[Dict] = []   # row-aligned to utt.npy
@@ -152,11 +119,7 @@ def _encode_audio_into(
     langs: List[str],
     batch_size: int,
 ) -> None:
-    """Encode ``paths`` (grouped per language, batched) straight into ``out_array``.
-
-    ``out_array`` may be a disk-backed ``np.memmap``; each batch is written and flushed
-    before the next, so the full embedding matrix is never held in RAM.
-    """
+    """Encode ``paths`` (grouped per language, batched) straight into ``out_array``."""
     by_lang: Dict[str, List[int]] = {}
     for i, lg in enumerate(langs):
         by_lang.setdefault(lg, []).append(i)
@@ -187,7 +150,7 @@ def build_split_cache(
     if not sample_rows:
         raise ValueError("No usable samples (need full_text_audio_path + named_entity_audio_path).")
 
-    # Utterances: streamed to a memmap (N can be large). Entity arrays (N_unique << N) in RAM.
+    # Utterances: streamed to a memmap (N can be large).
     logger.info("Encoding utterances -> memmap utt.npy ...")
     utt_emb = np.lib.format.open_memmap(
         out / "utt.npy", mode="w+", dtype=np.float32, shape=(len(sample_rows), SONAR_DIM)

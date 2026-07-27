@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""
-Contrastive training of the bias-retrieval projection heads
-
-Usage:
-    poetry run python speechllm/retrieval/train_contrastive.py --cache-dir /home/vscode/speech-data-gen/data/split/embedding_cache/ --out-dir /home/vscode/speech-data-gen/data/split/heads_ref --tune --n-trials 30 --storage sqlite:////home/vscode/speech-data-gen/data/split/optuna.db --export-negs --study-name optuna_retrieval_refactor
-"""
+"""Contrastive training of the bias-retrieval projection heads"""
 
 import argparse
 import json
@@ -26,15 +21,7 @@ NEG_PAD = -1
 HARD_NEG_KMAX = 25  # upper bound of the hard_neg_k search space; mine once at this depth and slice per trial
 
 def load_split_cache(cache_root: str, split: str) -> Dict:
-    """Load one split's self-contained cache from ``<cache_root>/<split>``.
-
-    ``entity_idx`` is row-aligned to ``utt`` and indexes this split's own ``ent_text`` /
-    ``ent_audio`` tables. ``audio_group_idx`` is also row-aligned to ``utt``: rows that
-    share the same underlying audio (a multi-entity sentence) share the same group id,
-    even though they have different ``entity_idx`` (see embedding_cache.py). Caches
-    built before ``audio_group`` existed fall back to a unique id per row (no grouping,
-    i.e. today's behavior) with a warning.
-    """
+    """Load one split's self-contained cache from ``<cache_root>/<split>``."""
     d = Path(cache_root) / split
     with open(d / "meta.json", encoding="utf-8") as f:
         meta = json.load(f)
@@ -75,9 +62,7 @@ class _Split:
         self.n_entities = self.ent_text.shape[0]
 
 
-# ----------------------------------------------------------------------------------------
 # Hard-negative mining (frozen SONAR text space, split-local)
-# ----------------------------------------------------------------------------------------
 def mine_hard_negatives(text_embs: np.ndarray, k: int = 5) -> np.ndarray:
     """Return (N, k) int array of nearest non-self entities in SONAR text space. Missing slots are padded with ``NEG_PAD``.
     """
@@ -99,13 +84,7 @@ def mine_hard_negatives(text_embs: np.ndarray, k: int = 5) -> np.ndarray:
 def load_or_mine_hard_negatives(
     cache_root: str, text_embs: np.ndarray, k_max: int = HARD_NEG_KMAX
 ) -> np.ndarray:
-    """Mine ``(N, k_max)`` hard negatives once and cache to ``<cache_root>/train/hard_negs.npy``.
-
-    Mining lives in frozen SONAR text space and is independent of the training
-    hyperparameters, so every Optuna trial slices the same table (``[:, :hard_neg_k]``)
-    instead of paying the O(n^2) mine again. Cached to disk so a resumed/parallel study
-    skips it entirely.
-    """
+    """Mine ``(N, k_max)`` hard negatives once and cache to ``<cache_root>/train/hard_negs.npy``."""
     path = Path(cache_root) / "train" / "hard_negs.npy"
     if path.exists():
         cached = np.load(path)
@@ -146,7 +125,6 @@ def export_hard_negatives_jsonl(
     logger.info(f"Wrote {len(entities)} hard-negative records to {out_path}")
 
 
-
 def _info_nce(
     anchor: torch.Tensor,       # (B, d)  speech_proj(utt)
     pos: torch.Tensor,          # (B, d)  positive (per-row)
@@ -154,18 +132,14 @@ def _info_nce(
     temp: torch.Tensor,         # scalar, learnable + clamped (see train())
     hard_neg: Optional[torch.Tensor] = None,  # (B, k, d) extra negatives for the anchor->pos dir
 ) -> torch.Tensor:
-    """Symmetric InfoNCE with in-batch + (optional) per-anchor hard negatives.
-
-    Off-diagonal columns that point to the *same* entity as the anchor are masked out so
-    duplicate entities in a batch do not become false negatives.
-    """
+    """Symmetric InfoNCE with in-batch + (optional) per-anchor hard negatives."""
     B = anchor.shape[0]
     logits = anchor @ pos.T / temp                      # (B, B)
     logits = logits.masked_fill(same_entity_mask, float("-inf"))
     labels = torch.arange(B, device=anchor.device)
 
     if hard_neg is not None and hard_neg.shape[1] > 0:
-        # (B, k): each anchor scored against its own mined hard negatives; temp used to scale it as logits are scaled prev
+        # (B, k): each anchor scored against its own mined hard negatives; temp used to scale it as logits.
         hn = torch.bmm(hard_neg, anchor.unsqueeze(-1)).squeeze(-1) / temp
         a2p = F.cross_entropy(torch.cat([logits, hn], dim=1), labels)
     else:
@@ -209,20 +183,14 @@ def train(
     save: bool = True,
     hard_negs_full: Optional[np.ndarray] = None,
 ) -> Tuple[SonarBiasModel, float]:
-    """Train the heads and return ``(model, best_val_recall@5)``.
-
-    When ``trial`` is given (Optuna), the per-epoch recall@5 is reported and the trial
-    is pruned early if unpromising. When ``save`` is False (hyperparameter search), no
-    heads/plots/meta are written to disk.
-    """
+    """Train the heads and return ``(model, best_val_recall@5)``."""
     torch.manual_seed(seed)
     np.random.seed(seed)
     dev = torch.device(device if torch.cuda.is_available() else "cpu")
 
     in_dim = train_cache["utt"].shape[1]
 
-    # Hard negatives mined once, offline, in frozen SONAR text space. During a search the
-    # caller passes the precomputed (N, k_max) table and each trial just slices it.
+    # Hard negatives mined once, offline, in frozen SONAR text space.
     if hard_neg_k > 0:
         hn_np = (
             hard_negs_full[:, :hard_neg_k]
@@ -277,9 +245,7 @@ def train(
         pos_t = text_proj(split.ent_text[ei])                # (B, d)
         pos_a = speech_proj(split.ent_audio[ei])             # (B, d)
         not_self = ~torch.eye(len(idx), dtype=torch.bool, device=dev)
-        # Rows from the same multi-entity audio must not be each other's negatives: they
-        # share the same anchor utterance, so a different row's entity is not a genuine
-        # negative for it (see embedding_cache.py's audio_group / train_meta docs).
+        # Rows from the same multi-entity audio must not be each other's negatives: they share the same.
         same = ((ei.unsqueeze(0) == ei.unsqueeze(1)) | (ag.unsqueeze(0) == ag.unsqueeze(1))) & not_self
 
         hn_t = hn_a = None
@@ -292,7 +258,7 @@ def train(
 
         loss_t = _info_nce(a, pos_t, same, temp, hard_neg=hn_t)
         loss_a = _info_nce(a, pos_a, same, temp, hard_neg=hn_a)
-        # combine_weight balances the text vs. audio positive
+        # combine_weight balances the text vs.
         return combine_weight * loss_t + (1.0 - combine_weight) * loss_a
 
     @torch.no_grad()
@@ -437,11 +403,7 @@ def train(
 
 
 def plot_loss_curve(history: List[Dict[str, float]], best_epoch: int, out_path: str) -> None:
-    """Plot train vs. val loss against epoch; mark the best (highest recall@5) epoch.
-
-    The gap opening up between a falling train curve and a rising val curve is the
-    overfitting signal — the dashed line is where the saved (best) heads come from.
-    """
+    """Plot train vs. val loss against epoch; mark the best (highest recall@5) epoch."""
     if not history:
         return
     import matplotlib
@@ -509,14 +471,7 @@ def multi_entity_recall_at_ks(
     device: torch.device,
     ks: Tuple[int, ...] = (5, 10),
 ) -> Tuple[Dict[int, float], Dict[int, float]]:
-    """Recall@k restricted to rows whose audio has more than one distinct gold entity
-    (a multi-entity sentence), in two views of the same top-k predictions:
-      - "at least one": per audio-group, was ANY of its entities in the top-k?
-      - "entity level": per row, was THIS row's own entity in the top-k?
-    Rows that share an ``audio_group`` share the same query embedding (same underlying
-    audio), so a gap between the two views is direct evidence the head favors one
-    entity per utterance over the others.
-    """
+    """Recall@k restricted to rows whose audio has more than one distinct gold entity (a multi-entity sentence), in."""
     speech_proj.eval()
     text_proj.eval()
     q = speech_proj(utt[sample_ids.to(device)])          # (M, d)
@@ -553,10 +508,7 @@ def multi_entity_recall_at_ks(
     return at_least_one, entity_level
 
 
-# Constants shared by every search trial but not tuned by Optuna, so they never land
-# in trial.params / study.best_params. Defined once and spliced into both suggest_params
-# and retrain_best so the final retrain can never silently diverge from the search
-# (see retrain_best: batch_size used to fall back to train()'s signature default).
+# Constants shared by every search trial but not tuned by Optuna, so they never land in trial.params / study.best_params.
 SEARCH_CONSTANTS: Dict = {
     "batch_size": 1024,
     "num_layers": 1,
@@ -619,11 +571,7 @@ def make_storage(url: Optional[str]):
 
 
 def run_optuna(train_cache: Dict, val_cache: Dict, args: argparse.Namespace) -> Dict:
-    """Run the study and return the best hyperparameters.
-
-    Saving is a separate step (--retrain-best) so it runs once, after every worker has
-    finished, on the true global best — never on a single worker's partial view.
-    """
+    """Run the study and return the best hyperparameters."""
     # Mine once (or load the disk cache); every trial slices this instead of re-mining.
     hard_negs_full = load_or_mine_hard_negatives(args.cache_dir, train_cache["ent_text"])
 
@@ -659,10 +607,7 @@ def run_optuna(train_cache: Dict, val_cache: Dict, args: argparse.Namespace) -> 
 
 
 def retrain_best(train_cache: Dict, val_cache: Dict, args: argparse.Namespace) -> None:
-    """Load a finished study from storage and retrain+save its best config to --out-dir.
-
-    The single post-search step when many workers ran the search in parallel (workers
-    omit --out-dir, so only this call writes heads)."""
+    """Load a finished study from storage and retrain+save its best config to --out-dir."""
     if not (args.out_dir and args.storage):
         raise SystemExit("--retrain-best requires both --out-dir and --storage")
     study = optuna.load_study(study_name=args.study_name, storage=make_storage(args.storage))
@@ -727,8 +672,6 @@ def main() -> int:
     train_cache = load_split_cache(args.cache_dir, "train")
 
     # Hard negatives are mined among TRAIN entities only, so export needs just the train cache.
-    # This also persists the (N, k_max) hard_negs.npy cache that every trial slices, so a
-    # single --export-only call warms the cache before parallel workers fan out.
     if args.export_negs or args.export_only:
         hn_full = load_or_mine_hard_negatives(args.cache_dir, train_cache["ent_text"])
         export_path = str(Path(args.cache_dir) / "train" / "hard_negatives.jsonl")

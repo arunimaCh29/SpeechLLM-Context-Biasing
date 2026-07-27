@@ -1,10 +1,4 @@
-"""
-Projection heads for BR-ASR-style bias retrieval on top of frozen SONAR.
-
-Two instances are used with separate weights:
-    - ``speech_proj``: applied to SONAR speech embeddings (query side + acoustic keys)
-    - ``text_proj``:   applied to SONAR text embeddings   (textual keys)
-"""
+"""Projection heads for BR-ASR-style bias retrieval on top of frozen SONAR."""
 
 import torch
 import torch.nn as nn

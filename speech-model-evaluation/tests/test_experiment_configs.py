@@ -1,11 +1,4 @@
-"""Generated experiment configs must copy the base config, changing only the
-overridden keys and preserving the multi-line prompt blocks verbatim.
-
-ruamel round-trip may cosmetically normalize untouched lines (boolean casing,
-trailing whitespace), which does not change the parsed config. The tests
-therefore assert (a) the raw prompt blocks are byte-identical and (b) the
-parsed config differs from the base only at the overridden paths.
-"""
+"""Generated experiment configs must copy the base config, changing only the overridden keys and preserving the."""
 
 import copy
 import re
@@ -14,9 +7,7 @@ from pathlib import Path
 
 import yaml
 
-# Import the scripts straight from their directory (they are run by path, not
-# as package modules) so the test does not drag in speechllm/__init__'s heavy
-# runtime dependencies.
+# Import the scripts straight from their directory (they are run by path, not as package modules) so.
 EVAL_DIR = Path(__file__).parent.parent / "speechllm" / "evaluation"
 sys.path.insert(0, str(EVAL_DIR))
 from run_all_experiments import write_config  # noqa: E402

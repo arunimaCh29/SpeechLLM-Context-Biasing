@@ -1,6 +1,4 @@
-"""
-Audio Generator for Multilingual Content with Named Entities using Qwen3-TTS
-"""
+"""Audio Generator for Multilingual Content with Named Entities using Qwen3-TTS"""
 
 import argparse
 import logging
@@ -55,8 +53,7 @@ class AudioGenerator:
     def __init__(self, config: dict, output_dir: Optional[str] = None):
         self.config = config
         self.language_pairs = self._get_language_pairs()
-        # self.entity_categories = self._get_entity_categories()
-        # Use provided output_dir or default from config
+        # self.entity_categories = self._get_entity_categories() Use provided output_dir or default from.
         if output_dir:
             self.speech_samples_dir = Path(output_dir)
         else:
@@ -129,19 +126,9 @@ class AudioGenerator:
         return pairs
 
     def _generate_output_filename(self, request: AudioGenerationRequest) -> str:
-        """
-        Generate a simple output filename with timestamp, starting text, and language.
-
-        Args:
-            request: AudioGenerationRequest containing text and language
-
-        Returns:
-            Generated filename in format:
-            {timestamp}_{language}_{starting_text}.{audio_format}
-        """
+        """Generate a simple output filename with timestamp, starting text, and language."""
         try:
-            # Timestamp (to microseconds) plus a short uuid so concurrent
-            # workers can never collide on the same output filename.
+            # Timestamp (to microseconds) plus a short uuid so concurrent workers can never collide on the same.
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
             unique = uuid.uuid4().hex[:8]
 
@@ -162,15 +149,7 @@ class AudioGenerator:
             return f"{ts}_{request.language.lower()}_audio.{self.audio_format}"
 
     def _ensure_output_path(self, filename: str) -> Path:
-        """
-        Ensure output directory exists and return full path.
-
-        Args:
-            filename: Output filename
-
-        Returns:
-            Full Path object for the output file
-        """
+        """Ensure output directory exists and return full path."""
         try:
             # Ensure the speech samples directory exists
             self.speech_samples_dir.mkdir(parents=True, exist_ok=True)
@@ -191,15 +170,7 @@ class AudioGenerator:
             raise
 
     def generate_audio(self, request: AudioGenerationRequest) -> Optional[str]:
-        """
-        Generate audio from text using Qwen3-TTS
-
-        Args:
-            request: AudioGenerationRequest with all parameters
-
-        Returns:
-            Path to generated audio file or None if failed
-        """
+        """Generate audio from text using Qwen3-TTS"""
         try:
             # Generate output filename if not provided
             if not request.output_filename:
@@ -207,8 +178,7 @@ class AudioGenerator:
 
             # Ensure output directory exists and create full path
             output_path = self._ensure_output_path(request.output_filename)
-            # logger.debug(request)
-            # Call TTS generation with proper function parameters
+            # logger.debug(request) Call TTS generation with proper function parameters
             self._call_tts_generation(
                 text=request.text,
                 # inbuilt voice unused but throws a bad request if not set
@@ -247,23 +217,7 @@ class AudioGenerator:
         ref_text: Optional[str] = None,
         x_vector_only: bool = False,
     ) -> None:
-        """
-        Call TTS generation with proper function parameters instead of
-        argparse.Namespace
-
-        Args:
-            text: Text to synthesize
-            voice: Voice/speaker name
-            language: Language name
-            response_format: Audio output format
-            output_path: Output file path
-            task_type: TTS task type (CustomVoice, VoiceDesign, Base)
-            instructions: Voice style/emotion instructions
-            reference_audio: Reference audio file path for voice cloning
-            max_new_tokens: Maximum new tokens to generate
-            ref_text: Reference audio transcript for voice cloning
-            x_vector_only: Use x-vector only mode for voice cloning
-        """
+        """Call TTS generation with proper function parameters instead of argparse.Namespace"""
         import base64
 
         import httpx
@@ -365,25 +319,7 @@ class AudioGenerator:
         generate_full_text: bool = True,
         generate_named_entity: bool = True,
     ) -> Dict[str, Optional[str]]:
-        """
-        Generate audio for a TextSample (full text and/or named entity)
-
-        Args:
-            sample: TextSample object
-            language_pair: LanguagePair configuration
-            category: Entity category
-            instructions: Optional voice instructions
-            reference_audio: Optional reference audio for voice cloning
-            ref_text: Optional reference audio transcript for voice cloning
-            x_vector_only: Use x-vector only mode for voice cloning
-            task_type: TTS task type (CustomVoice, VoiceDesign, Base)
-            max_new_tokens: Maximum new tokens to generate
-            generate_full_text: Whether to synthesize the full-text audio
-            generate_named_entity: Whether to synthesize the named-entity audio
-
-        Returns:
-            Dictionary with paths to generated audio files
-        """
+        """Generate audio for a TextSample (full text and/or named entity)"""
         results = {"full_text_audio": None, "named_entity_audio": None}
 
         try:
@@ -398,15 +334,12 @@ class AudioGenerator:
                     x_vector_only=x_vector_only,
                     task_type=task_type,
                     max_new_tokens=max_new_tokens,
-                    # output_filename=f"{language_pair.main_lang}_"
-                    # f"{language_pair.entity_lang}_{category}_full_text."
-                    # f"{self.audio_format}"
+                    # output_filename=f"{language_pair.main_lang}_" f"{language_pair.entity_lang}_{category}_full_text.".
                 )
 
                 results["full_text_audio"] = self.generate_audio(full_text_request)
 
-            # Generate audio for named entity (synthesized in language_1 of the
-            # sample; the filename inherits this language tag)
+            # Generate audio for named entity (synthesized in language_1 of the sample; the filename inherits.
             if generate_named_entity:
                 entity_request = AudioGenerationRequest(
                     text=sample.named_entity,
@@ -417,9 +350,7 @@ class AudioGenerator:
                     x_vector_only=x_vector_only,
                     task_type=task_type,
                     max_new_tokens=max_new_tokens,
-                    # output_filename=f"{language_pair.main_lang}_"
-                    # f"{language_pair.entity_lang}_{category}_"
-                    # f"{sample.named_entity}.{self.audio_format}"
+                    # output_filename=f"{language_pair.main_lang}_" f"{language_pair.entity_lang}_{category}_".
                 )
 
                 results["named_entity_audio"] = self.generate_audio(entity_request)

@@ -1,28 +1,5 @@
 #!/usr/bin/env python3
-"""
-Sample N entries per language from metadata.csv, copy their full-text audio into
-a new folder, and write a new metadata.csv pointing at the sampled files.
-
-The input metadata.csv is the existing Spaces-app format::
-
-    file,language,named_entity
-    /20260604_..._f36aa904.wav,de,lqt3
-
-For each language it randomly samples ``--per-language`` rows (or all, if fewer),
-copies the referenced wav from ``--audio-dir`` into ``--out-dir``, and writes a
-new metadata.csv with the SAME three columns. The ``file`` column is rewritten to
-``/<path-prefix>/<name>.wav`` (prefix defaults to the new folder's name) so it
-points at the new location on the Hub — the Spaces app still just does
-``resolve/main/${file}``.
-
-Usage
------
-    python -m speech_data_gen.scripts.sample_audio_subset \
-        --metadata data/audio_minimax_6_7/metadata.csv \
-        --audio-dir data/audio_minimax_6_7 \
-        --out-dir data/audio_sampled_10k \
-        --per-language 10000
-"""
+"""Sample N entries per language from metadata.csv, copy their full-text audio into a new folder, and write a."""
 
 import argparse
 import csv
@@ -125,8 +102,7 @@ def main() -> int:
         sampled.extend(random.sample(rows, n))
         print(f"{lang}: sampled {n}")
 
-    # ── Copy files + write metadata ─────────────────────────────────────────
-    # Prefix written into the file column so paths point at the new location.
+    # ── Copy files + write metadata ───────────────────────────────────────── Prefix written into the.
     prefix = args.path_prefix if args.path_prefix is not None else out_dir.name
     prefix = prefix.strip("/")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -140,8 +116,7 @@ def main() -> int:
             print(f"WARNING: source wav missing, skipping: {src}")
             missing += 1
             continue
-        # split into per-language subfolders so no directory exceeds the
-        # HF repo limit of 10,000 files per directory
+        # split into per-language subfolders so no directory exceeds the HF repo limit of 10,000 files per.
         dest_subdir = out_dir / lang
         dest_subdir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dest_subdir / name)

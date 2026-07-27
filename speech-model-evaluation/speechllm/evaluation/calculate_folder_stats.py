@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""
-Script to calculate evaluation statistics for JSONL evaluation files.
-
-This script:
-1. Takes an evaluation folder path as input
-2. Finds all JSONL evaluation files matching the pattern: evaluation_results_{base_name}_{model_name}.jsonl
-3. Calculates statistics for each file using get_statistics
-4. Calculates overall statistics for the whole folder by combining all results
-"""
+"""Script to calculate evaluation statistics for JSONL evaluation files."""
 
 import argparse
 import json
@@ -24,21 +16,12 @@ from speechllm.evaluation.wer_ne import (
 )
 
 
-# Pattern: evaluation_results_{base_name}_{model_name}.jsonl
-# Example: evaluation_results_data_700_llama3_1_8b.jsonl
+# Pattern: evaluation_results_{base_name}_{model_name}.jsonl Example.
 EVAL_FILE_PATTERN = re.compile(r"^evaluation_results_(.+?)_(.+)\.jsonl$")
 
 
 def parse_eval_filename(filename: str) -> Optional[Tuple[str, str]]:
-    """
-    Parse evaluation filename to extract base_name and model_name.
-
-    Args:
-        filename: The filename to parse (e.g., "evaluation_results_data_700_llama3_1_8b.jsonl")
-
-    Returns:
-        Tuple of (base_name, model_name) or None if pattern doesn't match
-    """
+    """Parse evaluation filename to extract base_name and model_name."""
     match = EVAL_FILE_PATTERN.match(filename)
     if match:
         return match.group(1), match.group(2)
@@ -46,20 +29,11 @@ def parse_eval_filename(filename: str) -> Optional[Tuple[str, str]]:
 
 
 def find_jsonl_files(folder_path: Path) -> List[Path]:
-    """
-    Find all JSONL evaluation files in the given folder matching the evaluation pattern.
-
-    Args:
-        folder_path: Path to the evaluation folder
-
-    Returns:
-        List of Path objects for matching JSONL files
-    """
+    """Find all JSONL evaluation files in the given folder matching the evaluation pattern."""
     jsonl_files = []
     for file_path in folder_path.glob("*.jsonl"):
         if file_path.name.startswith("evaluation_results_"):
             jsonl_files.append(file_path)
-
 
 
     # Sort by name
@@ -68,15 +42,7 @@ def find_jsonl_files(folder_path: Path) -> List[Path]:
 
 
 def calculate_file_statistics(file_path: Path) -> Dict[str, Any]:
-    """
-    Calculate statistics for a single JSONL evaluation file.
-
-    Args:
-        file_path: Path to the JSONL file
-
-    Returns:
-        Dictionary containing statistics for the file
-    """
+    """Calculate statistics for a single JSONL evaluation file."""
     results = load_results_from_json(str(file_path))
     if not results:
         return {
@@ -102,15 +68,7 @@ def calculate_file_statistics(file_path: Path) -> Dict[str, Any]:
 
 
 def calculate_folder_statistics(folder_path: Path) -> Dict[str, Any]:
-    """
-    Calculate statistics for all JSONL files in a folder and overall.
-
-    Args:
-        folder_path: Path to the evaluation folder
-
-    Returns:
-        Dictionary containing per-file and overall statistics
-    """
+    """Calculate statistics for all JSONL files in a folder and overall."""
     jsonl_files = find_jsonl_files(folder_path)
 
     if not jsonl_files:
@@ -154,13 +112,7 @@ def calculate_folder_statistics(folder_path: Path) -> Dict[str, Any]:
 
 
 def save_statistics(stats: Dict[str, Any], output_path: Path) -> None:
-    """
-    Save statistics to a JSON file.
-
-    Args:
-        stats: Statistics dictionary
-        output_path: Path to save the JSON file
-    """
+    """Save statistics to a JSON file."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(stats, f, indent=2, ensure_ascii=False)

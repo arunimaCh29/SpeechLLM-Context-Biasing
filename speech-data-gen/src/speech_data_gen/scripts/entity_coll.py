@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""
-Script to load biomedical NER datasets and extract named entities to a JSONL file.
-"""
+"""Script to load biomedical NER datasets and extract named entities to a JSONL file."""
 
 import json
 import os
@@ -14,7 +12,6 @@ from pathlib import Path
 from datasets import load_dataset
 from tqdm import tqdm
 
-# --- MELD (kgnlp/meld-open) datasets -----------------------------------------
 
 MELD_OPEN_DATASET = "kgnlp/meld-open"
 
@@ -22,8 +19,7 @@ MELD_OPEN_DATASET = "kgnlp/meld-open"
 UNER_EN_CONFIGS = ["en_ewt", "en_pud"]
 UNER_LABEL_MAP = {"PER": "PER", "ORG": "ORG", "LOC": "LOC"}
 
-# MultiCoNER v2 (English): fine-grained -> coarse target tags the three
-# remaining medical fine types collapse into a single MEDICAL_CONCEPT tag.
+# MultiCoNER v2 (English): fine-grained -> coarse target tags the three remaining medical fine types.
 MULTICONER_LABEL_MAP = {
     # Person
     "Scientist": "PER", "Artist": "PER", "Athlete": "PER", "Politician": "PER",
@@ -40,8 +36,7 @@ MULTICONER_LABEL_MAP = {
     "Symptom": "MEDICAL_CONCEPT",
 }
 
-# BioRED -> GENE / DISEASE / CHEMICAL / SPECIES (Variant and CellLine folded into
-# GENE). Any label not listed here is dropped.
+# BioRED -> GENE / DISEASE / CHEMICAL / SPECIES (Variant and CellLine folded into GENE).
 BIORED_LABEL_MAP = {
     "GeneOrGeneProduct": "GENE",
     "DiseaseOrPhenotypicFeature": "DISEASE",
@@ -52,10 +47,7 @@ BIORED_LABEL_MAP = {
 }
 
 
-# --- Restricted MELD datasets (fetched with the meld-data CLI) ----------------
-# CoNLL-2003, EBM-NLP and MIT-Movie are not redistributable via kgnlp/meld-open,
-# so they are downloaded with the isolated `meld-data` tool (pipx) and converted
-# to the same HF layout, then read through the same span extractor.
+# CoNLL-2003, EBM-NLP and MIT-Movie are not redistributable via kgnlp/meld-open, so they are.
 MELD_RESTRICTED_DATASETS = ["CoNLL-2003", "EBM-NLP", "MIT-Movie"]
 MELD_RESTRICTED_CACHE = Path("data/.cache/meld_restricted")
 
@@ -66,25 +58,17 @@ CONLL2003_LABEL_MAP = {
     "LOC": "LOC", "LOCATION": "LOC",
 }
 
-# EBM-NLP fine-grained ("granular") PICO subtypes are labelled "<Layer> <Subtype>"
-# (e.g. "Intervention Drug"). Only the clinical drug/condition subtypes are kept
-# (-> DRUG / DISEASE); every other PICO subtype is dropped.
+# EBM-NLP fine-grained ("granular") PICO subtypes are labelled "<Layer> <Subtype>" (e.g.
 EBM_NLP_LABEL_MAP = {"Intervention Drug": "DRUG", "Participant Condition": "DISEASE"}
 
-# MIT-Movie: only actors/directors are kept (-> PER); the "simple" subset
-# uppercases labels, the "complex" subset title-cases them. Every other slot is
-# dropped.
+# MIT-Movie: only actors/directors are kept (-> PER); the "simple" subset uppercases labels, the "complex" subset title-cases them.
 MIT_MOVIE_LABEL_MAP = {
     "Actor": "PER", "ACTOR": "PER", "Director": "PER", "DIRECTOR": "PER",
 }
 
 
 def extract_entities_bc2gm_ncbi(tokens, ner_tags, entity_type):
-    """
-    Extract named entities from BC2GM and NCBI Disease datasets.
-    Tag scheme: 0=O, 1=B-Entity (first token), 2=I-Entity (subsequent tokens)
-    Tag 1 followed by consecutive 2s form a single entity.
-    """
+    """Extract named entities from BC2GM and NCBI Disease datasets."""
     entities = []
     current_entity_tokens = []
 
@@ -116,13 +100,7 @@ def extract_entities_bc2gm_ncbi(tokens, ner_tags, entity_type):
 
 
 def extract_entities_bc5cdr(tokens, ner_tags):
-    """
-    Extract named entities from BC5CDR dataset.
-    Tag scheme: 0=O, 1=B-Chemical, 2=B-Disease, 3=I-Disease, 4=I-Chemical
-
-    B-Chemical (1) followed by I-Chemical (4) form one CHEMICAL entity.
-    B-Disease (2) followed by I-Disease (3) form one DISEASE entity.
-    """
+    """Extract named entities from BC5CDR dataset."""
     entities = []
     current_entity_tokens = []
     current_entity_type = None
@@ -167,9 +145,7 @@ def extract_entities_bc5cdr(tokens, ner_tags):
     return entities
 
 
-# Global dedup ledger for one run: normalized (entity, entity_type) keys already
-# written, so the same entity from a different corpus is not duplicated. Reset in
-# main() before collection starts.
+# Global dedup ledger for one run: normalized (entity, entity_type) keys already written, so the same entity from a different corpus is not duplicated.
 _SEEN_ENTITIES = set()
 
 
@@ -181,9 +157,7 @@ def normalize_entity(entity_text):
 
 
 def save_entities_to_file(entities, filename, mode="w"):
-    """Append entities to a JSONL file with global dedup across all corpora: an
-    (entity, entity_type) pair already written this run (matched case- and
-    Unicode-insensitively) is skipped. Returns the triples actually written."""
+    """Append entities to a JSONL file with global dedup across all corpora: an (entity, entity_type) pair already."""
     written = []
     with open(filename, mode, encoding="utf-8") as f:
         for entity_text, entity_type, corpus in sorted(entities):
@@ -202,12 +176,7 @@ def save_entities_to_file(entities, filename, mode="w"):
 
 
 def extract_meld_entities(text, ner, label_map):
-    """Yield (entity_text, tag) pairs from MELD's span annotations, keeping only
-    labels present in `label_map` (every other label/tag is dropped).
-
-    Each MELD span entry is {"label": str, "spans": [{"start", "stop"}, ...]}
-    whose offsets index into `text`. `ner` may be a list (hub) or a numpy array
-    (parquet), so emptiness is checked with `is None` rather than truthiness."""
+    """Yield (entity_text, tag) pairs from MELD's span annotations, keeping only labels present in `label_map`."""
     if ner is None:
         return
     for entry in ner:
@@ -250,10 +219,7 @@ def process_meld_subset(subset, label_map, corpus_tag, output_file, span_field="
 
 
 def ensure_meld_restricted(cache_dir=MELD_RESTRICTED_CACHE):
-    """Download the license-restricted MELD datasets with the isolated meld-data
-    CLI. Returns the `<cache>/meld` directory (holding one subdir per dataset as
-    raw parquet), or None if meld-data is unavailable or the download failed
-    (e.g. CoNLL-2003 needs the Reuters corpus supplied manually)."""
+    """Download the license-restricted MELD datasets with the isolated meld-data CLI."""
     meld_dir = cache_dir / "meld"
     if meld_dir.exists():
         return meld_dir
@@ -279,9 +245,7 @@ def ensure_meld_restricted(cache_dir=MELD_RESTRICTED_CACHE):
 
 def process_meld_parquet(rel_path, label_map, corpus_tag, output_file, meld_dir,
                          span_field="ner"):
-    """Extract entities from a downloaded restricted MELD dataset stored as raw
-    parquet at `<meld_dir>/<rel_path>/*.parquet` (meld-data's `hf` converter is
-    unused because it errors without a card template)."""
+    """Extract entities from a downloaded restricted MELD dataset stored as raw parquet at."""
     import pandas as pd
 
     files = sorted((Path(meld_dir) / rel_path).glob("*.parquet"))
@@ -340,10 +304,7 @@ def process_conll2003(output_file="named_entities.jsonl"):
 
 
 def process_ebm_nlp(output_file="named_entities.jsonl"):
-    """EBM-NLP via the restricted meld-data download -> DRUG / DISEASE.
-
-    Uses the fine-grained `granular` tagset (coarse P/I/O is in `broad`); only
-    the Intervention-Drug and Participant-Condition subtypes are kept."""
+    """EBM-NLP via the restricted meld-data download -> DRUG / DISEASE."""
     meld_dir = ensure_meld_restricted()
     if meld_dir is None:
         return []

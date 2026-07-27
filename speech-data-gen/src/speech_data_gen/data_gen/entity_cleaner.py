@@ -1,7 +1,4 @@
-"""
-Entity cleaning & English-language filtering.
-
-"""
+"""Entity cleaning & English-language filtering."""
 
 import json
 import re
@@ -60,8 +57,7 @@ def _is_english(detector, text: str) -> bool:
     # Short ASCII alphabetic text is likely English
     if len(text) <= 2:
         return text.isascii() and text.isalpha()
-    # Use more lenient detection - accept if English is the primary language
-    # or if text is ASCII-only (likely English technical terms like gene names)
+    # Use more lenient detection - accept if English is the primary language or if text is ASCII-only.
     detection = detector.detect_language_of(text)
     if detection == Language.ENGLISH:
         return True
@@ -76,11 +72,7 @@ def _is_valid_entity(text: str) -> bool:
 
 
 def clean_entities(config: Config) -> List[Dict[str, Any]]:
-    """
-    Full cleaning pipeline.
-
-    Returns list of CleanedEntity dicts and writes to disk.
-    """
+    """Full cleaning pipeline."""
     raw_path = Path(config.paths["raw_entities"])
     out_path = Path(config.paths["cleaned_entities"])
 

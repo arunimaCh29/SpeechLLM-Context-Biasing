@@ -39,8 +39,7 @@ class TestEvaluateSampleRemote:
             "language_1": "en",
         }
 
-        # This test would need Ray to run, so we test the logic directly
-        # by checking that empty ground truth is handled
+        # This test would need Ray to run, so we test the logic directly by checking that empty ground truth.
         assert sample.get("text", "") == ""
 
     def test_evaluate_sample_with_named_entity(self):

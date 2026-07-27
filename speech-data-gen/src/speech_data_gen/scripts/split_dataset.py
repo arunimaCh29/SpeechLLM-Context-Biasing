@@ -1,42 +1,5 @@
 #!/usr/bin/env python3
-"""
-Split a folder of generated JSONL datasets into train / val / test sets.
-
-Each input ``*.jsonl`` file is already a single language pair (e.g.
-``de_en_dataset_run_*.jsonl``), so we split **per file**: read its rows, shuffle,
-and slice them by ``--ratios``. Splitting each file independently keeps every
-language pair proportionally represented across all three sets without any
-global grouping.
-
-``--split-by`` chooses the split axis:
-  * ``sample`` (default): a random per-file slice -- val/test hold new utterances
-    of entities that may also appear in train.
-  * ``entity``: each entity is hashed to a single split, so no entity is shared
-    across train/val/test -- val/test measure retrieval of entities unseen in
-    training. The hash is a pure function of the name, so an entity occurring in
-    several language pairs lands in the same split everywhere.
-
-The output mirrors how generated data is already stored: one ``train/``,
-``val/`` and ``test/`` folder, each holding one JSONL file *per language pair*
-(``{language_1}_{language_2}.jsonl``, e.g. ``de_en.jsonl``). Records are written
-through **unchanged** -- every field of the original generated record is kept --
-so the split files are drop-in compatible with the existing inference and
-evaluation pipelines, which already read the generated ``*.jsonl`` format. This
-also lets inference/evaluation target a single language with a plain glob
-instead of filtering a combined file::
-
-    out-dir/
-      train/{de_en,es_en,fr_en,it_en}.jsonl
-      val/{de_en,es_en,fr_en,it_en}.jsonl
-      test/{de_en,es_en,fr_en,it_en}.jsonl
-
-Usage
------
-    python -m speech_data_gen.scripts.split_dataset \
-        --input-dir data/generated_minimax_6_7 \
-        --out-dir data/generated_minimax_6_7/splits \
-        --ratios 0.8 0.1 0.1
-"""
+"""Split a folder of generated JSONL datasets into train / val / test sets."""
 
 import argparse
 import hashlib
@@ -59,11 +22,7 @@ def _resolve(p: Path) -> Path:
 
 
 def load_file(fp: Path) -> List[dict]:
-    """Read one JSONL file and return its valid sample records.
-
-    A record is kept only if it has both ``sample_id`` and ``language_1``;
-    anything else (blank lines, entity lists, eval outputs) is skipped.
-    """
+    """Read one JSONL file and return its valid sample records."""
     records: List[dict] = []
     skipped = 0
     with open(fp, encoding="utf-8") as f:
@@ -114,13 +73,7 @@ def split_rows(
 
 
 def _entity_bucket(name: str, ratios: List[float], seed: int) -> str:
-    """Deterministically map an entity name to a split.
-
-    A pure hash of the name (+seed), so the SAME entity always lands in the SAME
-    split across every language-pair file. That makes the splits entity-disjoint
-    *globally* without a cross-file pass, preserving the per-file streaming model.
-    The ratios then govern the share of unique entities (not rows) per split.
-    """
+    """Deterministically map an entity name to a split."""
     digest = hashlib.md5(f"{seed}:{name}".encode("utf-8")).hexdigest()
     frac = int(digest[:8], 16) / 0xFFFFFFFF
     train_r, val_r = ratios[0], ratios[1]
@@ -134,11 +87,7 @@ def _entity_bucket(name: str, ratios: List[float], seed: int) -> str:
 def split_rows_by_entity(
     rows: List[dict], ratios: List[float], seed: int
 ) -> Dict[str, List[dict]]:
-    """Route each row by its entity, so no entity is shared across train/val/test.
-
-    Use this when you want to measure retrieval of entities *unseen* in training,
-    rather than new utterances of known entities.
-    """
+    """Route each row by its entity, so no entity is shared across train/val/test."""
     out: Dict[str, List[dict]] = {name: [] for name in SPLIT_NAMES}
     for rec in rows:
         out[_entity_bucket(rec.get("named_entity", ""), ratios, seed)].append(rec)

@@ -1,8 +1,4 @@
-"""
-PersonaHub integration using CAMEL-AI's built-in PersonaHub class.
-Uses PersonaHub.deduplicate() and its internal similarity logic.
-All seed roles and descriptive prompts come from config.yaml.
-"""
+"""PersonaHub integration using CAMEL-AI's built-in PersonaHub class."""
 
 import json
 from pathlib import Path
@@ -59,12 +55,7 @@ def _build_persona_from_camel(camel_persona: Any, seed_role: str) -> Persona:
 
 
 def generate_personas_via_camel(model: Any, config: Config) -> List[Persona]:
-    """
-    Use CAMEL-AI PersonaHub to create + expand personas, then deduplicate
-    using PersonaHub's built-in deduplicate() method.
-
-    All seed roles and their descriptive persona_hub_prompts come from config.yaml.
-    """
+    """Use CAMEL-AI PersonaHub to create + expand personas, then deduplicate using PersonaHub's built-in."""
     seed_roles_cfg: List[Dict[str, str]] = config.personas_cfg["seed_roles"]
     expansion_enabled: bool = config.personas_cfg.get("expansion_enabled", True)
     threshold: float = config.personas_cfg.get("similarity_threshold", 0.85)

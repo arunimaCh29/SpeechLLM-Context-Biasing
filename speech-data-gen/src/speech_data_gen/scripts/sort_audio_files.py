@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
-"""
-Script to create metadata CSV for audio files in data_persona/audio folder.
-
-Filename pattern: data_time_language_text.wav
-Example: 20260411_084738_it_Nel_mio_ultimo_progetto_di_ric.wav
-
-This script:
-1. Scans audio files in data_persona/audio/
-2. Loads metadata from JSONL files in data_persona/generated/
-3. Creates metadata.csv with file, language, and named_entity columns
-"""
+"""Script to create metadata CSV for audio files in data_persona/audio folder."""
 
 import csv
 import json
@@ -30,11 +20,7 @@ LANGUAGES = ["de", "es", "fr", "it"]
 
 
 def load_metadata_from_jsonl() -> dict:
-    """
-    Load metadata from all JSONL files in the generated directory.
-
-    Returns a dictionary mapping audio file paths to their named_entity and lang.
-    """
+    """Load metadata from all JSONL files in the generated directory."""
     audio_to_entity = {}
 
     # Find all JSONL files in generated directory

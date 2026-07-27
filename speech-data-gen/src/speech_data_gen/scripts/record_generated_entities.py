@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""
-Usage
-    python -m speech_data_gen.scripts.record_generated_entities \
-        --intermediate-dir data/generated/intermediate \
-        --out data/generated/generated_entities.csv
-"""
+"""Usage python -m speech_data_gen.scripts.record_generated_entities --intermediate-dir."""
 
 import argparse
 import csv
@@ -60,10 +55,7 @@ def _load_existing(csv_path: Path) -> Set[Tuple[str, str]]:
 def scan_intermediate(
     intermediate_dir: Path, csv_path
 ) -> Tuple[Set[Tuple[str, str]], int, int]:
-    """Collect distinct (entity, language) pairs from intermediate sample files.
-
-    Returns (pairs, files_scanned, files_skipped).
-    """
+    """Collect distinct (entity, language) pairs from intermediate sample files."""
     scanned = 0
     skipped = 0
 

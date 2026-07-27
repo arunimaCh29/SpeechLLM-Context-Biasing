@@ -1,38 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-lingual retrieval analysis for the multilingual bias experiment.
-
-Focus: the 19370 bias list, the only one whose entities mix English (test),
-German, Spanish and French -- so it is where other-language entries can
-"confuse" retrieval. Every sample's correct target entity is English, embedded
-in a de/es/fr/it sentence; the audio's spoken language (`language_code`) is the
-"main" language.
-
-Analyses (all per audio language unless noted):
-
-[1] RECALL & RANK -- recall@1/@3/@5, MRR and the rank distribution of the
-    correct target entity. Confirms retrieval of the *correct* entity.
-
-[2] RECALL CROSS-TAB -- recall@k for each audio-language x entity-category cell.
-    `it` (no native entities in the list) acts as a control against de/es/fr.
-
-[3] MISS-CASE LANGUAGE COMPOSITION -- restricted to audios whose correct entity
-    was NOT retrieved. For those, the language mix of the top-k (main / English /
-    other, relative to the audio), the ENRICHMENT of each bucket over its share
-    of the bias list (retrieved-share / list-share), and a per-audio label
-    distribution (only-main / main+English / only-English / has-other-language).
-
-[4] MISS-CASE TYPE -- in misses, what share of the wrong retrievals still match
-    the correct entity category.
-
-[5] SCORE / CONFUSABILITY -- mean top-1 similarity for hits vs misses, and, for
-    hits, the margin between the correct entity's score and the best distractor.
-
-A named entity's language is decided by its block in the bias list
-[ test(en) | de | es | fr ], whose sizes come from the manifest.
-
-Example:
-    python analyze_retrieval_log.py --plot-dir charts/ --summary-out summary.json
-"""
+"""Cross-lingual retrieval analysis for the multilingual bias experiment."""
 
 import argparse
 import json
@@ -45,9 +12,7 @@ import matplotlib
 matplotlib.use("Agg")  # headless backend; set before importing pyplot
 import matplotlib.pyplot as plt
 
-# ---------------------------------------------------------------------------
 # Defaults (overridable on the command line)
-# ---------------------------------------------------------------------------
 BIAS_LISTS_DIR = "/home/vscode/speech-data-gen/data/split/bias_lists_multilingual"
 MANIFEST_PATH = os.path.join(BIAS_LISTS_DIR, "manifest.json")
 TEST_DIR = "/home/vscode/speech-data-gen/data/split/test"
@@ -273,9 +238,7 @@ def analyze(log_path, manifest, bias_lists_dir, gt, per_sample_out=None, list_ke
     }
 
 
-# ---------------------------------------------------------------------------
 # Reporting
-# ---------------------------------------------------------------------------
 def _cats(res):
     return sorted({cat for (_, cat) in res["ct"]})
 
@@ -402,9 +365,7 @@ def result_to_json(res):
     return out
 
 
-# ---------------------------------------------------------------------------
 # Charts
-# ---------------------------------------------------------------------------
 def _stacked(ax, groups, series, title, ylabel, ymax=100):
     x = list(range(len(groups)))
     bottoms = [0.0] * len(groups)

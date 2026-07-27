@@ -1,23 +1,5 @@
 #!/usr/bin/env python3
-"""
-Convert SLUE-VoxPopuli (asapp/slue) into SampleMetadata JSONL.
-
-Output
-------
-  data/split/train/en_en.jsonl                    # SLUE train -> contrastive train split
-  data/split/val/en_en.jsonl                      # SLUE validation -> contrastive val split
-  data/audio_slue/{train|val}/{id}.wav            # decoded mono PCM_16 WAV @ 24 kHz
-  data/audio_slue/{train|val}/ne/{id}_{idx}_ne.wav  # entity span cut from the utterance
-
-Audio paths in the records are relative to the project root, matching the other
-split files.
-
-Usage
------
-  poetry run python -m speech_data_gen.scripts.slue_to_samplemetadata
-  poetry run python -m speech_data_gen.scripts.slue_to_samplemetadata --splits train
-  poetry run python -m speech_data_gen.scripts.slue_to_samplemetadata --max-samples 50
-"""
+"""Convert SLUE-VoxPopuli (asapp/slue) into SampleMetadata JSONL."""
 
 import argparse
 import io
@@ -51,8 +33,7 @@ DEFAULT_SPLITS = ("train", "validation")
 TEXT_FIELD = "normalized_text"
 ANNOTATION_FIELD = "normalized_combined_ner"
 
-# SLUE combined NER categories map 1:1 onto the coarse EntityType values; types
-# outside this set (e.g. DISCARD) are skipped.
+# SLUE combined NER categories map 1:1 onto the coarse EntityType values; types outside this set (e.g.
 ENTITY_TYPE_MAP = {
     t.value: t
     for t in (EntityType.PLACE, EntityType.QUANT, EntityType.WHEN,
@@ -90,10 +71,7 @@ def _extract_entities(text: str, ner: Optional[dict]) -> List[Tuple[str, EntityT
 
 
 def _save_audio(audio: dict, dest: Path, max_duration: Optional[float]) -> bool:
-    """Decode an ``Audio(decode=False)`` payload and write mono PCM_16 WAV at TARGET_SR.
-
-    Same contract as the MSNER converter's helper, plus resampling to 24 kHz.
-    """
+    """Decode an ``Audio(decode=False)`` payload and write mono PCM_16 WAV at TARGET_SR."""
     raw, path = audio.get("bytes"), audio.get("path")
     try:
         if raw:
@@ -130,9 +108,7 @@ def _clean_words(text: str) -> List[str]:
 
 
 def _locate_entity(words: List[str], entity_words: List[str]) -> Optional[Tuple[int, int]]:
-    """(start, end) inclusive word span of the entity: exact token subsequence first,
-    then a boundary-free substring match on the concatenated tokens (as in
-    mel_pause_segmenter, for entities fused into or split across tokens)."""
+    """(start, end) inclusive word span of the entity: exact token subsequence first, then a boundary-free substring."""
     if not entity_words:
         return None
     n, m = len(words), len(entity_words)
@@ -170,11 +146,7 @@ class EntityClipper:
         dest_dir: Path,
         stem: str,
     ) -> List[Optional[Path]]:
-        """One alignment pass over the clip, then one cut per entity.
-
-        Returns a destination path per entity, None where it could not be
-        located in the transcript or the alignment failed.
-        """
+        """One alignment pass over the clip, then one cut per entity."""
         out: List[Optional[Path]] = [None] * len(entities)
         words = _clean_words(text)
         if not words:
@@ -206,8 +178,7 @@ class EntityClipper:
             start = max(0.0, spans[span[0]][0].start * ratio - CLIP_MARGIN_S)
             end = min(total_s, spans[span[1]][-1].end * ratio + CLIP_MARGIN_S)
             dest = dest_dir / f"{stem}_{i:03d}_ne.wav"
-            # Cut from the source-rate samples, so the clip keeps the file's rate
-            # (24 kHz after _save_audio) rather than the 16 kHz alignment copy.
+            # Cut from the source-rate samples, so the clip keeps the file's rate (24 kHz after _save_audio).
             sf.write(str(dest), data[int(start * sr):int(end * sr)], sr, subtype="PCM_16")
             out[i] = dest
         return out

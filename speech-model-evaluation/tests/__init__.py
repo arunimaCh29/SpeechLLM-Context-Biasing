@@ -1,3 +1,1 @@
-"""
-Tests for SpeechLLM package.
-"""
+"""Tests for SpeechLLM package."""

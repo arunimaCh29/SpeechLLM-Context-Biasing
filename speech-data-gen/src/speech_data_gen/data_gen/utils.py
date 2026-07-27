@@ -1,6 +1,4 @@
-"""
-Shared utility functions.
-"""
+"""Shared utility functions."""
 
 import json
 from datetime import datetime
@@ -56,16 +54,7 @@ def combine_intermediate_by_language(
     sample_ids: List[str] | None = None,
     run_id: str | None = None,
 ) -> Dict[str, int]:
-    """Stream intermediate files into a combined dataset + per-language files.
-
-    When `sample_ids` is omitted or empty, all *.json files in the intermediate
-    directory are included. Language is read from the record's ``language_1``
-    field; the filename stem prefix is used as a fallback when that field is absent.
-
-    When `run_id` is omitted, the current timestamp is used.
-
-    Returns a {language: record_count} map for the run summary.
-    """
+    """Stream intermediate files into a combined dataset + per-language files."""
     from collections import defaultdict
 
     if run_id is None:

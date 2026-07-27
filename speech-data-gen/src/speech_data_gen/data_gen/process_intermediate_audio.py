@@ -24,14 +24,7 @@ def _write_json_atomic(path: Path, data: dict) -> None:
 
 
 def _build_audio_generators(config) -> List[AudioGenerator]:
-    """
-    Build one AudioGenerator per configured TTS endpoint.
-
-    Endpoints are read from ``tts_server.base_urls`` (a list); falls back to
-    the single ``tts_server.base_url`` if that list is absent. Parallelism
-    comes from fanning out across these endpoints, since a single vLLM
-    qwen3-tts instance does not handle concurrent requests.
-    """
+    """Build one AudioGenerator per configured TTS endpoint."""
     tts_cfg = config.tts_server or {}
     base_urls = tts_cfg.get("base_urls") or [tts_cfg.get("base_url")]
     base_urls = [u for u in base_urls if u]
@@ -51,11 +44,7 @@ def _build_audio_generators(config) -> List[AudioGenerator]:
 
 
 def _process_one(json_file: Path, audio_gen: AudioGenerator, config) -> str:
-    """
-    Generate any missing audio for a single JSON file and save it in place.
-
-    Returns one of: "updated", "skipped", "errors".
-    """
+    """Generate any missing audio for a single JSON file and save it in place."""
     try:
         with open(json_file, "r", encoding="utf-8") as f:
             entry = json.load(f)
@@ -144,28 +133,7 @@ def process_intermediate_json(
     max_samples: Optional[int] = None,
     workers: int = 8,
 ) -> Dict[str, int]:
-    """
-    Process all per-sample JSON files in the intermediate directory.
-
-    For each ``*.json`` file missing ``full_text_audio_path`` and/or
-    ``named_entity_audio_path`` (empty, None, or ""), generate audio using
-    voice cloning, write the resulting path(s) back into the entry, and save
-    the file in place (same filename).
-
-    Args:
-        intermediate_dir: Path to the intermediate directory containing JSON files
-        config_path: Path to the config YAML file
-        dry_run: If True, only report what would be done without making changes
-        max_samples: Maximum number of files to process (None = unlimited)
-        workers: Number of concurrent worker threads
-
-    Returns:
-        Dictionary with processing statistics:
-        - total: Total JSON files seen
-        - updated: Files that were updated with a new audio path
-        - skipped: Files that already had both audio paths
-        - errors: Files that had errors during processing
-    """
+    """Process all per-sample JSON files in the intermediate directory."""
     stats = {
         "total": 0,
         "updated": 0,

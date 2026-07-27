@@ -1,48 +1,5 @@
 #!/usr/bin/env python3
-"""
-Convert the MSNER splits into SampleMetadata JSONL for the evaluation pipeline.
-
-MSNER (https://huggingface.co/datasets/qmeeus/MSNER) pairs VoxPopuli parliamentary
-audio with gold, token-level NER annotations. The dataset has one split per language
-(the split name *is* the language code, e.g. "de") and no train/test division; we load
-each language split in full.
-
-Mapping notes
--------------
-``SampleMetadata`` describes a *single* entity, whereas an MSNER sentence may contain
-several. We therefore explode each sentence into one record per entity occurrence,
-sharing the same audio clip and transcript. The gold ``raw_entities`` field (OntoNotes
-tagset, BIO-encoded, aligned to a punctuation-aware tokenisation of ``sentence`` -- word
-runs and single punctuation marks) is decoded into spans and each span's fine type is
-mapped to the paper's coarse category:
-
-    date, time                                  -> WHEN
-    cardinal number, ordinal number, quantity,
-        money, percent                          -> QUANT
-    geopolitical area, location                 -> PLACE
-    group                                       -> NORP
-    organization                                -> ORG
-    law                                         -> LAW
-    person                                      -> PERSON
-
-Fine types the paper leaves uncategorised (facility, event, work of art, product,
-language) are skipped, and a sentence left with no mappable
-entity produces no records (and its audio is not written). Every field that cannot be
-derived from MSNER (persona, phoneme, judge/generation/refinement outputs, entity-only
-audio) is left at its schema default / ``None``.
-
-Output
-------
-  {output_dir}/{lang}_en_dataset_msner.jsonl   # one SampleMetadata per line, per language
-  {output_dir}/msner_dataset.jsonl             # combined across languages
-  {output_dir}/audio/{lang}/{audio_id}.wav     # decoded 24 kHz mono PCM_16 WAV
-
-Usage
------
-  poetry run python -m speech_data_gen.scripts.msner_to_samplemetadata
-  poetry run python -m speech_data_gen.scripts.msner_to_samplemetadata --languages de es
-  poetry run python -m speech_data_gen.scripts.msner_to_samplemetadata --max-samples 50
-"""
+"""Convert the MSNER splits into SampleMetadata JSONL for the evaluation pipeline."""
 
 import argparse
 import io
@@ -72,8 +29,6 @@ ANNOTATION_FIELD = "raw_entities"
 TARGET_SR = 24000
 
 # MSNER fine raw_entities label (BIO prefix stripped) -> the paper's coarse category.
-# Fine types the paper leaves uncategorised ("-": facility, event, work of art,
-# product, language) have no coarse label and are skipped.
 ENTITY_TYPE_MAP = {
     "date": EntityType.WHEN,
     "time": EntityType.WHEN,
@@ -100,29 +55,20 @@ def _sanitize(audio_id: str) -> str:
 
 
 # Strip a leading and/or trailing run of non-word characters (quotes, commas, ...).
-# ``\w`` is Unicode-aware for str patterns, so accented letters are preserved.
 _EDGE_PUNCT = re.compile(r"^[^\w]+|[^\w]+$")
 
-# Token boundaries used by MSNER's NER tags: word runs and single punctuation marks
-# (a plain whitespace split under-counts because punctuation is tokenised separately).
+# Token boundaries used by MSNER's NER tags: word runs and single punctuation marks (a plain.
 _TOKEN_RE = re.compile(r"\w+|[^\w\s]", re.UNICODE)
 
 
 def _normalize_entity(text: str) -> str:
-    """Normalise an entity surface form for storage and deduplication.
-
-    Lowercases, collapses internal whitespace, and trims surrounding punctuation.
-    Returns "" if nothing meaningful remains.
-    """
+    """Normalise an entity surface form for storage and deduplication."""
     text = re.sub(r"\s+", " ", text.strip().lower())
     return _EDGE_PUNCT.sub("", text)
 
 
 def _extract_entities(tokens: List[str], tags: List[str]) -> List[Tuple[str, str]]:
-    """Decode BIO tags into (entity_text, label) spans.
-
-    ``label`` is the raw MSNER type with the B-/I- prefix stripped (e.g. "person").
-    """
+    """Decode BIO tags into (entity_text, label) spans."""
     spans: List[Tuple[str, str]] = []
     cur_tokens: List[str] = []
     cur_label: Optional[str] = None
@@ -156,11 +102,7 @@ def _extract_entities(tokens: List[str], tags: List[str]) -> List[Tuple[str, str
 
 
 def _save_audio(audio: dict, dest: Path, max_duration: Optional[float]) -> bool:
-    """Decode an (undecoded) audio field and write it as 24 kHz mono PCM_16 WAV.
-
-    ``audio`` is the raw ``Audio(decode=False)`` payload ({"bytes", "path"}); we decode
-    with soundfile to avoid the datasets/torchcodec audio backend. Returns success.
-    """
+    """Decode an (undecoded) audio field and write it as 24 kHz mono PCM_16 WAV."""
     raw = audio.get("bytes")
     path = audio.get("path")
     try:
@@ -202,8 +144,7 @@ def process_language(
     """Build SampleMetadata records for one MSNER language split."""
     logger.info("=== %s: loading %s[%s] ===", lang.upper(), DATASET, lang)
     ds = load_dataset(DATASET, split=lang)
-    # Keep audio as raw bytes; we decode with soundfile to avoid the datasets
-    # torchcodec backend (incompatible with the installed torch build).
+    # Keep audio as raw bytes; we decode with soundfile to avoid the datasets torchcodec backend.
     ds = ds.cast_column("audio", Audio(decode=False))
     if max_samples is not None:
         ds = ds.select(range(min(max_samples, len(ds))))
@@ -245,9 +186,7 @@ def process_language(
             no_entity += 1
             continue
 
-        # Normalise, then keep only entities not already emitted (across clips or
-        # repeated within this one). Commit to ``seen_entities`` only after the audio
-        # is written, so a failed clip doesn't permanently suppress an entity.
+        # Normalise, then keep only entities not already emitted (across clips or repeated within this one).
         new_entities: List[Tuple[str, EntityType]] = []
         clip_seen: set = set()
         for text, entity_type in mapped:

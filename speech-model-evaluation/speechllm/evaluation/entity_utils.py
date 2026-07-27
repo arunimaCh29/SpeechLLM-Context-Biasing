@@ -1,9 +1,4 @@
-"""
-Utility functions for entity collection and processing.
-
-This module provides functions for collecting named entities with high
-NE-WER (Named Entity Word Error Rate) from evaluation results.
-"""
+"""Utility functions for entity collection and processing."""
 
 import json
 import logging
@@ -13,16 +8,7 @@ logger = logging.getLogger(__name__)
 
 
 def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> Set[str]:
-    """
-    Read result file and filter named entities with NE-WER above threshold.
-
-    Args:
-        result_file: Path to JSONL file containing evaluation results
-        threshold: NE-WER threshold (default: 0.1)
-
-    Returns:
-        Set of unique named entities with NE-WER > threshold
-    """
+    """Read result file and filter named entities with NE-WER above threshold."""
     high_nwer_entities = set()
 
     try:
@@ -55,29 +41,12 @@ def get_high_nwer_entities(result_file: str, threshold: float = 0.1) -> Set[str]
 
 
 def format_context_entities(entities: Set[str]) -> str:
-    """
-    Format a set of entities into a comma-separated string for context prompts.
-
-    Args:
-        entities: Set of named entities
-
-    Returns:
-        Comma-separated string of entities
-    """
+    """Format a set of entities into a comma-separated string for context prompts."""
     return ", ".join(sorted(entities))
 
 
 def get_entity_phoneme_dict_from_results(result_file: str, threshold: float = 0.1) -> Dict[str, str]:
-    """
-    Read evaluation result file and extract entity:phoneme dictionary for high NE-WER entities.
-
-    Args:
-        result_file: Path to JSONL file containing evaluation results
-        threshold: NE-WER threshold (default: 0.1)
-
-    Returns:
-        Dictionary mapping entity names to their IPA phonemes
-    """
+    """Read evaluation result file and extract entity:phoneme dictionary for high NE-WER entities."""
     entity_phoneme_dict = {}
 
     try:
@@ -114,19 +83,7 @@ def get_entity_phoneme_dict_from_results(result_file: str, threshold: float = 0.
 
 
 def load_sample_phoneme_context_from_log(log_path: str) -> Dict[str, str]:
-    """Map sample_id -> phoneme-annotated entity string from a retrieval log.
-
-    Reads a ``retrieval_log_bias_<label>.jsonl`` produced during a retrieval-bias
-    decode (each line: ``sample_id``, ``retrieved_entities`` with ``name`` and
-    ``phonemes``) and formats every sample's retrieved entities as
-    ``"name: phonemes"`` comma-joined, matching the live-retrieval phoneme-prompt
-    formatting in ``ray_inference.TranscriptionActor.transcribe`` so a replayed
-    log and a live-retrieval phoneme run are directly comparable.
-
-    Returns:
-        Dict mapping sample_id to its formatted entity string. Samples with no
-        logged entities are simply absent from the dict.
-    """
+    """Map sample_id -> phoneme-annotated entity string from a retrieval log."""
     sample_context: Dict[str, str] = {}
     with open(log_path, encoding="utf-8") as f:
         for line in f:
@@ -148,15 +105,7 @@ def load_sample_phoneme_context_from_log(log_path: str) -> Dict[str, str]:
 
 
 def format_context_entities_with_phoneme(entity_phoneme_dict: Dict[str, str]) -> str:
-    """
-    Format entity:phoneme dictionary into a string for context prompts with phoneme.
-
-    Args:
-        entity_phoneme_dict: Dictionary mapping entity names to their IPA phonemes
-
-    Returns:
-        Formatted string like "entity1 [phoneme1], entity2 [phoneme2], ..."
-    """
+    """Format entity:phoneme dictionary into a string for context prompts with phoneme."""
     formatted_parts = []
     for entity in sorted(entity_phoneme_dict.keys()):
         ipa = entity_phoneme_dict[entity]

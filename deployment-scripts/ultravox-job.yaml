@@ -1,0 +1,62 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: speechllm-client-job-v
+spec:
+  # Run for up to 24 hours (86400 seconds)
+  activeDeadlineSeconds: 86400
+  template:
+    metadata:
+      labels:
+        app: speechllm-client-v
+    spec:
+      containers:
+      - name: vllm-server
+        image: vllm/vllm-openai:v0.18.0
+        ports:
+        - containerPort: 8094
+          name: api
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+            set -e
+            nvidia-smi
+
+            # vLLM 0.10.2 is already in this image; just add audio extras
+            # and pin transformers to a 4.x that works with Ultravox.
+            pip install --no-cache-dir \
+              "vllm[audio]==0.18.0" \
+              "transformers==4.56.0"
+
+            echo "=== Starting vLLM server ==="
+            vllm serve fixie-ai/ultravox-v0_6-qwen-3-32b \
+              --served-model-name ultravox-v0_6-qwen-3-32b \
+              --port 8094 \
+              --host 0.0.0.0 \
+              --max-num-seqs 64 \
+              --max-model-len 16384 \
+              --gpu-memory-utilization 0.92 \
+              --allowed-local-media-path /data/ \
+              --trust-remote-code
+        env:
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+        - name: HF_HOME
+          value: /data/hf_cache
+        - name: HF_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: hf-secret
+              key: token
+        volumeMounts:
+        - name: storage
+          mountPath: /data
+        resources:
+          limits:
+            nvidia.com/gpu: "1"
+      volumes:
+      - name: storage
+        persistentVolumeClaim:
+          claimName: home-arunima
+      restartPolicy: Never
+  backoffLimit: 0

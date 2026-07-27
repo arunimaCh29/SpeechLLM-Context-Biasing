@@ -1,10 +1,4 @@
-"""
-WER Evaluator for SpeechLLM
-
-This module provides functionality to calculate Word Error Rate (WER) by
-transcribing audio samples using SpeechLLM and comparing them with ground truth text.
-It supports parallel evaluation across languages and per-language output.
-"""
+"""WER Evaluator for SpeechLLM"""
 
 
 from pathlib import Path
@@ -30,7 +24,6 @@ WER_TRANSFORM = jiwer.Compose(
         jiwer.Strip(),
     ]
 )
-
 
 
 class NEWERAggregator:
@@ -223,7 +216,6 @@ class WEREvaluator:
         )
 
 
-
 def get_statistics(results: List[EvaluationResult]) -> Dict[str, Any]:
     """Calculate aggregate statistics.
     """
@@ -296,12 +288,7 @@ def load_results_from_json(input_path: str) -> List[EvaluationResult]:
 
 
 def print_evaluation_summary(summary: Dict[str, Any]) -> None:
-    """
-    Print evaluation summary in a formatted way.
-
-    Args:
-        summary: Dictionary containing per-language and overall statistics
-    """
+    """Print evaluation summary in a formatted way."""
     logger.info("\n" + "=" * 70)
     logger.info("EVALUATION SUMMARY")
     logger.info("=" * 70)

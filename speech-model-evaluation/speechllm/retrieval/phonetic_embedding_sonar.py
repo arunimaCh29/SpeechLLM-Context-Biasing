@@ -1,11 +1,4 @@
-"""
-Bias-retrieval retriever (BR-ASR style) on SONAR + FAISS.
-
-Single text bias index: keys = ``text_proj(SONAR_text(entity name))`` (built by
-``build_sonar_index.py``). The query is the utterance audio encoded with the SONAR
-speech encoder and projected by ``speech_proj`` — both heads share the contrastive
-space, so a plain inner-product / cosine search retrieves the bias words.
-"""
+"""Bias-retrieval retriever (BR-ASR style) on SONAR + FAISS."""
 
 import json
 import time
@@ -30,12 +23,7 @@ logger = get_logger(__name__, "phonetic_sonar.log")
 
 
 class PhoneticEmbeddingRetriever:
-    """Retrieves bias entities for an utterance via SONAR speech embedding + trained head.
-
-    1. Encode the full utterance with SONAR speech encoder (one vector, no segmentation).
-    2. Project with ``speech_proj`` to the bias space, L2-normalize.
-    3. Search the text bias FAISS index and return top-k entities.
-    """
+    """Retrieves bias entities for an utterance via SONAR speech embedding + trained head."""
 
     def __init__(
         self,
@@ -67,8 +55,7 @@ class PhoneticEmbeddingRetriever:
         # Projection dir (param wins, else config).
         self.projection_dir = projection_dir or retrieval_cfg.get("projection_dir")
 
-        # Frozen SONAR speech encoder + trained speech head, behind one model. The encoder
-        # is loaded lazily on the first query; a missing head falls back to raw SONAR.
+        # Frozen SONAR speech encoder + trained speech head, behind one model.
         self.model = SonarBiasModel.load(self.projection_dir, device=self.device)
         self.faiss_index = None
 

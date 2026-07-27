@@ -1,7 +1,4 @@
-"""
-Distributed execution layer using Ray.
-WorkerActor keeps vLLM-backed CAMEL models loaded across tasks.
-"""
+"""Distributed execution layer using Ray."""
 
 import random
 from pathlib import Path

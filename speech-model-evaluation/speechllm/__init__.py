@@ -1,17 +1,7 @@
-"""
-SpeechLLM - Speech Language Model Tools
+"""SpeechLLM - contextual biasing and evaluation for speech LLMs."""
 
-This package provides tools for speech generation, audio dataset creation,
-and language model integration.
-"""
-
-# Audio dataset and generation
-from .data_gen.audio_generator import AudioGenerationRequest, AudioGenerator
-
-# Language and text models
-from .data_gen.language_pair import LanguagePair
+# Speech LLM client
 from .speechllm_client import AudioTranscription, SpeechLLMClient
-from .data_gen.text_sample import TextSample
 
 # WER evaluation
 from .evaluation.wer_ne import (
@@ -23,11 +13,10 @@ from .evaluation.wer_ne import (
     save_results_to_json,
 )
 
-# Logging and utilities
-from .huggingface_login import huggingface_login, read_token_from_file
+# Logging
 from .logger import get_logger, setup_logging
 
-# Data gen modules
+# Config and record schemas
 from .config.config_loader import Config, load_config
 from .schema.schemas import (
     CleanedEntity,
@@ -48,25 +37,12 @@ from .schema.schemas import (
     RetrievalMethod,
     RetrievalResult,
 )
-from .data_gen.persona_hub_loader import Persona, load_personas_cache
-from .data_gen.worker import VoiceCloneContext
-from .data_gen.utils import (
-    generate_run_id,
-    read_jsonl,
-    split_results_by_language,
-    write_jsonl,
-)
 
 # Entity retrieval modules
 from .retrieval.phonetic_embedding_sonar import PhoneticEmbeddingRetriever
 
 __all__ = [
-    # Audio dataset and generation
-    "AudioGenerator",
-    "AudioGenerationRequest",
-    # Language and text models
-    "TextSample",
-    "LanguagePair",
+    # Speech LLM client
     "SpeechLLMClient",
     "AudioTranscription",
     # WER evaluation
@@ -76,15 +52,13 @@ __all__ = [
     "NEWERAggregator",
     "save_results_to_json",
     "load_results_from_json",
-    # Logging and utilities
+    # Logging
     "get_logger",
     "setup_logging",
-    "huggingface_login",
-    "read_token_from_file",
-    # Src modules - config
+    # Config
     "Config",
     "load_config",
-    # Src modules - schemas
+    # Record schemas
     "EntityType",
     "TargetLanguage",
     "CleanedEntity",
@@ -102,19 +76,8 @@ __all__ = [
     "RetrievedEntity",
     "RetrievalMethod",
     "RetrievalResult",
-    # Src modules - persona and worker
-    "Persona",
-    "load_personas_cache",
-    "VoiceCloneContext",
-    # Src modules - utils
-    "write_jsonl",
-    "read_jsonl",
-    "generate_run_id",
-    "split_results_by_language",
     # Entity retrieval
     "PhoneticEmbeddingRetriever",
-    "HybridEntityRetriever",
-    "CombinedEntityRetriever",
 ]
 
 __version__ = "0.1.0"

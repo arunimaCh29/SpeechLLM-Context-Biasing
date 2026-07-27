@@ -1,10 +1,4 @@
-"""
-Ray-based Parallel Inference Engine for SpeechLLM
-
-This module provides Ray-based parallel processing for audio transcription
-using the SpeechLLM client. It supports distributed inference across
-multiple workers with GPU acceleration.
-"""
+"""Ray-based Parallel Inference Engine for SpeechLLM"""
 
 import json
 import os
@@ -26,11 +20,7 @@ logger = get_logger(__name__, "ray_inference.log")
 
 # Lazy import for retrieval to avoid circular imports
 def _get_retriever(retrieval_config: dict, device: str, config_path: Optional[str] = None):
-    """Get the text-bias retriever from config.
-
-    Loads the text index from ``text_index_path`` (falling back to the legacy
-    ``faiss_index_path``) and queries it with the SONAR speech encoder + ``speech_proj``.
-    """
+    """Get the text-bias retriever from config."""
     from speechllm.retrieval.phonetic_embedding_sonar import PhoneticEmbeddingRetriever
 
     faiss_index_path =retrieval_config.get("faiss_index_path")
@@ -50,12 +40,7 @@ def _get_retriever(retrieval_config: dict, device: str, config_path: Optional[st
 
 @ray.remote(num_cpus=1)
 class RetrievalActor:
-    """GPU-resident SONAR encoder + projection heads + FAISS, shared by CPU workers.
-
-    Created with ``.options(num_gpus=frac)`` so Ray exposes the GPU to it. A small
-    pool of these serves many CPU-only ``TranscriptionActor`` workers, so the
-    encoder is loaded once per pool member instead of once per worker.
-    """
+    """GPU-resident SONAR encoder + projection heads + FAISS, shared by CPU workers."""
 
     def __init__(self, config_path: Optional[str] = None):
         retrieval_config = load_config(config_path).get("retrieval", {})
@@ -72,13 +57,7 @@ class RetrievalActor:
 
 @ray.remote(num_cpus=1)
 class TranscriptionActor:
-    """
-    Ray Actor that maintains a persistent SpeechLLMClient.
-
-    This actor creates the client once and reuses it for all transcriptions,
-    avoiding the overhead of creating a new client for each task. Retrieval is
-    delegated to a GPU-resident ``RetrievalActor`` so this worker stays CPU-only.
-    """
+    """Ray Actor that maintains a persistent SpeechLLMClient."""
 
     def __init__(
         self,
@@ -118,8 +97,7 @@ class TranscriptionActor:
         self.phoneme_prompt = self.config.get("evaluation", {}).get("phoneme_prompt", False)
         self.context_entities = context_entities
 
-        # Retrieval is delegated to a GPU-resident RetrievalActor (this worker is
-        # CPU-only). The handle may be None when retrieval is disabled.
+        # Retrieval is delegated to a GPU-resident RetrievalActor (this worker is CPU-only).
         retrieval_config = self.config.get("retrieval", {})
         self.use_retrieval = retrieval_config.get("use_retrieval", "False")
         self.retrieval_actor = retrieval_actor
@@ -136,15 +114,7 @@ class TranscriptionActor:
         )
 
     def transcribe(self, sample: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Transcribe a single audio sample using the persistent client.
-
-        Args:
-            sample: Dictionary containing audio metadata
-
-        Returns:
-            The same sample dict with added fields: predicted, predicted_language, audio_duration_ms, error
-        """
+        """Transcribe a single audio sample using the persistent client."""
         sample_id = sample.get("sample_id", "unknown")
         audio_path_local = os.path.join(self.config.paths.get('audio_dir'),sample.get("full_text_audio_path", ""))
         audio_path = os.path.join(self.config.paths.get('pod_path'),sample.get("full_text_audio_path", ""))
@@ -198,8 +168,7 @@ class TranscriptionActor:
                 except Exception as e:
                     logger.warning(f"Sample {sample_id}: Entity retrieval failed: {e}")
             
-            # Determine which entities to use: per-sample override (e.g. replayed
-            # from a retrieval log), the global context string, or live retrieval.
+            # Determine which entities to use: per-sample override (e.g.
             entities_to_use = None
             sample_context_entities = sample.get("context_entities")
             if self.use_context and sample_context_entities:
@@ -273,13 +242,7 @@ class TranscriptionActor:
 
 
 class RayInferenceEngine:
-    """
-    Ray-based parallel inference engine for SpeechLLM.
-
-    This class manages Ray actors and tasks for distributed audio
-    transcription. It provides both batch and streaming processing
-    modes with progress tracking and error handling.
-    """
+    """Ray-based parallel inference engine for SpeechLLM."""
 
     def __init__(
         self,
@@ -289,19 +252,7 @@ class RayInferenceEngine:
         context_entities: Optional[str] = None,
         sample_context_map: Optional[Dict[str, str]] = None,
     ):
-        """
-        Initialize the Ray inference engine.
-
-        Args:
-            model_name: Model name for SpeechLLM
-            config_path: Path to config.yaml
-            use_camel: Whether to use Camel AI ChatAgent
-            num_workers: Number of Ray workers
-            num_gpus: Number of GPUs to use (0 for CPU only)
-            context_entities: Single context string applied to every sample
-            sample_context_map: Per-sample_id context override (takes precedence
-                over context_entities); e.g. entities replayed from a retrieval log
-        """
+        """Initialize the Ray inference engine."""
         self.config_path = config_path
         self.num_workers = num_workers
         self.num_gpus = num_gpus
@@ -312,9 +263,7 @@ class RayInferenceEngine:
         self.config = load_config(config_path)
         self.timeout_s = self.config.get("speechllm", {}).get("timeout_s", 60)
         self.max_tasks_per_actor = self.config.get("speechllm", {}).get("max_tasks_per_actor", 100)
-        # How often the scheduler wakes to reap finished tasks / check deadlines,
-        # and how many times a timed-out sample is retried before it is recorded
-        # as an error (instead of being silently dropped).
+        # How often the scheduler wakes to reap finished tasks / check deadlines, and how many times a.
         self.poll_interval_s = self.config.get("speechllm", {}).get("poll_interval_s", 5)
         self.max_retries = self.config.get("speechllm", {}).get("max_retries", 2)
 
@@ -329,9 +278,7 @@ class RayInferenceEngine:
         else:
             logger.info("Using existing Ray cluster")
 
-        # GPU-resident retrieval pool: SONAR encoder + heads + FAISS loaded once
-        # per pool member and shared by all CPU-only TranscriptionActors. CPU
-        # workers are round-robined across these handles via _new_actor().
+        # GPU-resident retrieval pool: SONAR encoder + heads + FAISS loaded once per pool member and shared by all CPU-only TranscriptionActors.
         retrieval_config = self.config.get("retrieval", {})
         self.use_retrieval = retrieval_config.get("use_retrieval", False)
         self.num_retrieval_actors = retrieval_config.get("num_retrieval_actors", 2)
@@ -365,13 +312,7 @@ class RayInferenceEngine:
         result: Dict[str, Any],
         output_path: str,
     ) -> None:
-        """
-        Append a single result to the output JSONL file (streaming write).
-
-        Args:
-            result: Single transcription result
-            output_path: Path to the output JSONL file
-        """
+        """Append a single result to the output JSONL file (streaming write)."""
         with open(output_path, "a") as f:
             f.write(json.dumps(result) + "\n")
 
@@ -424,8 +365,7 @@ class RayInferenceEngine:
         actors = [self._new_actor() for _ in range(self.num_workers)]
         actor_task_count = {actor: 0 for actor in actors}
 
-        # ref -> (actor, sample, dispatched_at, attempts). One in-flight task per
-        # actor, so an actor never appears under two refs.
+        # ref -> (actor, sample, dispatched_at, attempts).
         pending_tasks: Dict[Any, tuple] = {}
         sample_iter = iter(samples)
 
@@ -458,16 +398,14 @@ class RayInferenceEngine:
 
         pbar = tqdm(total=total_samples, desc="Transcribing", unit="sample")
         while pending_tasks:
-            # Wake every POLL_S to reap finished work and check deadlines, instead
-            # of blocking a full TIMEOUT_S when nothing has finished yet.
+            # Wake every POLL_S to reap finished work and check deadlines, instead of blocking a full TIMEOUT_S.
             done, _ = ray.wait(
                 list(pending_tasks.keys()),
                 timeout=POLL_S,
                 num_returns=1,
             )
 
-            # (a) Reap a finished task: record result, recycle the actor if it has
-            #     hit its task cap, then hand it the next input sample.
+            # (a) Reap a finished task: record result, recycle the actor if it has hit its task cap, then hand it.
             if done:
                 ref = done[0]
                 actor, sample, _, _ = pending_tasks.pop(ref)
@@ -499,11 +437,7 @@ class RayInferenceEngine:
                 if progress_callback:
                     progress_callback(completed, total_samples)
 
-            # (b) Kill only tasks past their OWN deadline and RETRY the sample on a
-            #     fresh actor; record an error only after MAX_RETRIES. This stops
-            #     the tail stragglers from each burning a full TIMEOUT_S and being
-            #     dropped, and it kills the actually-overdue task (not an arbitrary
-            #     one).
+            # (b) Kill only tasks past their OWN deadline and RETRY the sample on a fresh actor; record an error only after MAX_RETRIES.
             now = time.monotonic()
             overdue = [
                 (ref, meta)

@@ -1,25 +1,5 @@
 #!/usr/bin/env python3
-"""
-Single owner of the BR-ASR bias-retrieval model: frozen SONAR encoders + trained heads.
-
-``SonarBiasModel`` bundles, behind one object:
-
-  * **frozen** SONAR encoders -- a lazy per-language *speech* encoder pool and a lazy
-    *text* encoder (loaded on first use, reused thereafter), and
-  * the two **trainable** ``ProjectionHead`` modules ``speech_proj`` / ``text_proj``.
-
-Every SONAR access in the project goes through this class, so there is exactly one
-place that loads encoders and applies heads:
-
-    cache build (train/val)   encode_speech / encode_text
-    training                  project_speech / project_text   (on cached vectors)
-    test index build          encode_text  -> project_text
-    test query                query_audio  (encode_speech -> project_speech -> L2)
-
-Heads are persisted as ``speech_proj.pt`` / ``text_proj.pt`` (see ``ProjectionHead``),
-so a directory written by ``save`` is loadable by ``load`` and by the FAISS index
-builder / runtime retriever.
-"""
+"""Single owner of the BR-ASR bias-retrieval model: frozen SONAR encoders + trained heads."""
 
 from pathlib import Path
 from typing import List, Optional
@@ -35,7 +15,7 @@ from sonar.inference_pipelines.text import TextToEmbeddingModelPipeline
 
 logger = get_logger(__name__, "sonar_model.log")
 
-# Language code -> SONAR speech encoder. Canonical home (re-exported by the retriever).
+# Language code -> SONAR speech encoder.
 SONAR_SPEECH_ENCODERS = {
     "de": "sonar_speech_encoder_deu",  # German
     "fr": "sonar_speech_encoder_fra",  # French
@@ -56,11 +36,7 @@ def get_sonar_speech_encoder(language_code: str) -> str:
 
 
 class SonarBiasModel:
-    """Frozen SONAR encoders + trained projection heads (the whole bias-retrieval model).
-
-    Encoders are loaded lazily, so a training run that only touches cached vectors
-    never instantiates them, and a runtime query never loads the text encoder.
-    """
+    """Frozen SONAR encoders + trained projection heads (the whole bias-retrieval model)."""
 
     def __init__(
         self,
@@ -151,11 +127,7 @@ class SonarBiasModel:
 
     @torch.no_grad()
     def query_audio(self, audio_path: str, language_code: str) -> np.ndarray:
-        """Full query side: encode an utterance with SONAR + speech head -> L2-normalized (out_dim,).
-
-        The returned vector lives in the contrastive space, so a cosine / inner-product
-        search against a text-head index retrieves the bias entities.
-        """
+        """Full query side: encode an utterance with SONAR + speech head -> L2-normalized (out_dim,)."""
         emb = self.encode_speech([audio_path], language_code)  # (1, SONAR_DIM)
         return self.project_speech_np(emb)[0]
 

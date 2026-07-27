@@ -1,10 +1,4 @@
-"""
-JSONL Dataset Loader for WER Evaluation
-
-This module provides a streaming dataset loader that reads from the metadata
-JSONL file without loading all data into memory. It supports filtering by
-language codes and grouping samples by language.
-"""
+"""JSONL Dataset Loader for WER Evaluation"""
 
 import json
 import os
@@ -26,15 +20,7 @@ class JSONLDataset:
         streaming: bool = True,
         config_path: str = "config.yaml",
     ):
-        """
-        Initialize the JSONL dataset loader.
-
-        Args:
-            jsonl_path: Path to the JSONL metadata file
-            language_codes: List of language codes to filter (e.g., ['en', 'fr', 'de'])
-            streaming: Whether to use streaming mode (memory efficient)
-            config_path: Path to config.yaml for loading language codes
-        """
+        """Initialize the JSONL dataset loader."""
         self.jsonl_path = jsonl_path
         self.streaming = streaming
         self._num_lines = None
@@ -97,12 +83,7 @@ class JSONLDataset:
         return self._num_lines
 
     def get_samples_by_language(self) -> Dict[str, List[Dict]]:
-        """
-        Group samples by language_1 field.
-
-        Returns:
-            Dictionary mapping language code to list of samples
-        """
+        """Group samples by language_1 field."""
         samples_by_lang: Dict[str, List[Dict]] = {}
 
         for sample in self:
@@ -114,15 +95,7 @@ class JSONLDataset:
         return samples_by_lang
 
     def validate_audio_paths(self, base_dir: str = ".") -> List[Dict]:
-        """
-        Validate that audio paths exist for all samples.
-
-        Args:
-            base_dir: Base directory for resolving relative paths
-
-        Returns:
-            List of samples with missing audio files (for logging/warning)
-        """
+        """Validate that audio paths exist for all samples."""
         missing = []
 
         for sample in self:
@@ -153,17 +126,7 @@ def load_jsonl_samples(
     language_codes: Optional[List[str]] = None,
     max_samples: Optional[int] = None,
 ) -> List[Dict]:
-    """
-    Load samples from JSONL file with optional filtering.
-
-    Args:
-        jsonl_path: Path to the JSONL file
-        language_codes: Filter by these language codes
-        max_samples: Maximum number of samples to load
-
-    Returns:
-        List of sample dictionaries
-    """
+    """Load samples from JSONL file with optional filtering."""
     dataset = JSONLDataset(jsonl_path=jsonl_path, language_codes=language_codes)
     samples = []
 
@@ -176,23 +139,12 @@ def load_jsonl_samples(
     return samples
 
 
-
 def load_samples_from_jsonl(
     jsonl_path: str,
     language_codes: Optional[List[str]] = None,
     max_samples: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
-    """
-    Load samples from a JSONL file with optional filtering.
-
-    Args:
-        jsonl_path: Path to JSONL file
-        language_codes: Optional list of language codes to filter
-        max_samples: Maximum number of samples to load
-
-    Returns:
-        List of sample dictionaries
-    """
+    """Load samples from a JSONL file with optional filtering."""
     samples = []
 
     with open(jsonl_path, "r", encoding="utf-8") as f:
@@ -223,16 +175,7 @@ def write_to_jsonl(
     results: List[Dict[str, Any]],
     output_path: str,
 ) -> int:
-    """
-    Write results to a JSONL file.
-
-    Args:
-        results: List of result dictionaries
-        output_path: Path to output JSONL file
-
-    Returns:
-        Number of records written
-    """
+    """Write results to a JSONL file."""
     output_dir = os.path.dirname(output_path)
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)

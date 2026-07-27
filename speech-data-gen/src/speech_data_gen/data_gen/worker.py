@@ -1,6 +1,4 @@
-"""
-Worker module — processes a single (entity, persona, language) tuple.
-"""
+"""Worker module — processes a single (entity, persona, language) tuple."""
 
 import random
 from pathlib import Path
@@ -60,16 +58,7 @@ def _resolve_voice_clone(
     config: Config,
     target_language: str,
 ) -> VoiceCloneContext:
-    """
-    Resolve voice cloning assets for a target language.
-
-    Reads paths from config.yaml:
-      - dataset.voice_clone_samples  → base directory with per-language subdirs
-      - dataset.ref_text_samples     → YAML file mapping audio filename → transcript
-      - voice_cloning.enabled        → master switch
-      - tts_server.task_type         → task type to use (typically "Base" for cloning)
-
-    """
+    """Resolve voice cloning assets for a target language."""
     vc_cfg = config.raw.get("voice_cloning", {})
     dataset_cfg = config.raw.get("dataset", {})
     tts_cfg = config.tts_server
@@ -147,13 +136,7 @@ def _generate_audio_with_cloning(
     generate_full_text: bool = True,
     generate_named_entity: bool = True,
 ) -> Dict[str, Optional[str]]:
-    """
-    Generate audio for a text sample, using voice cloning if configured.
-    Falls back to normal TTS if cloning assets are unavailable.
-
-    ``generate_full_text`` / ``generate_named_entity`` control which pieces are
-    synthesized, so callers can regenerate only a missing field.
-    """
+    """Generate audio for a text sample, using voice cloning if configured."""
     vc_cfg = config.raw.get("voice_cloning", {})
     tts_cfg = config.tts_server
     fallback = vc_cfg.get("fallback_to_normal", True)
@@ -173,8 +156,7 @@ def _generate_audio_with_cloning(
                 instruction = instruction.format(
                     entity=text_sample.named_entity, phoneme=phoneme
                 )
-                # logger.debug("instruction:",instruction)
-            # Full voice cloning with reference audio + transcript
+                # logger.debug("instruction:",instruction) Full voice cloning with reference audio + transcript
             audio_results = audio_gen.generate_audio_for_text_sample(
                 sample=text_sample,
                 language_pair=language_pair,
@@ -284,10 +266,7 @@ def process_single_sample(
             min_score,
         )
         return None
-    # Uncomment if generating audio in the pipeline    
-    #lang_name = config.languages["language_names"][target_language]
-    #source_lang = config.languages.get("source", "en")
-    # ── Phoneme generation ──
+    # Uncomment if generating audio in the pipeline lang_name =.
     phoneme_data = generate_phoneme(entity, language=target_language)
 
     """audio_results = _generate_audio_with_cloning(

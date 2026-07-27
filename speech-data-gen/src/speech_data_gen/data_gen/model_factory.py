@@ -1,16 +1,4 @@
-"""
-Model factory — creates CAMEL-AI ModelBackend instances pointing at
-vLLM OpenAI-compatible servers.
-
-vLLM launch examples:
-    # Generator
-    python -m vllm.entrypoints.openai.api_server \
-        --model gpt-oss-120b --port 8000 --tensor-parallel-size 4
-
-    # Judge
-    python -m vllm.entrypoints.openai.api_server \
-        --model Qwen/Qwen3-235B --port 8001 --tensor-parallel-size 8
-"""
+"""Model factory — creates CAMEL-AI ModelBackend instances pointing at vLLM OpenAI-compatible servers."""
 
 from typing import Any, Tuple
 
@@ -32,11 +20,7 @@ def _create_vllm_model(
     max_tokens: int = 1024,
     top_p: float = 0.95,
 ) -> Any:
-    """
-    Create a CAMEL ModelBackend that talks to a vLLM server.
-
-
-    """
+    """Create a CAMEL ModelBackend that talks to a vLLM server."""
     model_config = ChatGPTConfig(
         temperature=temperature,
         max_tokens=max_tokens,

@@ -1,7 +1,4 @@
-"""
-Configuration loader — reads config.yaml, resolves environment variables,
-provides typed access used by every other module.
-"""
+"""Configuration loader — reads config.yaml, resolves environment variables, provides typed access used by every."""
 
 import os
 import re

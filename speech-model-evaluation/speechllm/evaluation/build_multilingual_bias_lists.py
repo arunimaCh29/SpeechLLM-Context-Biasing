@@ -1,36 +1,5 @@
 #!/usr/bin/env python3
-"""
-Build cached entity bias lists of fixed sizes for the retrieval-bias decoding
-experiment using multilingual entity sources (de, es, fr, it), an always-present
-English test core, and an English fill pool.
-
-Assembly order (this is what makes the lists balanced):
-  1. test        -- all unique test entities, always fully included, at the front.
-  2. multilingual -- de/es/fr/it interleaved ROUND-ROBIN so every prefix holds
-                     equal proportions of each language. When one language runs
-                     out it drops out and the remaining languages keep cycling
-                     equally (graceful spillover).
-  3. english      -- named_entities.jsonl, appended in bulk ONLY after every
-                     multilingual entity has been placed.
-
-Because every list is `test + prefix(pool)`, the lists are nested supersets
-(5k ⊂ 10k ⊂ max) and each one contains all test entities and balanced
-multilingual proportions. A ``base`` list (the test core only, no padding) is
-always written alongside the sized lists.
-
-De-duplication is global by casefolded name; priority for a shared name follows
-the assembly order (test > de > es > fr > it > english).
-
-Output schema matches what build_sonar_index.py consumes directly:
-  named_entity / phoneme.ipa / entity_category
-
-Usage:
-    python -m speechllm.evaluation.build_multilingual_bias_lists \\
-        --split-root /home/vscode/speech-data-gen/data/split \\
-        --entities-dir /home/vscode/speech-data-gen/data/entities_new \\
-        --languages de es fr it \\
-        --sizes 5000 10000 max
-"""
+"""Build cached entity bias lists of fixed sizes for the retrieval-bias decoding experiment using multilingual."""
 import argparse
 import glob
 import json
@@ -117,8 +86,7 @@ def build_pool(
     tier_of.extend([TEST_TIER] * len(test_bucket))
     logger.info("tier test: +%d unique (pool now %d)", len(test_bucket), len(pool))
 
-    # 2) multilingual -- deduped per-language buckets (priority = lang_order),
-    #    then round-robin interleave with graceful spillover.
+    # 2) multilingual -- deduped per-language buckets (priority = lang_order), then round-robin.
     buckets: Dict[str, List[Dict]] = {}
     for lang in lang_order:
         it = multiling_iters.get(lang)

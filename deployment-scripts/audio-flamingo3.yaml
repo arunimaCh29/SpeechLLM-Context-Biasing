@@ -1,0 +1,66 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: speechllm-client-job-v
+spec:
+  # Set job to run for 3 hours (10800 seconds)
+  activeDeadlineSeconds: 86400
+  template:
+    metadata:
+      labels:
+        app: speechllm-client-v
+    spec:
+      containers:
+      - name: vllm-server
+        image: vllm/vllm-openai:latest
+        ports:
+        - containerPort: 8094
+          name: api
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+
+            set -e
+            nvidia-smi
+            uv venv speechllm
+            source speechllm/bin/activate
+            echo "=== Installing vLLM nightly ==="
+            uv pip install -U --pre vllm \
+            --torch-backend=auto \
+            --extra-index-url https://wheels.vllm.ai/nightly/cu130
+
+            echo "=== Installing vLLM audio extras ==="
+            uv pip install "vllm[audio]"
+
+            echo "=== Upgrading transformers ==="
+            uv pip install --upgrade transformers
+
+            echo "=== Starting vLLM server ==="
+            vllm serve nvidia/audio-flamingo-3-hf \
+              --port 8094 \
+              --max-num-seqs 128 \
+              --gpu-memory-utilization 0.95 \
+              --host 0.0.0.0 \
+              --allowed-local-media-path /data/ \
+              --trust-remote-code
+        env:
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+
+        - name: HF_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: hf-secret
+              key: token
+        volumeMounts:
+        - name: storage
+          mountPath: /data
+        resources:
+          limits:
+            nvidia.com/gpu: "1"
+      volumes:
+      - name: storage
+        persistentVolumeClaim:
+          claimName: home-arunima
+      restartPolicy: Never
+  backoffLimit: 0

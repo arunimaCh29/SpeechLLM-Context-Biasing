@@ -1,7 +1,4 @@
-"""
-Phoneme / pronunciation generation using phonemizer.
-Returns PhonemeData Pydantic models.
-"""
+"""Phoneme / pronunciation generation using phonemizer."""
 
 import re
 from typing import List

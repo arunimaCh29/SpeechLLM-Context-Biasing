@@ -1,8 +1,4 @@
-"""
-Speech Data Generation Package
-
-This package provides tools for generating multilingual speech data with named entities.
-"""
+"""Speech Data Generation Package"""
 
 __version__ = "0.1.0"
 

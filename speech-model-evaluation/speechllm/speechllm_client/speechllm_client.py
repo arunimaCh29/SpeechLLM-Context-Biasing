@@ -1,9 +1,4 @@
-"""
-SpeechLLM Client using OpenAI SDK
-
-This module provides a client for interacting with speech models
-via OpenAI SDK with VLLM for distributed processing.
-"""
+"""SpeechLLM Client using OpenAI SDK"""
 
 import base64
 import json
@@ -23,11 +18,7 @@ logger = get_logger(__name__, "speech_client.log")
 
 
 class SpeechLLMClient:
-    """Client for interacting with speech models via OpenAI SDK with VLLM.
-
-    This client uses OpenAI SDK with an OpenAI-compatible model via VLLM
-    for distributed processing of audio transcription requests.
-    """
+    """Client for interacting with speech models via OpenAI SDK with VLLM."""
 
     def __init__(
         self,
@@ -35,14 +26,7 @@ class SpeechLLMClient:
         secret: Optional[str] = None,
         config_path: Optional[str] = None,
     ):
-        """
-        Initialize the SpeechLLM client with OpenAI SDK.
-
-        Args:
-            model_name: Model name to use for inference (default: nvidia/audio-flamingo-3-hf)
-            secret: Secret for model access (not used with VLLM)
-            config_path: Path to config.yaml file
-        """
+        """Initialize the SpeechLLM client with OpenAI SDK."""
         self.model_name = model_name
         self.config = load_config(config_path)
 
@@ -78,15 +62,7 @@ class SpeechLLMClient:
             self.client = None
 
     def _get_api_model_name(self) -> str:
-        """
-        Get the appropriate API model name for the current model.
-        
-        Some models (like granite-speech) require a different name when
-        calling the API. This method handles the mapping.
-        
-        Returns:
-            The API model name to use
-        """
+        """Get the appropriate API model name for the current model."""
         # Define model name constants at method level for easy maintenance
         GRANITE_SPEECH_MODEL = "ibm-granite/granite-speech-3.3-8b"
         GRANITE_API_NAME = "speech"
@@ -103,21 +79,7 @@ class SpeechLLMClient:
         tools: Optional[List[Dict]] = None,
         tool_choice: Optional[str] = None,
     ) -> AudioTranscription:
-        """
-        Transcribe audio using OpenAI SDK.
-
-        This method uses the OpenAI SDK to transcribe audio files.
-
-        Args:
-            audio_path: Path to the audio file
-            prompt: Prompt for transcription (default: "Transcribe the input speech.")
-            enable_tool_calling: Whether to enable tool calling (default: False)
-            tools: List of tool definitions for function calling
-            tool_choice: Name of the tool to call
-
-        Returns:
-            AudioTranscription object with transcribed text and language
-        """
+        """Transcribe audio using OpenAI SDK."""
         if not self.client:
             raise RuntimeError("OpenAI client not initialized.")
 
@@ -194,7 +156,6 @@ class SpeechLLMClient:
             response = self.client.chat.completions.create(**api_params)
             
             
-            
             if response and response.choices:
                 msg = response.choices[0].message
                 
@@ -219,7 +180,7 @@ class SpeechLLMClient:
                     cleaned_content = re.sub(r'<think>.*?</think>', '', raw_content, flags=re.DOTALL)
                     # Remove \n from the remaining text
                     cleaned_content = cleaned_content.replace('\\n', '').replace('\n', '')
-                    #logger.debug(f"Cleaned ultravox content: {cleaned_content}")
+                    # logger.debug(f"Cleaned ultravox content: {cleaned_content}")
                     return AudioTranscription(text=cleaned_content, language="NA")
                 
                 if raw_content and "qwen3-asr" in  self.model.lower():
@@ -253,15 +214,7 @@ class SpeechLLMClient:
             return AudioTranscription(text="", language="unknown")
 
     def get_audio_duration(self, audio_path: str) -> float:
-        """
-        Get audio duration in milliseconds.
-
-        Args:
-            audio_path: Path to the audio file
-
-        Returns:
-            Duration in milliseconds, or 0.0 if error
-        """
+        """Get audio duration in milliseconds."""
         if not os.path.exists(audio_path):
             return 0.0
         try:

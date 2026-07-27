@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""
-Upload audio dataset to HuggingFace using upload_large_folder.
-
-Benefits:
-- Built-in rate limiting and retry logic
-- Resumable (can restart without re-uploading)
-- Handles large number of files efficiently
-- Creates commits in batches (multi-commit)
-"""
+"""Upload audio dataset to HuggingFace using upload_large_folder."""
 
 import os
 from pathlib import Path

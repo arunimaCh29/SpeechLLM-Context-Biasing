@@ -1,32 +1,5 @@
 #!/usr/bin/env python3
-"""
-Run the retrieval-bias-list-size decoding experiment.
-
-For every cached bias list produced by ``build_bias_lists.py`` this script:
-
-  1. Builds a SONAR FAISS bias index over that list's entities
-     (``build_sonar_index.py``), using the trained projection heads.
-  2. Writes a per-size config that points the retriever at that index (and the
-     same projection heads), with ``use_context`` disabled so decoding actually
-     uses the retrieval index rather than context-injected entities.
-  3. Decodes the test set against that index (``run_ray_evaluation.py``),
-     writing WER/NE-WER results to a per-size output dir.
-
-By default all indexes are built first, then all decodes run, so the indexes can
-be sanity-checked before the expensive GPU decoding starts.
-
-Usage:
-    poetry run python speechllm/evaluation/run_bias_list_experiment.py \
-        --bias-lists-dir /home/vscode/speech-data-gen/data/split/bias_lists \
-        --test-input /home/vscode/speech-data-gen/data/split/test \
-        --projection-dir /home/vscode/speech-data-gen/data/split/heads_ref_300 \
-        --base-config speechllm/config/config.yaml \
-        --num-workers 32 --num-gpus 1 --num-retrieval-actors 4
-
-Workers are CPU-only and block on the remote vLLM, so scale ``--num-workers`` to
-the server's throughput. SONAR + projection heads + FAISS live in a shared pool
-of ``--num-retrieval-actors`` GPU actors (each ~4GB), not in each worker.
-"""
+"""Run the retrieval-bias-list-size decoding experiment."""
 import argparse
 import json
 import os
@@ -62,11 +35,7 @@ def discover_bias_lists(bias_lists_dir: str) -> dict:
 
 
 def write_config_copy(base_config: str, out_path: str, overrides: dict) -> None:
-    """Load base_config round-trip, set overrides in place, write to out_path.
-
-    ruamel round-trip mode preserves comments, quoting and the block-scalar
-    prompts. ``overrides`` maps a nested key path (tuple) to its new value.
-    """
+    """Load base_config round-trip, set overrides in place, write to out_path."""
     ruamel = YAML()
     ruamel.preserve_quotes = True
     ruamel.width = 1_000_000
@@ -91,14 +60,7 @@ def write_size_config(
     retrieval_log_path: str,
     num_retrieval_actors: int,
 ) -> None:
-    """Copy base config, repointing retrieval at this size's index + heads.
-
-    ``use_context`` is forced off so the retrieval branch is taken in inference
-    (otherwise context entities take precedence over the FAISS index).
-
-    ``num_retrieval_actors`` sizes the GPU-resident SONAR/FAISS pool that the
-    CPU-only transcription workers share (see ``ray_inference.RetrievalActor``).
-    """
+    """Copy base config, repointing retrieval at this size's index + heads."""
     write_config_copy(base_config, out_path, {
         ("retrieval", "use_retrieval"): True,
         ("retrieval", "faiss_index_path"): index_bin,

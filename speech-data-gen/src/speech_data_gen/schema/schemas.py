@@ -1,6 +1,4 @@
-"""
-Pydantic models for every structured input/output in the pipeline.
-"""
+"""Pydantic models for every structured input/output in the pipeline."""
 
 from __future__ import annotations
 
@@ -9,9 +7,7 @@ from typing import Any, List, Optional
 
 from pydantic import BaseModel, Field
 
-# ============================================================
 # Entity Retrieval Schemas (for SpeechLLM Biasing)
-# ============================================================
 
 
 class RetrievalMethod(str, Enum):
@@ -76,9 +72,7 @@ class RetrievalResult(BaseModel):
     )
 
 
-# ============================================================
 # Original Entity and Dataset Schemas
-# ============================================================
 
 
 class EntityType(str, Enum):
@@ -302,10 +296,7 @@ class IntermediateResults(BaseModel):
 
 
 class SampleMetadata(BaseModel):
-    """
-    Complete metadata for one generated sample.
-    This is what gets written to the final JSONL dataset.
-    """
+    """Complete metadata for one generated sample."""
 
     sample_id: str = Field(
         ..., description="Unique sample identifier, e.g. de_en_PERSON_0001"

@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""
-Script to extract statistics from evaluation result JSON files.
-Extracts: folder name, file base_name, agg_wer, ne_exact_match_rate, ne_agg_char_er
-from all files in stat/data_persona directory.
-"""
+"""Script to extract statistics from evaluation result JSON files."""
 
 import json
 import os

@@ -1,6 +1,4 @@
-"""
-Audio Segmentation Using Overlapping Windows
-"""
+"""Audio Segmentation Using Overlapping Windows"""
 
 import json
 import os

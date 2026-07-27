@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen3-tts-service
+  labels:
+    app: qwen3-tts
+spec:
+  selector:
+    app: qwen3-tts
+  type: NodePort
+  ports:
+    - name: qwen3-tts-port
+      port: 8092
+      targetPort: 8092
+

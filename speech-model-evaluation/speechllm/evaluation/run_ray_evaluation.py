@@ -1,33 +1,5 @@
 #!/usr/bin/env python3
-"""
-Ray-based Evaluation Runner for SpeechLLM
-
-This script runs WER/NE-WER evaluation on SpeechLLM transcriptions using
-Ray for parallel processing. It supports both inference and evaluation phases,
-or can run both in a single pipeline.
-
-Usage:
-    # Run both phases (inference + evaluation)
-    python -m speechllm.evaluation.run_ray_evaluation \
-        --input data_persona/generated/final_dataset.jsonl \
-        --output-dir data_persona/eval_results \
-        --phase both \
-        --num-workers 4
-
-    # Run inference only
-    python -m speechllm.evaluation.run_ray_evaluation \
-        --input data_persona/generated/final_dataset.jsonl \
-        --output-dir data_persona/eval_results \
-        --phase inference \
-        --num-workers 4
-
-    # Run evaluation only
-    python -m speechllm.evaluation.run_ray_evaluation \
-        --input data_persona/eval_results/transcriptions.jsonl \
-        --output-dir data_persona/eval_results \
-        --phase evaluation \
-        --num-workers 4
-"""
+"""Ray-based Evaluation Runner for SpeechLLM"""
 
 import argparse
 import json
@@ -58,22 +30,10 @@ from speechllm.logger import get_logger
 logger = get_logger(__name__, "run_ray_evaluation.log")
 
 
-
 def generate_output_filename(
     output_dir: str, prefix: str, model_name: str, extension: str = "jsonl"
 ) -> str:
-    """
-    Generate output filename with timestamp and model name.
-
-    Args:
-        output_dir: Output directory path
-        prefix: Filename prefix (e.g., 'transcriptions', 'evaluation_results')
-        model_name: Model name (will be sanitized for filesystem)
-        extension: File extension (default: jsonl)
-
-    Returns:
-        Full output file path
-    """
+    """Generate output filename with timestamp and model name."""
     # Sanitize model name for filesystem (replace / and : with _)
     sanitized_model = model_name.replace("/", "_").replace(":", "_")
     filename = f"{prefix}_{sanitized_model}.{extension}"
@@ -81,15 +41,7 @@ def generate_output_filename(
 
 
 def get_input_files(input_path: str) -> list[str]:
-    """
-    Get list of input JSONL files from path (file or directory).
-
-    Args:
-        input_path: Path to input JSONL file or directory
-
-    Returns:
-        List of input file paths
-    """
+    """Get list of input JSONL files from path (file or directory)."""
     if os.path.isfile(input_path):
         return [input_path]
     elif os.path.isdir(input_path):
@@ -103,15 +55,7 @@ def get_input_files(input_path: str) -> list[str]:
 
 
 def get_output_name_from_input(input_path: str) -> str:
-    """
-    Extract base name from input file path for generating output filenames.
-
-    Args:
-        input_path: Path to input file (e.g., /path/to/dataset.jsonl)
-
-    Returns:
-        Base name without extension (e.g., dataset)
-    """
+    """Extract base name from input file path for generating output filenames."""
     basename = os.path.basename(input_path)
     # Remove .jsonl extension
     if basename.endswith(".jsonl"):
@@ -226,23 +170,7 @@ def run_inference(
     context_entities: Optional[str] = None,
     sample_context_map: Optional[dict] = None,
 ) -> int:
-    """
-    Run inference phase: transcribe audio files.
-
-    Args:
-        input_path: Path to input JSONL with audio metadata
-        output_path: Path to output JSONL for transcriptions
-        model_name: Model name for SpeechLLM
-        config_path: Config file path
-        max_samples: Maximum samples
-        num_workers: Number of Ray workers
-        num_gpus: Number of GPUs
-        batch_size: Batch size
-        context_entities: Comma-separated named entities for context prompts
-
-    Returns:
-        Number of samples processed
-    """
+    """Run inference phase: transcribe audio files."""
     logger.info("=" * 60)
     logger.info("Starting INFERENCE phase")
     if context_entities:
@@ -258,7 +186,7 @@ def run_inference(
         sample_context_map=sample_context_map,
     )
 
-    # Run inference 
+    # Run inference
     num_processed = inference_engine.transcribe(
         input_path=input_path,
         output_path=output_path,
@@ -279,20 +207,7 @@ def run_evaluation(
     num_workers: int,
     batch_size: int,
 ) -> int:
-    """
-    Run evaluation phase: calculate WER/NE-WER.
-
-    Args:
-        input_path: Path to input JSONL with transcriptions
-        output_path: Path to output JSONL for evaluation results
-        language_codes: Languages to process
-        max_samples: Maximum samples
-        num_workers: Number of Ray workers
-        batch_size: Batch size
-
-    Returns:
-        Number of samples evaluated
-    """
+    """Run evaluation phase: calculate WER/NE-WER."""
     logger.info("=" * 60)
     logger.info("Starting EVALUATION phase")
     logger.info("=" * 60)
@@ -350,9 +265,7 @@ def main():
     if phoneme_prompt:
         logger.info(f"phoneme_prompt is enabled")
 
-    # Per-sample context replayed from a retrieval log. When present, it drives
-    # each sample's context directly and the eval-folder high-NE-WER lookup below
-    # is skipped (the two are mutually exclusive sources of context).
+    # Per-sample context replayed from a retrieval log.
     sample_context_map = None
     if args.sample_context_log:
         if not use_context:

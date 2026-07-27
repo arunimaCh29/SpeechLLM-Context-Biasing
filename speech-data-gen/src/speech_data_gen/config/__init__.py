@@ -1,8 +1,4 @@
-"""
-Configuration Module
-
-Handles loading and managing configuration from YAML files.
-"""
+"""Configuration Module"""
 
 from speech_data_gen.config.config_loader import Config, load_config
 

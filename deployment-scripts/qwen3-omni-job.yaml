@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: qwen3-omni-job
+spec:
+  # Set job to run for 3 hours (10800 seconds)
+  activeDeadlineSeconds: 10800
+  template:
+    metadata:
+      labels:
+        app: qwen3-omni
+    spec:
+      containers:
+      - name: vllm-server
+        image: vllm/vllm-omni:v0.14.0rc1
+        ports:
+        - containerPort: 8091
+          name: api
+        command: ["vllm", "serve", "Qwen/Qwen3-Omni-30B-A3B-Instruct", "--omni",
+                  "--port", "8091", 
+                  "--host", "0.0.0.0",
+                  "--trust-remote-code"]
+        env:
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0,1"
+        volumeMounts:
+        - name: storage
+          mountPath: /data
+        resources:
+          limits:
+            nvidia.com/gpu: "2"
+      volumes:
+      - name: storage
+        persistentVolumeClaim:
+          claimName: home-arunima
+      restartPolicy: Never
+  backoffLimit: 0

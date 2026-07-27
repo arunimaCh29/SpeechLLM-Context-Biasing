@@ -1,12 +1,4 @@
-"""
-CAMEL-AI ChatAgent wrappers that return **Pydantic-validated structured output**.
-
-Each agent:
-  1. Receives a system prompt tailored to its role.
-  2. Takes a user message.
-  3. Returns a **parsed Pydantic model** via `response_format`.
-
-"""
+"""CAMEL-AI ChatAgent wrappers that return **Pydantic-validated structured output**."""
 
 import re
 from typing import Any, Optional, Type, TypeVar
@@ -26,12 +18,7 @@ _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
 
 
 def _extract_json_object(content: str) -> Optional[str]:
-    """Strip <think>…</think> reasoning and return the first balanced {…} object.
-
-    The remote reasoning judge sometimes leaves its <think> block inline in the
-    message content, so the raw text is '<think>…</think>{…json…}'. This recovers
-    the trailing JSON object.
-    """
+    """Strip <think>…</think> reasoning and return the first balanced {…} object."""
     cleaned = _THINK_RE.sub("", content).strip()
 
     start = cleaned.find("{")
@@ -70,20 +57,7 @@ def call_agent_structured(
     timeout: int = 600,
     token_limit: int = 8192,
 ) -> tuple[T, str]:
-    """
-    Create a ChatAgent, send one message, and return structured output.
-
-    Args:
-        model_backend:  CAMEL ModelBackend (from ModelFactory).
-        system_prompt:  System-level instructions for the agent.
-        user_message:   The user turn content.
-        response_schema: A Pydantic BaseModel **class** — the agent will
-                         be constrained to return JSON matching this schema.
-        agent_name:     Descriptive name for logging.
-
-    Returns:
-        (parsed_model_instance, raw_response_text)
-    """
+    """Create a ChatAgent, send one message, and return structured output."""
     # Build the system message
     sys_msg = BaseMessage.make_assistant_message(
         role_name=agent_name,

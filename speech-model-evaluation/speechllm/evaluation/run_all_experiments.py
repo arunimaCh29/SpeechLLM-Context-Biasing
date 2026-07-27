@@ -1,44 +1,5 @@
 #!/usr/bin/env python3
-"""
-Run the full biasing experiment suite for one model.
-
-Experiments, in dependency order:
-
-  1. baseline         - no biasing (use_context off, use_retrieval off)
-  2. context          - context biasing with every entity whose NE-WER in the
-                        baseline eval exceeds --nwer-threshold (default 0.1)
-  3. context_phoneme  - same high-NE-WER entities, injected with IPA phonemes
-  4. retrieval        - retrieval-bias experiment over the cached bias lists
-                        in --bias-lists-dir (base, 5k, 10k, 50k, 100k, 200k,
-                        400k, 600k) via run_bias_list_experiment.py
-  5. stats            - per-folder WER/NE stats (calculate_all_folder_stats)
-                        for the top-level experiments, the retrieval bias sizes,
-                        and the context_phoneme/retrieval replay sizes (into
-                        stats/phoneme_retrieval/), retrieval accuracy
-                        (calculate_retrieval_accuracy) and a Markdown summary
-                        table (generate_stats_table), all written to
-                        <model_tag>/stats/
-
-The context experiments read the baseline's evaluation_results_*.jsonl, so
-baseline must run (or already exist under <eval-root>/<model_tag>/baseline)
-before context/context_phoneme.
-
-The model is set inside every generated config because run_ray_evaluation
-takes speechllm.model from the config in preference to its --model flag.
-
-Usage:
-    poetry run python speechllm/evaluation/run_all_experiments.py \
-        --model mistralai/Voxtral-Mini-3B-2507 \
-        --eval-root /home/vscode/speech-data-gen/data/split/experiments \
-        --num-workers 32 --num-gpus 1 --num-retrieval-actors 4
-
-Everything for a model lands under <eval-root>/<model_tag>/ (auto-created):
-baseline/, context/, context_phoneme/, retrieval/bias_<label>/, configs/.
-FAISS index building is skipped automatically when every list's index already
-exists under --index-root.
-
-Subsets: --experiments baseline context, --max-samples 50 for a smoke test.
-"""
+"""Run the full biasing experiment suite for one model."""
 import argparse
 import json
 import os
@@ -85,12 +46,7 @@ def write_config(
     evaluation_folder: str,
     nwer_threshold: float,
 ) -> None:
-    """Copy base config with the model and biasing mode overridden.
-
-    use_retrieval is forced off for all non-retrieval experiments; the
-    retrieval experiment re-enables it in its own per-size configs
-    (run_bias_list_experiment.write_size_config).
-    """
+    """Copy base config with the model and biasing mode overridden."""
     write_config_copy(base_config, out_path, {
         ("speechllm", "model"): model,
         ("evaluation", "use_context"): use_context,

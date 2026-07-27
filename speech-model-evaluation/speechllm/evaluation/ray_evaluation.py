@@ -1,10 +1,4 @@
-"""
-Ray-based Parallel Evaluation Engine for SpeechLLM
-
-This module provides Ray-based parallel processing for WER and NE-WER
-evaluation. It uses the existing compute measures from wer_ne.py and
-adds Ray parallelization for distributed evaluation.
-"""
+"""Ray-based Parallel Evaluation Engine for SpeechLLM"""
 
 import json
 import os
@@ -27,24 +21,7 @@ logger = get_logger(__name__, "ray_evaluation.log")
 def evaluate_sample_remote(
     sample: Dict[str, Any],
 ) -> EvaluationResult:
-    """
-    Ray remote function for evaluating a single sample.
-
-    This function runs in a separate Ray worker and performs WER/NE-WER
-    evaluation on a single transcription result. It uses the existing
-    compute measures from wer_ne.py.
-
-    Args:
-        sample: Dictionary containing transcription results
-            - sample_id: Unique identifier
-            - ground_truth: Reference transcription
-            - predicted: Predicted transcription
-            - language_code: Language code
-            - named_entity: Optional named entity for NE-WER
-
-    Returns:
-        EvaluationResult schema with evaluation results
-    """
+    """Ray remote function for evaluating a single sample."""
     sample_id = sample.get("sample_id", "unknown")
     ground_truth = sample.get("text", "")
     predicted = sample.get("predicted", "")
@@ -117,24 +94,13 @@ def evaluate_sample_remote(
 
 
 class RayEvaluationEngine:
-    """
-    Ray-based parallel evaluation engine for WER and NE-WER.
-
-    This class manages Ray tasks for distributed evaluation calculation.
-    It uses the existing WER/NE-WER compute measures from wer_ne.py
-    and adds Ray parallelization for faster processing.
-    """
+    """Ray-based parallel evaluation engine for WER and NE-WER."""
 
     def __init__(
         self,
         num_workers: int = 4,
     ):
-        """
-        Initialize the Ray evaluation engine.
-
-        Args:
-            num_workers: Number of Ray workers for evaluation
-        """
+        """Initialize the Ray evaluation engine."""
         self.num_workers = num_workers
 
         # Initialize Ray if not already initialized
@@ -152,13 +118,7 @@ class RayEvaluationEngine:
         result: EvaluationResult,
         output_path: str,
     ) -> None:
-        """
-        Append a single result to the output JSONL file (streaming write).
-
-        Args:
-            result: Single evaluation result
-            output_path: Path to the output JSONL file
-        """
+        """Append a single result to the output JSONL file (streaming write)."""
         with open(output_path, "a") as f:
             f.write(result.model_dump_json() + "\n")
 
@@ -172,25 +132,7 @@ class RayEvaluationEngine:
         batch_size: int = 48,
         progress_callback: Optional[callable] = None,
     ) -> List[Dict[str, Any]]:
-        """
-        Evaluate transcription samples in parallel using Ray.
-
-        Can work with either:
-        - input_path: Load samples from JSONL file
-        - samples: Use provided list of samples
-
-        Args:
-            input_path: Path to input JSONL file with transcriptions
-            output_path: Path to output JSONL file with evaluation results
-            samples: List of sample dictionaries (alternative to input_path)
-            language_codes: Optional list of language codes to filter
-            max_samples: Maximum number of samples to evaluate
-            batch_size: Number of samples to process per batch
-            progress_callback: Optional callback for progress updates
-
-        Returns:
-            List of evaluation results
-        """
+        """Evaluate transcription samples in parallel using Ray."""
         # Load samples from input_path or use provided samples
         if input_path:
             samples = load_samples_from_jsonl(

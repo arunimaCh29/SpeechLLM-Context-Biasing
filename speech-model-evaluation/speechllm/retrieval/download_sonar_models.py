@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""
-Script to download all required SONAR speech encoder models.
-
-This script pre-downloads the SONAR speech encoders for all supported languages
-to avoid download issues during inference.
-
-Usage:
-    python speechllm/retrieval/download_sonar_models.py
-"""
+"""Script to download all required SONAR speech encoder models."""
 
 import torch
 from sonar.inference_pipelines.speech import SpeechToEmbeddingModelPipeline

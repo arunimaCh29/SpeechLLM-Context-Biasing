@@ -1,50 +1,5 @@
 #!/usr/bin/env python3
-"""Reusable comparison figures for the biasing experiments.
-
-Every figure is generated from the stat files on disk, nothing is hard-coded,
-so re-running a sweep and re-running this script is enough to refresh the
-thesis figures.
-
-Figures:
-
-  methods          baseline vs naive prompt biasing vs retrieval, grouped bars
-  scaling          bias-vocabulary sweep, one bar per size, sequential ramp
-  word-vs-phoneme  word slot against phoneme slot at matched retrieval
-  datasets         the same sweep across evaluation sets (corpus/MSNER/TTS)
-  recall           end-to-end entity accuracy against retrieval recall
-  languages        per-language breakdown of the biasing conditions
-  pilot            decoding mode study on the reduced pilot subset
-
-Usage::
-
-    # everything, from the experiment root written by run_all_experiments.py
-    poetry run python speechllm/scripts/plot_experiment_comparison.py all \
-        --root /home/vscode/speech-data-gen/data/split/experiments \
-        --out-dir figures/
-
-    # one figure, a subset of models, vector output for LaTeX
-    poetry run python speechllm/scripts/plot_experiment_comparison.py scaling \
-        --root .../experiments --format pdf \
-        --models mistralai_Voxtral-Mini-3B-2507 ultravox-v0_6-qwen-3-32b
-
-    # cross-dataset figure, which reads generated Markdown tables instead
-    poetry run python speechllm/scripts/plot_experiment_comparison.py datasets \
-        --table "Corpus test=.../test_split_mono_promptfix/stats_table.md" \
-        --table "MSNER=.../msner_24k_mono_bug_10/stats_table_10.md" \
-        --table "OmniVoice=.../omnivoice/stats_table_omnivoice.md"
-
-Chart forms follow the data. Model, condition, language, and bias-list size are
-all categorical or ordinal, so they are drawn as grouped bars and never as
-lines. The only line-like form here is the recall figure, where both axes are
-continuous measurements.
-
-Colors are pastel. Categorical hues are assigned by index in a fixed order and
-never cycled, and every categorical slot also carries a hatch, which is the
-secondary encoding that keeps the palette legible for the one adjacent pair
-that sits below the comfortable colorblind separation margin. Bias-list size is
-a magnitude rather than an identity, so it is encoded with a single-hue
-sequential ramp, light for the small lists and dark for the large ones.
-"""
+"""Reusable comparison figures for the biasing experiments."""
 
 import argparse
 import csv
@@ -64,14 +19,10 @@ except ImportError:  # running the file directly
         METRIC_LABELS, bias_row_series, load_experiment_root, load_per_language,
         load_stats_table, pretty_model, sort_bias_tokens)
 
-# Pastel categorical palette, in fixed slot order. Assign by index and never
-# cycle, so a series keeps its color when the series set changes. Checked for
-# adjacent-pair separation under simulated protanopia, deuteranopia, and
-# tritanopia, and against the white figure surface.
+# Pastel categorical palette, in fixed slot order.
 PALETTE = ["#8ab4e0", "#f0a882", "#7cc6a4", "#9b8fd0"]
 
-# Secondary encoding for the categorical slots, so identity never rests on hue
-# alone in print or for the blue/purple pair.
+# Secondary encoding for the categorical slots, so identity never rests on hue alone in print or for.
 HATCHES = ["", "///", "...", "\\\\\\"]
 
 # Sequential pastel ramp for bias-list size, light (small list) to dark (large).
@@ -157,11 +108,7 @@ def _save(fig, out_dir, name, fmt):
 
 
 def plot_methods(models, out_dir, fmt, metrics=("ne_em", "ne_cer", "wer")):
-    """Baseline vs naive word-list prompt vs retrieval, grouped bars per model.
-
-    The naive phoneme prompt is deliberately absent. It produced no output on
-    the full split, so it has no bar to draw, and the caller is told instead.
-    """
+    """Baseline vs naive word-list prompt vs retrieval, grouped bars per model."""
     conditions = [("Unbiased", "baseline"), ("Naive word list", "context"),
                   ("Retrieval, base list", "bias_base")]
     tags = list(models)
@@ -190,13 +137,7 @@ def plot_methods(models, out_dir, fmt, metrics=("ne_em", "ne_cer", "wer")):
 
 
 def plot_scaling(models, out_dir, fmt, metrics=("ne_em", "ne_cer", "wer")):
-    """Bias-vocabulary sweep as bars, one bar per list size within each model.
-
-    Size is an ordered magnitude, so it takes the sequential ramp rather than
-    categorical hues, and the trend is read as the shading walks across a
-    model's group. Retrieval recall is shared by every backbone, so it gets one
-    panel of its own instead of being repeated five times.
-    """
+    """Bias-vocabulary sweep as bars, one bar per list size within each model."""
     tags = list(models)
     tokens = sort_bias_tokens({t for s in models.values() for t in s["bias"]})
     fig, axes = plt.subplots(2, 2, figsize=(11, 8))
@@ -243,12 +184,7 @@ def plot_scaling(models, out_dir, fmt, metrics=("ne_em", "ne_cer", "wer")):
 
 
 def plot_word_vs_phoneme(models, out_dir, fmt, metrics=("ne_em", "ne_cer", "wer")):
-    """Word slot against phoneme slot, for models where both sweeps exist.
-
-    Retrieval is identical in the two runs, only the surface form written into
-    the prompt differs, so a gap between the paired bars is a prompt-format
-    effect and nothing else.
-    """
+    """Word slot against phoneme slot, for models where both sweeps exist."""
     usable = {t: s for t, s in models.items() if s["phoneme_bias"]}
     if not usable:
         print("no phoneme-retrieval sweeps found, skipping word-vs-phoneme")
@@ -280,10 +216,7 @@ def plot_word_vs_phoneme(models, out_dir, fmt, metrics=("ne_em", "ne_cer", "wer"
 
 
 def plot_datasets(tables, out_dir, fmt, metrics=("ne_em", "ne_cer", "recall")):
-    """The same sweep across evaluation sets, from generated Markdown tables.
-
-    Only sizes every set was swept at are drawn, so the groups stay comparable.
-    """
+    """The same sweep across evaluation sets, from generated Markdown tables."""
     per_set = {label: dict(bias_row_series(rows)) for label, rows in tables.items()}
     common = set.intersection(*(set(v) for v in per_set.values())) if per_set else set()
     tokens = sort_bias_tokens(common)
@@ -305,12 +238,7 @@ def plot_datasets(tables, out_dir, fmt, metrics=("ne_em", "ne_cer", "recall")):
 
 
 def plot_recall(models, out_dir, fmt, metric="ne_em", max_series=3):
-    """Entity accuracy against retrieval recall, each point one vocabulary size.
-
-    Both axes are continuous measurements, which is the one case in this file
-    where a connected series is the honest form. Capped at three series,
-    because every pair of colors is adjacent in a scatter.
-    """
+    """Entity accuracy against retrieval recall, each point one vocabulary size."""
     tags = [t for t in models if models[t]["recall"]][:max_series]
     fig, ax = plt.subplots(figsize=(5.8, 4.6))
     markers = ["o", "s", "^"]
@@ -354,11 +282,7 @@ def plot_languages(per_language, out_dir, fmt, metrics=("ne_em", "wer")):
 
 
 def plot_pilot(rows, out_dir, fmt, metrics=("ne_em", "ne_cer", "wer")):
-    """Pilot subset, constrained against free-form decoding.
-
-    Read from a small CSV rather than the stat tree, because the pilot predates
-    the experiment layout and only survives as a table.
-    """
+    """Pilot subset, constrained against free-form decoding."""
     if not rows:
         print("no pilot table given, skipping pilot")
         return None

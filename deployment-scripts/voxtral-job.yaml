@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: speechllm-client-service
+  labels:
+    app: speechllm-client
+spec:
+  selector:
+    app: speechllm-client
+  type: NodePort
+  ports:
+    - name: speechllm-client-port
+      port: 8093
+      targetPort: 8093
+
+
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: speechllm-client-job
+spec:
+  # Set job to run for 3 hours (10800 seconds)
+  activeDeadlineSeconds: 86400
+  template:
+    metadata:
+      labels:
+        app: speechllm-client
+    spec:
+      containers:
+      - name: vllm-server
+        image: vllm/vllm-openai:latest
+        ports:
+        - containerPort: 8093
+          name: api
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+
+            nvidia-smi
+            uv venv speechllm
+            source speechllm/bin/activate
+            echo "=== Installing vLLM nightly ==="
+            uv pip install -U vllm \
+            --torch-backend=auto \
+            --extra-index-url https://wheels.vllm.ai/nightly/cu130
+            uv pip install "vllm[audio]"
+            uv pip install soxr librosa soundfile
+            uv pip install --upgrade "mistral_common[audio]"
+
+            echo "=== Verifying Mistral ==="
+            python -c "import mistral_common; print(mistral_common.__version__)"
+
+            echo "=== Starting vLLM server ==="
+            vllm serve mistralai/Voxtral-Small-24B-2507 \
+             --tokenizer_mode mistral \
+              --config_format mistral \
+              --load_format mistral \
+              --tool-call-parser mistral \
+              --enable-auto-tool-choice \
+              --max-num-seqs 128 \
+              --gpu-memory-utilization 0.9 \
+              --allowed-local-media-path /data/ \
+              --host 0.0.0.0 \
+              --port 8093 \
+              --trust-remote-code
+        env:
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+
+        - name: HF_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: hf-secret
+              key: token
+        volumeMounts:
+        - name: storage
+          mountPath: /data
+        resources:
+          limits:
+            nvidia.com/gpu: "1"
+      volumes:
+      - name: storage
+        persistentVolumeClaim:
+          claimName: home-arunima
+      restartPolicy: Never
+  backoffLimit: 0

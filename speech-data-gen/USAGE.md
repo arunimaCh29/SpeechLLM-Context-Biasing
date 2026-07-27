@@ -1,7 +1,7 @@
 # Usage
 
-How to install, configure, run the generation pipeline, generate audio, and use the
-helper scripts. For how the system is built, see [ARCHITECTURE.md](ARCHITECTURE.md).
+How to install, configure, run the generation pipeline, and generate audio. For how
+the system is built, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Requirements
 
@@ -145,12 +145,7 @@ chosen for the target language:
       text: "ottawa ist kanadas bezaubernde zweisprachige hauptstadt …"
   ```
 
-Reference clips for `de`, `es`, `fr`, `it` ship under `voice_clone_samples/`. To fetch
-more distinct-speaker clips from VoxPopuli:
-
-```bash
-poetry run python src/speech_data_gen/scripts/download_voxpopuli_samples.py --target 10
-```
+Reference clips for `de`, `es`, `fr`, `it` ship under `voice_clone_samples/`.
 
 ### Generating audio from Python
 
@@ -166,40 +161,6 @@ path = generator.generate_audio(
 )
 print("wrote", path)
 ```
-
-## Helper scripts
-
-All live in `src/speech_data_gen/scripts/` and most run via
-`python -m speech_data_gen.scripts.<name>`. The destructive ones default to a **dry run**
-— pass `--apply` to actually change files.
-
-### Building / recording datasets
-| Script | Purpose |
-|--------|---------|
-| `entity_coll.py` | extract named entities from biomedical NER datasets into raw-entity JSONL |
-| `entity_coll_multilingual.py` | extract DISEASE/DRUG/DISORDER (Mantra GSC) and PERSON/ORG/LOC (MSNER-nlp) entities into per-language raw-entity JSONL (de, es, fr) |
-| `record_generated_entities.py` | build the `(entity, language)` CSV ledger from intermediate files |
-| `merge_intermediate_files.py` | merge intermediate JSON into per-language JSONL datasets |
-| `count_refinement.py` | report how many samples needed refinement (+ iteration histogram) |
-
-### Audio QA & maintenance
-| Script | Purpose |
-|--------|---------|
-| `check_long_audio.py` | list audio files longer than a threshold (header read only) |
-| `plot_audio_durations.py` | plot the distribution of audio durations across a folder |
-| `filter_audio_by_duration.py` | drop dataset entries whose audio is out-of-range (`--apply`) |
-| `clear_audio_paths.py` | blank stale `data/audio[_trial]` paths in records (`--apply`) |
-| `move_dataset_audio.py` | move referenced audio into one folder and rewrite paths (`--apply`) |
-| `sort_audio_files.py` | build a `metadata.csv` (file, language, named_entity) for a folder |
-
-### Sampling & publishing
-| Script | Purpose |
-|--------|---------|
-| `sample_audio_subset.py` | sample N entries/language, copy audio, write a new `metadata.csv` |
-| `download_voxpopuli_samples.py` | download per-language reference clips for voice cloning |
-| `upload_huggingface.py` | upload an audio dataset folder to the Hugging Face Hub |
-
-Run any script with `--help` for its full option list.
 
 ## Development
 

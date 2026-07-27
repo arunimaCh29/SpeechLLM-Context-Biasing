@@ -1,12 +1,4 @@
-"""
-Pipeline:
-  1. Load config
-  2. Clean entities (lingua-detector → English only)
-  3. Generate / load personas (CAMEL PersonaHub)
-  4. Distributed generation (multi-agent structured loop + phoneme + TTS)
-  5. Write final JSONL dataset(s) with Pydantic-validated records
-
-"""
+"""Pipeline: 1. Load config 2."""
 
 import argparse
 import random

@@ -1,30 +1,5 @@
 #!/usr/bin/env python3
-"""
-Regenerate TTS audio for a dataset split with a different TTS model.
-
-Reads the combined per-language JSONL files of a split (e.g.
-``data/split_voxtral/test/{de_en,es_en,fr_en,it_en}.jsonl``), synthesises any
-audio whose path is missing/blank using the currently configured TTS model, and
-writes the resulting paths back into each record **in place**.
-
-Records whose ``full_text_audio_path`` and ``named_entity_audio_path`` are both
-already populated are skipped, so the run is resumable: clear the paths first
-(``clear_audio_paths --all``) to force a full regeneration, then re-run this
-script to fill only what is still missing.
-
-Audio is written to ``--out-audio-dir`` (default: ``tts_server.speech_samples_dir``
-from the config), so an existing split's audio is never overwritten. Parallelism
-comes from fanning out across the configured TTS endpoints
-(``tts_server.base_urls`` / ``base_url``).
-
-Usage
------
-    python -m speech_data_gen.scripts.regen_split_audio \
-        --config src/speech_data_gen/config/config.yaml \
-        --split-dir data/split_voxtral/test \
-        --out-audio-dir data/audio_trial_voxtral \
-        --workers 8
-"""
+"""Regenerate TTS audio for a dataset split with a different TTS model."""
 
 import argparse
 import threading
@@ -44,9 +19,7 @@ logger = get_logger(__name__, "regen_split_audio.log")
 
 
 def _build_audio_generators(config, output_dir: str) -> List[AudioGenerator]:
-    """Build one AudioGenerator per configured TTS endpoint, all writing to
-    ``output_dir``. A single vLLM TTS instance does not handle concurrent
-    requests, so parallelism comes from fanning out across endpoints."""
+    """Build one AudioGenerator per configured TTS endpoint, all writing to ``output_dir``."""
     tts_cfg = config.tts_server or {}
     base_urls = tts_cfg.get("base_urls") or [tts_cfg.get("base_url")]
     base_urls = [u for u in base_urls if u]
@@ -69,10 +42,7 @@ def _build_audio_generators(config, output_dir: str) -> List[AudioGenerator]:
 
 
 def _process_record(record: dict, audio_gen: AudioGenerator, config) -> str:
-    """Fill missing audio for a single JSONL record in place.
-
-    Returns one of: "updated", "skipped", "errors".
-    """
+    """Fill missing audio for a single JSONL record in place."""
     full_path = record.get("full_text_audio_path")
     entity_path = record.get("named_entity_audio_path")
     has_full = bool(full_path and str(full_path).strip())
@@ -168,8 +138,7 @@ def _process_split_file(
     completed = 0
 
     def _checkpoint() -> None:
-        # write_jsonl serialises the full in-memory list, so already-updated
-        # records are persisted even if the process dies mid-file.
+        # write_jsonl serialises the full in-memory list, so already-updated records are persisted even if.
         write_jsonl(records, str(jsonl_path))
 
     logger.info(
